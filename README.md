@@ -18,13 +18,24 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 - [x] Speed and spawn rate rise over time
 - [x] Best time saved on the device
 - [x] Touch and keyboard controls, landscape and portrait
+- [x] Art pack from `assets/`: textured rail, wall surfaces, gems, shield and crash effects and the logo in every theme, plus a night sky, city skyline, cloud sea and pylons on Midnight
 
 ## Run locally
 
-Open `index.html` in a browser, or serve the folder:
+Serve the folder and open it in a browser:
 
 ```bash
 npx serve .
+```
+
+Opening `index.html` straight from disk also works, but browsers block the art files there, so the game uses its built-in shapes.
+
+## Art
+
+`art.js` loads the models and textures in `assets/` after the first frame, so the game starts without waiting for them. Each piece replaces its built-in shape only once it has loaded; if a file fails, that piece keeps the built-in look. Obstacles keep their generated shapes and only take the art's surfaces, so collisions and the 60° opening rule are unchanged. To check the models the game reads, run:
+
+```bash
+node scripts/check-art.js
 ```
 
 ## Obstacle check
