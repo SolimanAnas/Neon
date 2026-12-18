@@ -55,7 +55,8 @@ These are draft responses for the hosted web game. Recheck the signed PWABuilder
 ## PWABuilder release checklist
 
 - Publish the game and both HTML pages together on a public HTTPS origin. Test the pages signed out. Use the policy URL in Play Console and check the menu link. Do not use a repository edit link or a PDF.
-- Confirm the contact mailbox, support retention practice and hosting log policy. Update the privacy text and date for the release. Check that the Play listing names Neon Rail and the developer details match.
+- **Before publishing the policy:** Confirm the contact mailbox and actual handling of support correspondence, including retention and deletion, and document the verified practice here. Do not publish a fixed retention period unless it is operationally enforced. Confirm hosting log behavior, update the policy date as needed, and check that the developer details match the Play listing.
+- **Before submitting Data safety:** Keep the declaration pending until the signed PWABuilder package and the deployed game have been verified together. Review host logs, third-party requests, and the Android dependencies before completing it.
 - In PWABuilder, check the manifest, scope and launcher icon preview. Verify the Android package name and signing certificate association in `/.well-known/assetlinks.json` on the origin using the Play app signing certificate.
 - Test a signed build through an internal track. Verify normal and offline launch, Back, landscape, the contact link, and updates before completing declarations.
 - Review [Google Play User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) and [store asset guidance](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en) each release.
