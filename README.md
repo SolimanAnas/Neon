@@ -63,3 +63,9 @@ Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build st
 The five themes tint the same cloud deck and skyline independently. The skyline banks gently while the rail and obstacles still rotate with steering. Paired rail lights and face trims are visual only; obstacle generation, collision, and phase rules are unchanged. If the art is unavailable, the game keeps its built-in visuals.
 
 Boost gives a short burst of speed, then recharges automatically. The two-tone button swaps colour independently. Keyboard players can press B to boost and Space to swap colour.
+
+### Ships and run controls
+
+Arrow, Interceptor and Twin-fin load independently and retain their built-in silhouettes if art is unavailable. Changing hulls does not change steering or collision. Use Pause in the top left or press Escape. Sound on the menu is remembered after reloading.
+
+The steel rail, night sky and skyline use the v2 artwork. The existing cloud deck, camera, armored wall cues and Boost remain in place.
