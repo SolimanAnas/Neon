@@ -57,3 +57,9 @@ Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build st
 - [ ] Curved rail sections
 - [ ] PWA manifest and icons
 - [ ] Google Play build with ads between runs
+
+### Scene presentation
+
+The five themes tint the same cloud deck and skyline independently. The skyline banks gently while the rail and obstacles still rotate with steering. Paired rail lights and face trims are visual only; obstacle generation, collision, and phase rules are unchanged. If the art is unavailable, the game keeps its built-in visuals.
+
+Boost gives a short burst of speed, then recharges automatically. The two-tone button swaps colour independently. Keyboard players can press B to boost and Space to swap colour.
