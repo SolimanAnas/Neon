@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v10`;
+const cacheName = `${prefix}v11`;
 const shell = new URL("index.html", scope).href;
 const engine =
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -12,6 +12,7 @@ const files = [
   "boost.js",
   "art.js",
   "visuals.js",
+  "updates.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",
@@ -81,4 +82,9 @@ self.addEventListener("fetch", (event) => {
           (await cache.match(appEntry ? shell : request)) || fetch(request),
       ),
   );
+});
+
+// Keep the new shell waiting until a player accepts the menu prompt.
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
 });

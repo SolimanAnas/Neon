@@ -56,7 +56,7 @@ Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build st
 - [ ] Tilt steering (needs a native wrapper such as Capacitor)
 - [ ] Music and better sound effects
 - [ ] Curved rail sections
-- [ ] PWA manifest and icons
+- [x] Installable PWA with offline play and update prompts
 - [ ] Google Play build with ads between runs
 
 ### Scene presentation
@@ -69,7 +69,7 @@ Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. To
 
 Arrow, Interceptor and Twin-fin load independently and retain their built-in silhouettes if art is unavailable. Changing hulls does not change steering or collision. Use Pause in the top left or press Escape. Sound on the menu is remembered after reloading.
 
-The steel rail maps once per 10 m segment. Moving guide lights follow its panel channels and brighten during Boost. The three ship models use separate nozzle positions. Their exhaust responds to turns and thrust. The gate lights follow the edges of each generated arc. All wall colours still require dodging.
+The steel rail maps once per 10 m segment. Moving guide lights follow its panel channels and brighten during Boost. The three ship models use separate nozzle positions. The exhaust stays aligned with the nozzles and lengthens during Boost. The gate lights follow the edges of each generated arc. All wall colours still require dodging.
 
 [Portrait flight](assets/previews/midnight-flight.webp) · [Landscape Boost](assets/previews/boost-flight.webp)
 
@@ -79,4 +79,18 @@ Choose from six numbered levels on the home screen: Starter, Cruise, Velocity, R
 
 Starter and Cruise start unlocked. Clear 10 gates in Cruise, 14 in Velocity, 18 in Rush, and 22 in Overdrive in one run to unlock the next level. Point records and unlocks are saved on the device.
 
-Five heart pickups are offered during a run. The first two are on the starting line; the next three sit near the edges of safe obstacle openings. Each collected heart is one continue after a crash. Continuing keeps the run's time, points and other hearts, and removes only the obstacle that caused the crash. Run again starts fresh.
+### Pickups
+
+Each run can offer five hearts, starting at gates 2, 4, 7, 11 and 16. A heart waits for a clear approach through a stationary opening with enough time to steer. The first two require different steering positions. Each heart lets you continue after a crash, keeping time, points and remaining hearts. Run again starts fresh.
+
+The five diamonds show progress toward a shield. The opening gem has a 70% chance of appearing. Later gem chances are 35% per spawn. Run `node scripts/check-lives.js` to check heart placement and pickup timing.
+
+### Menu and landscape
+
+Play moves the selected ship from above the button to its flight position. Reduced motion skips that transition. Use the fullscreen button beside Play to enter or leave landscape. Browsers that block orientation locking use a rotated game surface with matching touch controls. Pause and select Exit run or use browser Back to confirm leaving a live run.
+
+### PWA updates
+
+Serve over HTTPS or localhost. Once the game has loaded online, the service worker can serve it offline. Artwork is cached as it loads. The game checks for updates automatically and offers a manual check on the menu. A ready update appears only at the menu. Choose Update to switch versions and reload, or Later to keep playing.
+
+Increment the cache version in `sw.js` with each release and deploy it alongside the changed files. Include new startup dependencies in the worker's file list. A browser still running a version without the update prompt may need all game tabs and installed windows closed once to activate this release.

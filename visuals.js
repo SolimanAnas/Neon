@@ -83,18 +83,17 @@ window.NeonRailVisuals = (() => {
         width: { value: .052 },
         thrust: { value: 0 },
         clock: { value: 0 },
-        turn: { value: 0 },
       },
       vertexShader: `
-        uniform float thrust, width, turn;
+        uniform float thrust, width;
         varying vec2 jet;
         void main() {
           jet = uv;
           float t = uv.y;
           float outer = abs(position.x);
-          float run = t * (.58 + .87 * thrust) * (1. - outer*.27);
-          float center = position.x * width * (1.+.32*t) + turn * run * run;
-          float spread = (.056 - outer*.012) * (1.-.71*t);
+          float run = t * (.72 + .78 * thrust) * (1. - outer*.27);
+          float center = position.x * width;
+          float spread = (.048 - outer*.011) * (1.-.46*t);
           vec3 pos = vec3(center + uv.x*spread, position.y, position.z+run);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pos,1.);
         }`,
@@ -103,12 +102,12 @@ window.NeonRailVisuals = (() => {
         uniform float thrust, clock;
         varying vec2 jet;
         void main() {
-          float fade = 1.-jet.y;
+          float fade = 1.-smoothstep(.02,1.,jet.y);
           float x = abs(jet.x);
           float flow = .93 + .07*cos(36.*jet.y - 26.*clock);
-          float plasma = exp(-5.*x) * fade;
-          float core = (1.-smoothstep(.02,.26,x)) * fade * fade;
-          vec3 beam = tint * plasma * (1.1+thrust) + vec3(.85,.97,1.) * core;
+          float plasma = exp(-4.*x) * fade;
+          float core = (1.-smoothstep(.03,.21,x)) * fade * fade;
+          vec3 beam = tint * plasma * (1.1+thrust) + vec3(.80,.95,1.) * core * (1.+.45*thrust);
           gl_FragColor = vec4(beam * flow, 1.);
         }`,
       side: THREE.DoubleSide,
@@ -132,7 +131,7 @@ window.NeonRailVisuals = (() => {
         varying vec2 p;
         varying vec3 n;
         void main() {
-          p = position.xy * 4.;
+          p = position.xy / .19;
           n = normalMatrix * normal;
           vec4 mvPosition = modelViewMatrix * vec4(position, 1.);
           gl_Position = projectionMatrix * mvPosition;
@@ -159,5 +158,43 @@ window.NeonRailVisuals = (() => {
     });
   }
 
-  return { orbit, exhaust, heart };
+  // Flat normals give each facet its own reflection as the gem turns.
+  function diamond(THREE, map) {
+    const uniforms = THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
+    uniforms.tint = { value: new THREE.Color(0x04efff) };
+    uniforms.glints = { value: map };
+    return new THREE.ShaderMaterial({
+      uniforms, fog: true,
+      vertexShader: `
+        #include <fog_pars_vertex>
+        varying vec3 n;
+        varying vec2 st;
+        void main() {
+          n = normalMatrix * normal;
+          st = uv;
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.);
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: `
+        #include <fog_pars_fragment>
+        uniform vec3 tint;
+        uniform sampler2D glints;
+        varying vec3 n;
+        varying vec2 st;
+        void main() {
+          vec3 face = normalize(n);
+          float light = dot(face, normalize(vec3(-.6,.8,.65)));
+          float flash = pow(max(0., dot(face, normalize(vec3(.42,-.56,.72)))), 18.);
+          vec3 ice = mix(vec3(.02,.89,1.), tint, .52);
+          vec3 facet = mix(vec3(.03,.16,.62), ice, smoothstep(-.65,.25,light));
+          facet = mix(facet, vec3(1.), smoothstep(.43,1.,light));
+          facet += flash * vec3(.48,.66,.85) + .22 * texture2D(glints,st).r;
+          gl_FragColor = vec4(facet,1.);
+          #include <fog_fragment>
+        }`,
+    });
+  }
+
+  return { orbit, exhaust, heart, diamond };
 })();
