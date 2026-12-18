@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 24" fill="none" stroke="#3ff3ff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path id="play" transform="translate(0 0)" d="M7 4L21 12 7 20Z"/><path id="pause" transform="translate(24 0)" d="M8 5V19M16 5V19"/><path id="restart" transform="translate(48 0)" d="M4 10A8 8 0 1 1 5 17M4 4V10H10"/><path id="settings" transform="translate(72 0)" d="M9 5L10 2H14L15 5 19 6 21 10 19 12 21 15 19 18 15 19 14 22H10L9 19 5 18 3 15 5 12 3 10 5 6Z M15 12A3 3 0 1 1 9 12 3 3 0 1 1 15 12"/><path id="trophy" transform="translate(96 0)" d="M6 4H18V9Q18 16 12 16Q6 16 6 9Z M6 6H2Q2 12 7 12M18 6H22Q22 12 17 12M12 16V21M7 21H17"/><path id="leaderboard" transform="translate(120 0)" d="M3 20V11H9V20ZM9 20V4H15V20ZM15 20V14H21V20Z"/><path id="sound-on" transform="translate(144 0)" d="M2 9H6L12 4V20L6 15H2Z M16 8Q20 12 16 16M19 5Q25 12 19 19"/><path id="sound-off" transform="translate(168 0)" d="M2 9H6L12 4V20L6 15H2Z M16 9L22 15M16 15L22 9"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="24" viewBox="0 0 192 24">
+<defs>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M6 4H9V20H6Z M15 4H18V20H15Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="restart" viewBox="0 0 24 24"><path d="M4 4V10H10 M4 10A8.4 8.4 0 1 1 5 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M10 2H14L15 5 17 6 20 5 22 9 20 11V13L22 15 20 19 17 18 15 19 14 22H10L9 19 7 18 4 19 2 15 4 13V11L2 9 4 5 7 6 9 5Z M15.2 12A3.2 3.2 0 1 1 8.8 12A3.2 3.2 0 1 1 15.2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3H18V9Q18 15 12 16Q6 15 6 9Z M6 5H2Q2 12 7 12 M18 5H22Q22 12 17 12 M12 16V21 M7 21H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="leaderboard" viewBox="0 0 24 24"><path d="M3 20V11H9V20 M9 20V4H15V20 M15 20V14H21V20 M2 20H22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="sound-on" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z M16 9Q19 12 16 15 M19 6Q25 12 19 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="sound-off" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z M16 9 22 15 M22 9 16 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs>
+<use href="#play" x="0" width="24" height="24"/>
+<use href="#pause" x="24" width="24" height="24"/>
+<use href="#restart" x="48" width="24" height="24"/>
+<use href="#settings" x="72" width="24" height="24"/>
+<use href="#trophy" x="96" width="24" height="24"/>
+<use href="#leaderboard" x="120" width="24" height="24"/>
+<use href="#sound-on" x="144" width="24" height="24"/>
+<use href="#sound-off" x="168" width="24" height="24"/>
+</svg>
