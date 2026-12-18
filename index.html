@@ -7,6 +7,10 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
     />
     <title>Neon Rail</title>
+    <meta name="theme-color" content="#02030a" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <meta
       name="description"
       content="Neon Rail is a playable 3D endless runner prototype for phones. You glide along the outside of a long rail through a midnight neon world, steering around it to dodge walls, switching between cyan and magenta to pass through matching coloured walls, and collecting gems that build a shield. An optional sunset theme is in the menu. A neon tube runner or reflex arcade game."
@@ -631,7 +635,10 @@
       </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+      crossorigin="anonymous"
+    ></script>
     <script src="obstacles.js"></script>
     <script>
       (() => {
@@ -1720,6 +1727,13 @@
         }
         requestAnimationFrame(frame);
       })();
+    </script>
+    <script>
+      if ("serviceWorker" in navigator && window.isSecureContext) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
     </script>
   </body>
 </html>
