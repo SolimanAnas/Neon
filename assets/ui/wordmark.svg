@@ -1,0 +1,22 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="866" height="120" viewBox="0 0 866 120" role="img" aria-label="Neon Rail">
+  <defs>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#eeffff"/><stop offset=".55" stop-color="#53edff"/><stop offset="1" stop-color="#00c6ff"/>
+    </linearGradient>
+    <linearGradient id="pink" x2="0" y2="1">
+      <stop stop-color="#ffe8ff"/><stop offset=".53" stop-color="#fe78e1"/><stop offset="1" stop-color="#ff21a6"/>
+    </linearGradient>
+    <path id="n" d="M0 100V0H28L80 58V0H108V100H81L28 41V100Z"/>
+  </defs>
+  <g transform="translate(24 10) skewX(-12)" fill="url(#ice)" fill-rule="evenodd">
+    <use xlink:href="#n"/>
+    <path d="M119 0H216L205 23H148V39H204L194 60H148V77H214L203 100H119Z"/>
+    <path d="M244 0H314L333 19V81L314 100H244L225 81V19ZM261 24L253 32V68L261 76H297L305 68V32L297 24Z"/>
+    <use xlink:href="#n" x="344"/>
+    <g fill="url(#pink)">
+      <path d="M486 0H574L593 18V49L574 67H564L597 100H560L522 60V46H560L565 41V28L560 23H514V100H486Z"/>
+      <path d="M599 100L646 0H681L728 100H696L688 81H648L658 60H679L663 26L629 100Z"/>
+      <path d="M735 0H764V100H735ZM775 0H804V76H850L839 100H775Z"/>
+    </g>
+  </g>
+</svg>

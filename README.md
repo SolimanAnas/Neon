@@ -94,3 +94,7 @@ Play moves the selected ship from above the button to its flight position. Reduc
 Serve over HTTPS or localhost. Once the game has loaded online, the service worker can serve it offline. Artwork is cached as it loads. The game checks for updates automatically and offers a manual check on the menu. A ready update appears only at the menu. Choose Update to switch versions and reload, or Later to keep playing.
 
 Increment the cache version in `sw.js` with each release and deploy it alongside the changed files. Include new startup dependencies in the worker's file list. A browser still running a version without the update prompt may need all game tabs and installed windows closed once to activate this release.
+
+### Google Play
+
+The menu links to the [privacy policy](privacy.html) and [player support](support.html#delete) is available from that page. Serve both pages with the game. The [Play release guide](play/README.md) includes store listing copy, the Data safety worksheet and PWABuilder checks.
