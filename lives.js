@@ -1,51 +1,67 @@
-/* Heart pickup rules shared by the game and layout tests. */
+/* Pickup placement and timing shared by the game and layout tests. */
 (function (root) {
   "use strict";
-  const MAX_HEARTS = 5;
-  const EASY_DISTANCES = Object.freeze([-19, -32]);
-  const HARD_MILESTONES = Object.freeze([5, 9, 14]);
-  const HARD_LEAD = 1.75;
-  const SAFE_MARGIN = 0.23;
-  const EASY_TOLERANCE = 0.36;
-  const HARD_TOLERANCE = 0.16;
-  const TAU = 2 * Math.PI;
-  const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 
-  function hardAngle(obstacle, obstacleAPI, side) {
-    if (obstacle.spin || !Number.isFinite(obstacle.gap)) return null;
-    const { HIT } = obstacleAPI;
-    const safe = (angle) =>
-      obstacle.parts.every(
-        (part) => Math.abs(wrap(angle - part.c)) >= part.w + HIT + SAFE_MARGIN,
-      );
-    // Approach the edge of the open route, then step toward the centre until
-    // the ship plus the entire pickup tolerance remains clear.
-    for (const offset of [0.66, 0.56, 0.46, 0.36, 0.26]) {
+  // Minimum gate numbers. Defer a drop when either gate is spinning or
+  // the approach is too short. Never bunch delayed hearts together.
+  const MILESTONES = Object.freeze([2, 4, 7, 11, 16]);
+  const MAX_HEARTS = MILESTONES.length;
+  const HEART_LEAD = 1;
+  const HEART_TOLERANCE = 0.24;
+  const SAFE_MARGIN = HEART_TOLERANCE + 0.06;
+  const OPENING_GEM_RATE = 0.7;
+  const GEM_RATE = 0.5 * OPENING_GEM_RATE;
+
+  function heartAngle(obstacle, previous, seconds, index, lastAngle, api) {
+    if (!Number.isFinite(previous) || obstacle.spin ||
+        !Number.isFinite(obstacle.gap)) return null;
+
+    // Reserve time for the ship to turn and settle. Boost multiplies both
+    // steering and distance by the same factor, so use unboosted seconds.
+    const budget = (seconds - 0.16) * api.TURN * api.SAFETY;
+    const side = index % 2 ? -1 : 1;
+    for (const offset of [0.42, 0.32, 0.22, 0.12, 0]) {
       for (const sign of [side, -side]) {
-        const angle = wrap(obstacle.gap + offset * sign);
-        if (safe(angle)) return angle;
+        const angle = api.wrap(obstacle.gap + sign * offset);
+        if (Math.abs(api.wrap(angle - previous)) > budget) continue;
+        if (index < 2 && Math.abs(angle) < 0.36) continue;
+        // Don't let one steering position collect both early hearts.
+        if (index === 1 && Math.abs(api.wrap(angle - lastAngle)) < 2 * HEART_TOLERANCE) continue;
+        if (obstacle.parts.every(
+          (p) => Math.abs(api.wrap(angle - p.c)) >= p.w + api.HIT + SAFE_MARGIN,
+        )) return angle;
       }
     }
     return null;
   }
 
-  function crossed(previousZ, z, targetAngle, theta, easy) {
-    return (
-      previousZ <= 0.24 &&
-      z >= -0.24 &&
-      Math.abs(wrap(theta - targetAngle)) <=
-        (easy ? EASY_TOLERANCE : HARD_TOLERANCE)
-    );
+  function createPlanner(api) {
+    let gate, offered, lastDrop, previous, lastAngle;
+    function reset() {
+      gate = offered = lastDrop = 0;
+      previous = lastAngle = 0;
+    }
+    reset();
+    function next(obstacle, seconds) {
+      gate++;
+      let angle = null;
+      if (offered < MAX_HEARTS && gate >= MILESTONES[offered] && gate - lastDrop >= 2) {
+        angle = heartAngle(obstacle, previous, seconds, offered, lastAngle, api);
+        if (angle !== null) {
+          lastAngle = angle;
+          lastDrop = gate;
+          offered++;
+        }
+      }
+      previous = obstacle.spin ? null : (angle ?? obstacle.gap);
+      return angle;
+    }
+    return { next, reset };
   }
 
   const api = {
-    MAX_HEARTS,
-    EASY_DISTANCES,
-    HARD_MILESTONES,
-    HARD_LEAD,
-    SAFE_MARGIN,
-    hardAngle,
-    crossed,
+    MAX_HEARTS, MILESTONES, HEART_LEAD, HEART_TOLERANCE, SAFE_MARGIN,
+    OPENING_GEM_RATE, GEM_RATE, createPlanner,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonRailLives = api;

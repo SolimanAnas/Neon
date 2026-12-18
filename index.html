@@ -151,6 +151,25 @@
         user-select: none;
         -webkit-user-select: none;
       }
+      /* Size queries use the game surface, including the rotated fallback. */
+      body {
+        container-type: size;
+        --safe-top: env(safe-area-inset-top, 0px);
+        --safe-right: env(safe-area-inset-right, 0px);
+        --safe-bottom: env(safe-area-inset-bottom, 0px);
+        --safe-left: env(safe-area-inset-left, 0px);
+      }
+      body.rotated {
+        transform-origin: top left;
+        transform: translateX(100vw) rotate(90deg);
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        --safe-top: env(safe-area-inset-right, 0px);
+        --safe-right: env(safe-area-inset-bottom, 0px);
+        --safe-bottom: env(safe-area-inset-left, 0px);
+        --safe-left: env(safe-area-inset-top, 0px);
+      }
       #sky {
         position: fixed;
         left: 50%;
@@ -246,8 +265,8 @@
         text-shadow: 0 2px 8px #000a;
       }
       #score {
-        top: calc(10px + env(safe-area-inset-top));
-        right: calc(16px + env(safe-area-inset-right));
+        top: calc(10px + var(--safe-top));
+        right: calc(16px + var(--safe-right));
         text-align: right;
       }
       #time {
@@ -285,49 +304,65 @@
         opacity: 0.85;
       }
       #gems {
-        top: calc(14px + env(safe-area-inset-top));
-        left: calc(16px + env(safe-area-inset-left));
+        top: calc(10px + var(--safe-top));
+        left: calc(12px + var(--safe-left));
         display: flex;
-        gap: 6px;
+        gap: 3px;
         align-items: center;
+        padding: 6px 9px;
+        background: #040c20d9;
+        border: 1px solid #86caff45;
+        border-radius: 12px;
+        color: #82a0c5;
       }
       .pip {
-        width: 12px;
-        height: 12px;
-        transform: rotate(45deg);
-        border: 2px solid #eaf6ff;
-        border-radius: 2px;
-        opacity: 0.45;
+        width: 19px;
+        height: 17px;
+        fill: #152642;
+        stroke: currentColor;
+        stroke-width: 1.3;
+        stroke-linejoin: round;
       }
       .pip.on {
-        background: #eaf6ff;
-        opacity: 1;
-        box-shadow: 0 0 10px #eaf6ff;
+        color: var(--a);
+        fill: currentColor;
+        filter: drop-shadow(0 0 4px var(--a));
+      }
+      .pip.on .cut { fill: #fff; stroke: none; }
+      .pip.on .shade { fill: #021635; stroke: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        .pip.on { animation: charge 320ms ease-out; }
+        @keyframes charge {
+          40% { transform: translateY(-2px) scale(1.25); }
+        }
       }
       #shieldIcon {
-        margin-left: 8px;
-        font-size: 14px;
-        padding: 2px 8px;
-        border-radius: 99px;
-        border: 2px solid var(--a);
-        color: var(--a);
-        opacity: 0.3;
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        margin-left: 5px;
+        border-left: 1px solid #7a9bc065;
+        padding-left: 7px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #daedff;
       }
+      #shieldIcon svg { width: 15px; height: 17px; }
       #shieldIcon.on {
-        opacity: 1;
-        box-shadow: 0 0 12px var(--a);
+        color: var(--a);
+        text-shadow: 0 0 8px var(--a);
       }
       .side {
-        bottom: calc(30px + env(safe-area-inset-bottom));
+        bottom: calc(30px + var(--safe-bottom));
         font-size: 30px;
         opacity: 0.35;
         transition: opacity 0.6s;
       }
       #sl {
-        left: calc(24px + env(safe-area-inset-left));
+        left: calc(24px + var(--safe-left));
       }
       #sr {
-        right: calc(24px + env(safe-area-inset-right));
+        right: calc(24px + var(--safe-right));
       }
       #hint {
         top: 24%;
@@ -614,8 +649,8 @@
       }
       #pauseRun {
         position: fixed;
-        top: calc(48px + env(safe-area-inset-top));
-        left: calc(12px + env(safe-area-inset-left));
+        top: calc(48px + var(--safe-top));
+        left: calc(12px + var(--safe-left));
         width: 44px;
         height: 44px;
         display: grid;
@@ -635,7 +670,7 @@
       }
       #flightActions {
         position: fixed;
-        bottom: calc(18px + env(safe-area-inset-bottom));
+        bottom: calc(18px + var(--safe-bottom));
         left: 50%;
         transform: translateX(-50%);
         width: min(68vw, 284px);
@@ -721,7 +756,7 @@
       }
       #hint {
         top: auto;
-        bottom: calc(94px + env(safe-area-inset-bottom));
+        bottom: calc(94px + var(--safe-bottom));
         width: min(88vw, 420px);
         padding: 7px 12px;
         font-size: clamp(13px, 3.5vw, 15px);
@@ -729,13 +764,13 @@
       }
       .ov#menu {
         background: radial-gradient(
-          ellipse at 50% 45%,
-          #030711ca,
-          #03071155 75%,
-          #020511a8
+          ellipse 48cqh 27cqh at 50% var(--launch-center, 76%),
+          transparent 20%,
+          #0307119c 65%,
+          #030711bb
         );
       }
-      @media (max-height: 480px) and (orientation: landscape) {
+      @container (max-height: 480px) and (orientation: landscape) {
         body.art-logo #logo {
           --logo-w: min(60vw, 420px);
           margin: -18px auto -12px;
@@ -864,7 +899,7 @@
         font-size: 12px;
         line-height: 1.25;
       }
-      @media (max-height: 440px) and (orientation: landscape) {
+      @container (max-height: 440px) and (orientation: landscape) {
         #menu #logo {
           margin-top: -18px;
         }
@@ -881,7 +916,7 @@
           margin-top: 4px;
         }
       }
-      @media (max-height: 470px) and (min-width: 520px) and (orientation: landscape) {
+      @container (max-height: 640px) and (min-width: 520px) and (orientation: landscape) {
         #menu .card {
           display: grid;
           grid-template-columns: 1fr 1fr;
@@ -933,12 +968,12 @@
       }
       #menu:not(.hide) {
         display: grid;
-        grid-template-rows: minmax(0, 1fr) auto;
-        gap: 9px;
-        padding: max(8px, env(safe-area-inset-top))
-          max(12px, env(safe-area-inset-right))
-          calc(16px + env(safe-area-inset-bottom))
-          max(12px, env(safe-area-inset-left));
+        grid-template-rows: minmax(0, 1fr) 16cqh auto;
+        gap: 3px;
+        padding: max(8px, var(--safe-top))
+          max(12px, var(--safe-right))
+          calc(16px + var(--safe-bottom))
+          max(12px, var(--safe-left));
       }
       #menu .card {
         width: min(100%, 640px);
@@ -949,6 +984,7 @@
         touch-action: pan-y;
         padding: 7px 3px;
       }
+      #launchPad { align-self: stretch; }
       .home-dock {
         width: min(100%, 368px);
       }
@@ -978,10 +1014,11 @@
       #menu #menuFeedback:empty {
         margin: 0;
       }
-      @media (max-height: 470px) and (orientation: landscape) {
+      @container (max-height: 640px) and (orientation: landscape) {
         #menu:not(.hide) {
-          gap: 4px;
-          padding-bottom: calc(7px + env(safe-area-inset-bottom));
+          grid-template-rows: minmax(0, 1fr) 15cqh auto;
+          gap: 2px;
+          padding-bottom: calc(7px + var(--safe-bottom));
         }
         #menu .card {
           padding-block: 0 4px;
@@ -998,6 +1035,130 @@
           height: 44px;
           justify-self: center;
         }
+      }
+      #checkUpdate {
+        display: block;
+        margin: 6px auto 0;
+        padding: 7px 14px;
+        color: #b6d6f0;
+        font: inherit;
+        font-size: 12px;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+      }
+      #checkUpdate[hidden], #updateToast[hidden] { display: none; }
+      #updateToast {
+        position: fixed;
+        top: calc(var(--safe-top) + 12px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(92%, 400px);
+        z-index: 9;
+        background: #0b1933;
+        border: 1px solid var(--a);
+        box-shadow: 0 6px 30px #000b;
+        padding: 10px 12px;
+        border-radius: 15px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 14px;
+      }
+      #updateMessage { flex: 1; }
+      #updateToast button {
+        font: inherit;
+        cursor: pointer;
+        border-radius: 9px;
+        border: 0;
+        color: #051023;
+        font-weight: 700;
+        background: var(--a);
+        min-height: 38px;
+        padding-inline: 10px;
+      }
+      #updateToast #laterUpdate {
+        color: var(--ink);
+        background: #ffffff12;
+      }
+      #exitDialog {
+        color: var(--ink);
+        text-align: center;
+        border-radius: 22px;
+        padding: 24px 16px;
+        border: 1px solid #7fa5d680;
+        background: linear-gradient(145deg,#122947,#050d22);
+        width: min(92vw,380px);
+        box-shadow: 0 20px 64px #000a;
+      }
+      #exitDialog::backdrop { background: #010614d9; }
+      #exitDialog h2 { margin: 0; }
+      #exitDialog p { color: #bfdaef; margin: 8px 0 22px; }
+      #exitDialog button { padding-inline: 15px; }
+      body.rotated #exitDialog { transform: rotate(90deg); }
+      #pause .btns { margin-top: 18px; }
+      @container (orientation: landscape) {
+        #flightActions {
+          bottom: calc(9px + var(--safe-bottom));
+          width: clamp(168px, 34%, 196px);
+          padding: 5px 9px 6px;
+          border-radius: 9px;
+          background: #041128cd;
+        }
+        .boost-readout { font-size: 10px; letter-spacing: .04em; }
+        .boost-track { margin: 3px 0 0; height: 4px; }
+        #boostTip { display: none; }
+        #hint { bottom: calc(48px + var(--safe-bottom)); font-size: 12px; }
+        #score #time { font-size: 28px; }
+        #score #bestl, #runPoints { font-size: 11px; }
+        #lifeHud { font-size: 14px; }
+        #pauseRun { top: calc(44px + var(--safe-top)); }
+        .side { bottom: calc(12px + var(--safe-bottom)); }
+        #menu .home-dock { width: min(96%,360px); }
+      }
+      @container (max-height: 640px) and (orientation: landscape) {
+        body.art-logo #menu #logo {
+          --logo-w: min(48cqw,320px);
+          margin: -16px auto -10px;
+        }
+        #menu .card { width: min(100%,660px); }
+        #menu .themes, #menu #ships { margin-block: 2px; }
+        #menu .run-level { margin: 2px 0; }
+        #menu .keys { font-size: 11px; }
+        #menu .home-dock { width: min(64%, 360px); }
+        #checkUpdate {
+          position: absolute;
+          right: max(4px, var(--safe-right));
+          bottom: calc(12px + var(--safe-bottom));
+          width: min(16%, 145px);
+          padding: 5px;
+        }
+        #themeName, #shipName { font-size: 11px; margin: 0; }
+        .level-choices button { min-width: 0; }
+        #over .card { max-height: 100%; overflow: auto; }
+        #final { font-size: 40px; }
+        #over .sub { margin-block: 3px; }
+      }
+      @container (max-height: 690px) and (orientation: portrait) {
+        #menu .themes, #menu #ships, #menu .keys { margin-top: 7px; }
+        #menu .run-level { margin-bottom: 4px; }
+      }
+      @container (max-height: 375px) and (min-width: 520px) and (orientation: landscape) {
+        #menu .card {
+          grid-template-areas:
+            "logo logo"
+            "error error"
+            "difficulty themes"
+            "difficulty themeName"
+            "difficulty ships"
+            "keys shipName";
+        }
+        body.art-logo #menu #logo { --logo-w: 244px; }
+        #menu .level-caption { display: none; }
+        #menu .run-level { margin: 0; }
+        #menu .keys { margin: 0; font-size: 10px; line-height: 1.15; }
+        #menu #levelHint { font-size: 11px; }
+        #menu .level-choices button { min-height: 38px; }
       }
     </style>
   </head>
@@ -1028,9 +1189,23 @@
         <use href="./assets/ui/ui-icons.svg#pause"></use>
       </svg>
     </button>
-    <div class="hud" id="gems">
-      <i class="pip"></i><i class="pip"></i><i class="pip"></i
-      ><i class="pip"></i><i class="pip"></i><span id="shieldIcon">SHIELD</span>
+    <template id="gemPip">
+      <svg class="pip" viewBox="0 0 22 19" aria-hidden="true">
+        <path d="M5 1H17L21 7 11 18 1 7Z"/>
+        <path class="cut" opacity=".85" d="M1 7L5 1H11L7 7ZM7 7H15L11 1Z"/>
+        <path class="shade" opacity=".45" d="M15 7L11 18 21 7ZM11 1H17L15 7Z"/>
+        <path class="cut" opacity=".5" d="M1 7H7L11 18Z"/>
+      </svg>
+    </template>
+    <div class="hud" id="gems" role="img" aria-label="0 of 5 gems">
+      <span id="shieldIcon">
+        <svg viewBox="0 0 18 20" aria-hidden="true">
+          <path d="M9 1 17 4V9Q17 15 9 19Q1 15 1 9V4Z"
+            stroke="currentColor" stroke-width="1.6" fill="none"/>
+          <path d="M9 4V16Q14 13 14 9V6Z" fill="currentColor"/>
+        </svg>
+        <span id="gemCount">0/5</span>
+      </span>
     </div>
     <div class="hud" id="score">
       <div id="time">0.00</div>
@@ -1141,6 +1316,7 @@
           · <b>♥</b> continue · <b>5 ◆</b> shield
         </p>
       </div>
+      <div id="launchPad" aria-hidden="true"></div>
       <div class="home-dock">
         <p id="menuFeedback" role="status"></p>
         <div class="home-actions">
@@ -1197,6 +1373,7 @@
             </svg>
           </button>
         </div>
+        <button type="button" hidden id="checkUpdate">Check for updates</button>
       </div>
     </div>
     <div id="fade"></div>
@@ -1229,11 +1406,26 @@
     <div class="ov hide" id="pause">
       <div class="card">
         <h1>Paused</h1>
-        <p class="sub">Tap to keep going.</p>
-        <button class="big" id="resume">Continue</button>
+        <div class="btns">
+          <button class="big" id="resume">Continue</button>
+          <button class="big ghost" id="exitRun">Exit run</button>
+        </div>
       </div>
     </div>
 
+    <dialog id="exitDialog" aria-labelledby="exitTitle" aria-describedby="exitNote">
+      <h2 id="exitTitle">Exit this run?</h2>
+      <p id="exitNote">You’ll return to the menu and lose this run’s hearts and shield.</p>
+      <form method="dialog" class="btns">
+        <button class="big" value="stay" autofocus>Stay</button>
+        <button class="big ghost" value="exit">Exit run</button>
+      </form>
+    </dialog>
+    <div id="updateToast" hidden>
+      <span id="updateMessage" role="status"></span>
+      <button id="laterUpdate" type="button">Later</button>
+      <button id="applyUpdate" type="button">Update</button>
+    </div>
     <script
       src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
       crossorigin="anonymous"
@@ -1942,7 +2134,16 @@
         let gemGeo = new THREE.OctahedronGeometry(0.12);
         let gemMat = new THREE.MeshBasicMaterial({ color: 0xf2f8ff });
         let gemEdge = new THREE.EdgesGeometry(gemGeo);
-        const gemLine = new THREE.LineBasicMaterial({ color: 0xffffff });
+        const gemLine = new THREE.LineBasicMaterial({
+          color: 0xd9ffff, transparent: true, opacity: 0.32,
+        });
+        const gemHalo = heartHalo.clone();
+        gemHalo.opacity = 0.6;
+        const pips = Array.from({ length: 5 }, () => {
+          const pip = $("gemPip").content.firstElementChild.cloneNode(true);
+          $("gems").insertBefore(pip, $("shieldIcon"));
+          return pip;
+        });
 
         // ---------- game state ----------
         let runProfile = levelRules.get(levelKey);
@@ -1994,9 +2195,7 @@
           gemList = [],
           hearts = [],
           lives = 0;
-        let spawnedObstacles = 0,
-          hardHearts = 0,
-          crashedObstacle = null;
+        let crashedObstacle = null;
         let crashOverlayTimer = 0,
           retryTimer = 0;
         let hintTimer = 0;
@@ -2068,6 +2267,7 @@
           shipMat.color.setHex(hue);
           canopyMat.color.setHex(hue).multiplyScalar(0.34);
           glow.material.color.setHex(hue);
+          gemHalo.color.setHex(hue);
           if (jets) jets.material.uniforms.tint.value.setHex(hue);
           shipMat.emissive.setHex(hue);
           for (const model of Object.values(shipModels)) {
@@ -2109,7 +2309,10 @@
             new THREE.Mesh(gemGeo, gemMat),
             new THREE.LineSegments(gemEdge, gemLine),
           );
-          m.position.set(Math.sin(a) * (R + 0.3), Math.cos(a) * (R + 0.3), z);
+          const halo = new THREE.Sprite(gemHalo);
+          halo.scale.set(0.68, 0.68, 1);
+          m.add(halo);
+          m.position.set(Math.sin(a) * (R + 0.19), Math.cos(a) * (R + 0.19), z);
           world.add(m);
           gemList.push({ m, z, a });
         }
@@ -2128,23 +2331,23 @@
           bevelSize: 0.075,
           curveSegments: 8,
         });
-        heartGeo.scale(0.25, 0.25, 0.25);
+        heartGeo.scale(0.19, 0.19, 0.19);
         const heartMat = visuals?.heart(THREE) ??
           new THREE.MeshBasicMaterial({ color: 0xff417e });
 
-        function addHeart(z, angle, easy) {
+        function addHeart(z, angle) {
           const mesh = new THREE.Group();
           const aura = new THREE.Sprite(heartHalo);
-          aura.scale.set(0.94, 0.94, 1);
+          aura.scale.set(0.75, 0.75, 1);
           aura.position.z = -0.05;
           mesh.add(new THREE.Mesh(heartGeo, heartMat), aura);
           mesh.position.set(
-            Math.sin(angle) * (R + 0.29),
-            Math.cos(angle) * (R + 0.29),
+            Math.sin(angle) * (R + 0.17),
+            Math.cos(angle) * (R + 0.17),
             z,
           );
           world.add(mesh);
-          hearts.push({ mesh, z, angle, easy });
+          hearts.push({ mesh, z, angle });
         }
 
         function updateLives() {
@@ -2161,7 +2364,7 @@
           continueHeart.hidden = lives === 0;
         }
 
-        function moveHearts(dz, now) {
+        function moveHearts(dz, now, previousTheta) {
           for (let i = hearts.length - 1; i >= 0; i--) {
             const heart = hearts[i],
               previousZ = heart.z;
@@ -2169,12 +2372,9 @@
             heart.mesh.position.z = heart.z;
             heart.mesh.rotation.z = -theta;
             heart.mesh.rotation.y = Math.sin(now / 450) * 0.3;
-            const collected = lifeRules.crossed(
-              previousZ,
-              heart.z,
-              heart.angle,
-              theta,
-              heart.easy,
+            const collected = boostRules.sweptHit(
+              previousZ, dz, 0.3, previousTheta - heart.angle,
+              theta - previousTheta, lifeRules.HEART_TOLERANCE,
             );
             if (collected && lives < lifeRules.MAX_HEARTS) {
               lives++;
@@ -2194,24 +2394,22 @@
         // obstacle needs more steering time it is placed further back, and
         // the next spawn waits for the same distance.
         const gen = window.NeonRailObstacles.createGenerator();
+        const heartPlan = lifeRules.createPlanner(window.NeonRailObstacles);
         function spawn(z, secs) {
           const ob = gen.next(t * runProfile.pattern, secs);
           const parts = ob.parts;
           const extra = ob.extraSecs * speed;
-          addObstacle(z - extra, parts, ob.spin, ob.rot);
-          spawnedObstacles++;
-          const milestone = lifeRules.HARD_MILESTONES[hardHearts];
-          if (milestone !== undefined && spawnedObstacles >= milestone) {
-            const angle = lifeRules.hardAngle(
-              ob,
-              window.NeonRailObstacles,
-              hardHearts % 2 ? -1 : 1,
-            );
-            if (angle !== null) {
-              addHeart(z - extra + lifeRules.HARD_LEAD, angle, false);
-              hardHearts++;
-            }
-          }
+          const gateZ = z - extra;
+          const heartZ = gateZ + lifeRules.HEART_LEAD;
+          const previousZ = obs.length ? obs[obs.length - 1].z : 0;
+          // Use actual spacing, including extra steering distance. The
+          // speed at unboosted arrival is a conservative upper bound.
+          const arrival = t + Math.max(0, -heartZ) / speed;
+          const approach = (previousZ - 0.4 - heartZ) /
+            levelRules.speed(runProfile, arrival);
+          const angle = heartPlan.next(ob, approach);
+          addObstacle(gateZ, parts, ob.spin, ob.rot);
+          if (angle !== null) addHeart(heartZ, angle);
           return extra;
         }
 
@@ -2227,9 +2425,13 @@
         }
 
         function start() {
+          if (exitDialog.open || $("play").disabled) return;
+          launchZ = state === "menu" && !reduceMotion.matches ? menuZ : 0;
+          if (state === "menu") guardRun();
           clearCrashTimers();
           crashedObstacle = null;
-          lives = spawnedObstacles = hardHearts = 0;
+          lives = 0;
+          heartPlan.reset();
           updateLives();
           continueHeart.disabled = true;
           finishThemeSwap();
@@ -2268,8 +2470,7 @@
             -40 - levelRules.openingDistance(runProfile) - e1,
             1.8,
           );
-          addGem(-52, rnd(-1, 1));
-          for (const at of lifeRules.EASY_DISTANCES) addHeart(at, 0, true);
+          if (Math.random() < lifeRules.OPENING_GEM_RATE) addGem(-52, rnd(-1, 1));
           last = performance.now();
         }
 
@@ -2277,9 +2478,16 @@
           clearCrashTimers();
           clearWorld();
           state = "menu";
+          inv = shake = boostPower = omega = 0;
+          shield = shieldMesh.visible = false;
+          resetInput();
+          $("pause").classList.add("hide");
+          document.body.classList.remove("in-run");
+          if (history.state?.neonRun) history.back();
           $("over").classList.add("hide");
           $("menu").classList.remove("hide");
           renderLevel();
+          $("play").focus({ preventScroll: true });
         }
 
         function crash(obstacle) {
@@ -2361,10 +2569,11 @@
         }
 
         function updateGems() {
-          document
-            .querySelectorAll(".pip")
-            .forEach((p, i) => p.classList.toggle("on", i < gems));
+          pips.forEach((pip, i) => pip.classList.toggle("on", i < gems));
           $("shieldIcon").classList.toggle("on", shield);
+          $("gemCount").textContent = shield ? "ON" : gems + "/5";
+          $("gems").setAttribute("aria-label",
+            (shield ? "Shield active. " : "") + gems + " of 5 gems");
           shieldMesh.visible = shield;
         }
         function showBest() {
@@ -2522,12 +2731,16 @@
         }
         addEventListener("blur", resetInput);
         const touch = $("touch");
+        function pointerSide(e) {
+          const left = rotated ? e.clientY < innerHeight / 2 : e.clientX < innerWidth / 2;
+          return left ? -1 : 1;
+        }
         touch.addEventListener("pointerdown", (e) => {
           if (state !== "play") return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
           const hadChord = boostRules.hasChord(ptrs);
           ptrs.set(e.pointerId, {
-            side: e.clientX < innerWidth / 2 ? -1 : 1,
+            side: pointerSide(e),
             finger: e.pointerType === "touch",
           });
           if (!hadChord && boostRules.hasChord(ptrs)) boost();
@@ -2538,7 +2751,7 @@
         touch.addEventListener("pointermove", (e) => {
           const p = ptrs.get(e.pointerId);
           if (!p) return;
-          p.side = e.clientX < innerWidth / 2 ? -1 : 1;
+          p.side = pointerSide(e);
         });
         const up = (e) => ptrs.delete(e.pointerId);
         touch.addEventListener("pointerup", up);
@@ -2555,6 +2768,7 @@
           return (r ? 1 : 0) - (l ? 1 : 0);
         }
         addEventListener("keydown", (e) => {
+          if (exitDialog.open) return;
           const k = e.key;
           if (k === "Escape" && !e.repeat) {
             if (state === "play") pauseRun();
@@ -2582,7 +2796,29 @@
         });
         $("play").addEventListener("click", start);
         $("again").addEventListener("click", start);
-        $("tomenu").addEventListener("click", toMenu);
+        // One history entry per run lets the mobile Back gesture use the
+        // same confirmation as Pause. Menu navigation is left to the browser.
+        const exitDialog = $("exitDialog");
+        function guardRun() {
+          if (history.state?.neonRun) return;
+          try { history.pushState({ neonRun: true }, ""); } catch {}
+        }
+        function askExit() {
+          if (exitDialog.open || state === "menu") return;
+          if (state === "play") pauseRun();
+          if (state === "dead" && !lives) return toMenu();
+          exitDialog.returnValue = "stay";
+          exitDialog.showModal();
+        }
+        exitDialog.addEventListener("close", () => {
+          if (exitDialog.returnValue === "exit") toMenu();
+          else if (state !== "menu") guardRun();
+        });
+        addEventListener("popstate", () => {
+          if (!history.state?.neonRun) askExit();
+        });
+        $("exitRun").addEventListener("click", askExit);
+        $("tomenu").addEventListener("click", askExit);
         // theme toggle: one swatch per theme, a knob that slides to the
         // chosen one, and a short fade while the scene switches colours
         const keys = Object.keys(THEMES);
@@ -2711,43 +2947,62 @@
           shipOptions[next].focus();
         });
         const fullscreenButton = $("fs");
+        let landscapeMode = false, rotated = false;
         const inFullscreen = () =>
-          Boolean(
-            document.fullscreenElement || document.webkitFullscreenElement,
-          );
+          Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+
         function syncFullscreen() {
-          const active = inFullscreen();
+          const active = inFullscreen() || landscapeMode;
+          const label = active ? "Exit landscape" : "Full screen landscape";
           fullscreenButton.setAttribute("aria-pressed", String(active));
-          fullscreenButton.setAttribute(
-            "aria-label",
-            active ? "Exit full screen" : "Full screen",
-          );
-          fullscreenButton.title = active ? "Exit full screen" : "Full screen";
+          fullscreenButton.setAttribute("aria-label", label);
+          fullscreenButton.title = label;
           $("expandScreen").toggleAttribute("hidden", active);
           $("shrinkScreen").toggleAttribute("hidden", !active);
         }
+
+        function endLandscape() {
+          landscapeMode = false;
+          try { screen.orientation?.unlock?.(); } catch {}
+          syncFullscreen();
+          resize();
+        }
+
         fullscreenButton.addEventListener("click", async () => {
           const root = document.documentElement;
-          const active = inFullscreen();
           const enter = root.requestFullscreen || root.webkitRequestFullscreen;
           const exit = document.exitFullscreen || document.webkitExitFullscreen;
-          const action = active ? exit : enter;
-          if (!action) {
-            $("menuFeedback").textContent =
-              "Full screen isn’t available in this browser.";
+          $("menuFeedback").textContent = "";
+          if (landscapeMode || inFullscreen()) {
+            try {
+              if (inFullscreen()) await exit.call(document);
+              endLandscape();
+            } catch {
+              $("menuFeedback").textContent = "Use your device’s full-screen control to exit.";
+            }
             return;
           }
+          landscapeMode = true;
           try {
-            await action.call(active ? document : root);
-            $("menuFeedback").textContent = "";
+            if (enter) await enter.call(root);
           } catch {
-            $("menuFeedback").textContent =
-              "This browser didn’t allow full screen.";
+            // Installed PWAs and some mobile browsers only support CSS rotation.
           }
+          if (!landscapeMode) return;
           syncFullscreen();
+          resize();
+          try {
+            await screen.orientation?.lock?.("landscape");
+          } catch {
+            // Keep the rotated surface until the device turns physically.
+          }
         });
-        document.addEventListener("fullscreenchange", syncFullscreen);
-        document.addEventListener("webkitfullscreenchange", syncFullscreen);
+        function fullscreenChanged() {
+          if (!inFullscreen()) endLandscape();
+          else syncFullscreen();
+        }
+        document.addEventListener("fullscreenchange", fullscreenChanged);
+        document.addEventListener("webkitfullscreenchange", fullscreenChanged);
         syncFullscreen();
         function pauseRun() {
           if (state !== "play") return;
@@ -2975,13 +3230,14 @@
               tex("textures/gem-emissive.png", { grey: true }),
             ]).then(([m, map]) => {
               const geo = m.geometry;
-              geo.scale(0.36, 0.36, 0.36);
-              const mat = new THREE.MeshLambertMaterial({
-                color: 0x223344,
-                emissive: 0xffffff,
-                emissiveMap: map,
-                side: THREE.DoubleSide,
-              });
+              // Flatten the pointed crown into a diamond table like the HUD.
+              const pos = geo.attributes.position;
+              for (let i = 0; i < pos.count; i++)
+                pos.setY(i, Math.min(pos.getY(i), 0.17));
+              geo.scale(0.69, 0.43, 0.69);
+              geo.translate(0, 0.03, 0);
+              geo.computeVertexNormals();
+              const mat = visuals?.diamond(THREE, map) ?? gemMat;
               const edge = new THREE.EdgesGeometry(geo, 30);
               for (const g of gemList) {
                 g.m.children[0].geometry = geo;
@@ -3031,7 +3287,7 @@
               shieldMesh.add(shieldFx.sprite);
               shieldMesh.material.visible = false;
               crashFx.sprite.scale.set(1.8, 1.8, 1);
-              crashFx.sprite.position.copy(ship.position);
+              crashFx.sprite.position.set(0, R + 0.1, 0);
               crashFx.sprite.visible = false;
               scene.add(crashFx.sprite);
               const tunnelGeo = new THREE.CylinderGeometry(
@@ -3223,7 +3479,8 @@
             if (parts.walls)
               for (const k of ["solid", "a", "b"])
                 MATS[k].m.color.setHex(T[k][0]).multiplyScalar(0.4);
-            if (parts.gem) parts.gem.emissive.setHex(T.mote);
+            if (parts.gem?.uniforms)
+              parts.gem.uniforms.tint.value.setHex(T.ship[0]);
             if (parts.fx) {
               parts.fx.shieldFx.mat.color.setHex(T.ship[0]);
               parts.fx.crashFx.mat.color.setHex(T.solid[1]);
@@ -3327,9 +3584,29 @@
 
         // ---------- layout ----------
         const far = new THREE.Vector3();
+        const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+        const pad = $("launchPad");
+        let menuZ = 0, launchZ = 0;
+        function placeMenuShip() {
+          if (!pad.offsetHeight) return;
+          // Intersect the ray through the empty menu row with the flight
+          // plane. Local offsets also work when CSS rotates the whole game.
+          const y = pad.offsetTop + pad.offsetHeight / 2;
+          $("menu").style.setProperty("--launch-center", y + "px");
+          const ray = new THREE.Vector3(0, 1 - 2 * y / $("menu").clientHeight, 0)
+            .unproject(cam).sub(CAM_POS);
+          menuZ = THREE.MathUtils.clamp(
+            CAM_POS.z + (R + 0.1 - CAM_POS.y) * ray.z / ray.y, 0, 1.5,
+          );
+        }
+        new ResizeObserver(placeMenuShip).observe(document.querySelector(".home-dock"));
         function resize() {
-          const w = innerWidth,
-            h = innerHeight;
+          const rotate = landscapeMode && innerHeight > innerWidth;
+          if (rotated !== rotate) resetInput();
+          rotated = rotate;
+          document.body.classList.toggle("rotated", rotated);
+          const w = rotated ? innerHeight : innerWidth,
+            h = rotated ? innerWidth : innerHeight;
           renderScale = targetRenderScale(w, h);
           frameSamples = frameTotal = 0;
           renderer.setPixelRatio(renderScale);
@@ -3343,6 +3620,8 @@
             THREE.MathUtils.smoothstep(cam.aspect, 0.85, 1.65),
           );
           cam.updateProjectionMatrix();
+          cam.updateMatrixWorld();
+          placeMenuShip();
           // centre the sky on the rail's vanishing point
           far.set(0, 0, -1000).project(cam);
           $("sky").style.left = ((far.x + 1) / 2) * 100 + "%";
@@ -3403,11 +3682,11 @@
               distAcc -= nextGap + spawn(SPAWN_Z, nextGap / speed);
               const interval = levelRules.interval(runProfile, t);
               nextGap = interval * speed;
-              if (Math.random() < 0.5)
+              if (Math.random() < lifeRules.GEM_RATE)
                 addGem(SPAWN_Z - nextGap / 2, theta + rnd(-1.4, 1.4));
             }
 
-            moveHearts(dz, now);
+            moveHearts(dz, now, previousTheta);
             for (let i = obs.length - 1; i >= 0; i--) {
               const o = obs[i];
               const previousZ = o.z;
@@ -3466,13 +3745,12 @@
               const g = gemList[i];
               g.z += dz;
               g.m.position.z = g.z;
-              g.m.rotation.z += dt * 3;
-              g.m.rotation.y += dt * 2;
-              if (
-                g.z - dz <= 0.45 &&
-                g.z >= -0.45 &&
-                Math.abs(wrap(g.a - theta)) < 0.3
-              ) {
+              g.m.rotation.z = -theta;
+              g.m.rotation.y += dt * 2.6;
+              if (boostRules.sweptHit(
+                g.z - dz, dz, 0.45, previousTheta - g.a,
+                theta - previousTheta, 0.3,
+              )) {
                 world.remove(g.m);
                 gemList.splice(i, 1);
                 gems = Math.min(5, gems + 1);
@@ -3523,12 +3801,13 @@
             jets.visible = state === "play";
             plume.width.value = nozzleWidth[shipKey];
             plume.thrust.value = boostPower;
-            plume.turn.value = -omega * 0.022;
             plume.clock.value = t;
           }
           glow.material.opacity = 0.42 + boostPower * 0.38;
           ship.visible = state !== "dead" || (now / 80) % 2 < 1;
           if (shield) shieldMesh.rotation.y += dt * 2;
+          ship.position.z = state === "menu" ? menuZ :
+            launchZ * (1 - THREE.MathUtils.smoothstep(t, 0, 0.65));
           ship.position.y = R + 0.1 + (inv > 0 ? Math.sin(now / 40) * 0.02 : 0);
 
           cam.position.copy(CAM_POS);
@@ -3544,12 +3823,6 @@
         setTimeout(() => art.start(), 400);
       })();
     </script>
-    <script>
-      if ("serviceWorker" in navigator && window.isSecureContext) {
-        window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./sw.js").catch(() => {});
-        });
-      }
-    </script>
+    <script src="updates.js"></script>
   </body>
 </html>
