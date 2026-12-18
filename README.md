@@ -11,6 +11,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 ## Features
 
 - [x] Five themes: Midnight (default), Aurora, Frost, Acid and Sunset, picked with an animated toggle on the start screen
+- [x] Arrow, Interceptor and Twin-fin ships, with the same handling and collision size; your selection stays on the device
 - [x] Cyan and magenta colour-shift walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time without switching colour
 - [x] Gem shield
