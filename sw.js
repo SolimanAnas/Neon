@@ -6,6 +6,7 @@ const engine =
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
 const files = [
   "index.html",
+  "obstacles.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",
