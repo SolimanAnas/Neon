@@ -5,10 +5,10 @@
   const profiles = Object.freeze({
     starter: Object.freeze({
       label: "Starter",
-      hint: "A slower start with generous space between obstacles.",
-      start: 10.5,
-      ramp: 0.17,
-      spacing: 1.69,
+      hint: "A quicker start with generous space between obstacles.",
+      start: 12.4,
+      ramp: 0.21,
+      spacing: 1.59,
       floor: 0.82,
       density: 0.008,
       pattern: 0.72,
@@ -16,9 +16,9 @@
     cruise: Object.freeze({
       label: "Cruise",
       hint: "A steady pace with time to line up each gap.",
-      start: 11.75,
-      ramp: 0.2,
-      spacing: 1.55,
+      start: 12.95,
+      ramp: 0.235,
+      spacing: 1.5,
       floor: 0.72,
       density: 0.0095,
       pattern: 0.86,

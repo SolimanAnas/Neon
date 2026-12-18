@@ -5,15 +5,16 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 ## How to play
 
 - **Steer:** hold the left or right side of the screen (or use ← →).
-- **Shift colour:** tap SHIFT or swipe up (or press Space). Walls in your colour turn to glass and you pass through.
+- **Boost:** Touch the left and right sides together, or press B or Space, for 2.4 seconds at double speed. All coloured walls must be dodged.
 - **Gems:** collect 5 to charge a shield that saves you from one crash.
+- **Hearts:** collect up to five per run. Spend one to continue after crashing.
 
 ## Features
 
 - [x] Five themes: Midnight (default), Aurora, Frost, Acid and Sunset, picked with an animated toggle on the start screen
 - [x] Arrow, Interceptor and Twin-fin ships, with the same handling and collision size; your selection stays on the device
-- [x] Cyan and magenta colour-shift walls, gates, blades and spinners
-- [x] Every obstacle leaves an open arc of at least 60° that you can reach in time without switching colour
+- [x] Coloured walls, gates, blades and spinners
+- [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
 - [x] Gem shield
 - [x] Speed and spawn rate rise over time
 - [x] Best time saved on the device
@@ -46,7 +47,7 @@ Obstacle layouts come from `obstacles.js`. To confirm that no obstacle closes th
 node scripts/check-gaps.js [runs] [seconds]
 ```
 
-It checks every generated obstacle for a 60° opening, then has a bot play the game's real movement and collision rules without switching colour or using a shield. It exits with an error if any obstacle is too narrow or the bot crashes.
+It checks every generated obstacle for a 60° opening, then has a bot play the game's real movement and collision rules without using a shield. It exits with an error if any obstacle is too narrow or the bot crashes.
 
 Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build step.
 
@@ -60,9 +61,9 @@ Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build st
 
 ### Scene presentation
 
-The five themes tint the same cloud deck and skyline independently. The skyline banks gently while the rail and obstacles still rotate with steering. Paired rail lights and face trims are visual only; obstacle generation, collision, and phase rules are unchanged. If the art is unavailable, the game keeps its built-in visuals.
+The five themes tint the same cloud deck and skyline independently. The skyline banks gently while the rail and obstacles still rotate with steering. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
 
-Boost gives a short burst of speed, then recharges automatically. The two-tone button swaps colour independently. Keyboard players can press B to boost and Space to swap colour.
+Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. Touch both sides at once to trigger it, then lift one finger to steer, or use B or Space. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. Unlocks count gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
 
 ### Ships and run controls
 
@@ -72,4 +73,6 @@ The steel rail, night sky and skyline use the v2 artwork. The existing cloud dec
 
 Choose from six numbered levels on the home screen: Starter, Cruise, Velocity, Rush, Overdrive, and Redline. Velocity is the original pace and keeps existing best times. Each other level has its own record.
 
-Starter and Cruise start unlocked. Clear obstacles to earn one point each in a run. Score 10 in Cruise, 14 in Velocity, 18 in Rush, and 22 in Overdrive to unlock the next level. Point records and unlocks are saved on the device.
+Starter and Cruise start unlocked. Clear 10 gates in Cruise, 14 in Velocity, 18 in Rush, and 22 in Overdrive in one run to unlock the next level. Point records and unlocks are saved on the device.
+
+Five heart pickups are offered during a run. The first two are on the starting line; the next three sit near the edges of safe obstacle openings. Each collected heart is one continue after a crash. Continuing keeps the run's time, points and other hearts, and removes only the obstacle that caused the crash. Run again starts fresh.

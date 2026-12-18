@@ -13,7 +13,7 @@
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <meta
       name="description"
-      content="Neon Rail is a playable 3D endless runner prototype for phones. You glide along the outside of a long rail through a midnight neon world, steering around it to dodge walls, switching between cyan and magenta to pass through matching coloured walls, and collecting gems that build a shield. An optional sunset theme is in the menu. A neon tube runner or reflex arcade game."
+      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, three ships, and five themes."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
@@ -256,6 +256,24 @@
         line-height: 1;
         font-variant-numeric: tabular-nums;
       }
+      #lifeHud {
+        display: inline-flex;
+        gap: 3px;
+        color: #ba6680;
+        font-size: 16px;
+        line-height: 1;
+        margin-top: 3px;
+      }
+      #lifeHud .on {
+        color: #ff659d;
+        text-shadow: 0 0 10px #ff316cb0;
+      }
+      #continueHeart {
+        color: #22091b;
+        background: #ff75a7;
+        border: 1px solid #ffb4d2;
+        box-shadow: 0 0 18px #ff317a60;
+      }
       #runPoints {
         font-size: 12px;
         font-weight: 700;
@@ -298,32 +316,6 @@
       #shieldIcon.on {
         opacity: 1;
         box-shadow: 0 0 12px var(--a);
-      }
-      #shift {
-        position: fixed;
-        left: 50%;
-        bottom: calc(14px + env(safe-area-inset-bottom));
-        transform: translateX(-50%);
-        width: 84px;
-        height: 84px;
-        border-radius: 50%;
-        border: 4px solid var(--a);
-        background: var(--panel);
-        color: var(--ink);
-        font:
-          700 14px "Chakra Petch",
-          sans-serif;
-        letter-spacing: 0.5px;
-        box-shadow: 0 0 22px var(--a);
-        touch-action: none;
-      }
-      #shift.alt {
-        border-color: var(--b);
-        box-shadow: 0 0 22px var(--b);
-      }
-      #shift:focus-visible {
-        outline: 3px solid #fff;
-        outline-offset: 3px;
       }
       .side {
         bottom: calc(30px + env(safe-area-inset-bottom));
@@ -642,85 +634,75 @@
       }
       #flightActions {
         position: fixed;
-        bottom: calc(14px + env(safe-area-inset-bottom));
+        bottom: calc(18px + env(safe-area-inset-bottom));
         left: 50%;
         transform: translateX(-50%);
-        display: flex;
-        gap: 8px;
-        align-items: center;
-      }
-      #flightActions button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        touch-action: manipulation;
-      }
-      #boost {
-        position: relative;
-        overflow: hidden;
-        min-width: 112px;
-        height: 55px;
-        gap: 7px;
-        border-radius: 17px;
-        border: 1px solid #b9efffd1;
-        background: linear-gradient(135deg, #203b57, #081525);
-        color: #f3faff;
-        font:
-          700 13px "Chakra Petch",
-          system-ui,
-          sans-serif;
-        letter-spacing: 0.11em;
-        box-shadow:
-          0 0 17px #75c8ff50,
-          inset 0 1px #ffffff50;
-        cursor: pointer;
-      }
-      #boost::after {
-        content: "";
-        position: absolute;
-        inset: auto auto 0 0;
-        width: 100%;
-        height: 3px;
-        background: #a8e5ff;
-        transform: scaleX(var(--charge, 1));
-        transform-origin: left;
+        width: min(68vw, 284px);
+        padding: 8px 12px 9px;
+        border: 1px solid #d0efff30;
+        background: #081525eb;
+        border-radius: 12px;
         pointer-events: none;
       }
-      #boost[aria-disabled="true"] {
-        border-color: #82a8bd77;
-        box-shadow: none;
+      .boost-readout {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+        color: #f1f8ff;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
       }
-      #boost.active {
-        background: linear-gradient(135deg, #355b75, #132943);
+      #boostStatus {
+        color: var(--a);
       }
-      #boost > svg {
-        width: 18px;
-        height: 18px;
+      #boostTime {
+        font-variant-numeric: tabular-nums;
       }
-      #shift {
-        position: relative;
-        inset: auto;
-        transform: none;
-        width: 49px;
-        height: 49px;
-        border-radius: 15px;
-        border-width: 2px;
-        box-shadow: none;
+      .boost-track {
+        height: 5px;
+        margin: 5px 0 4px;
+        border-radius: 6px;
+        background: #c9eaff30;
+        overflow: hidden;
       }
-      #shift::before {
+      .boost-track::before {
         content: "";
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%);
-        box-shadow: inset 0 0 0 1px #ffffff60;
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--a);
+        transform: scaleX(var(--charge, 1));
+        transform-origin: left;
+        transition: transform 55ms linear;
       }
-      #shift.alt::before {
-        background: linear-gradient(135deg, var(--b) 50%, var(--a) 50%);
+      #flightActions.active .boost-track {
+        box-shadow: 0 0 9px var(--a);
       }
-      #boost:focus-visible {
-        outline: 3px solid #fff;
-        outline-offset: 3px;
+      #flightActions.active .boost-track::before {
+        background: linear-gradient(90deg, var(--a), #fff, var(--a));
+        background-size: 200% 100%;
+        animation: boost-flow 650ms linear infinite;
+      }
+      @keyframes boost-flow {
+        to {
+          background-position: 200% 0;
+        }
+      }
+      #boostTip {
+        display: block;
+        text-align: center;
+        color: #c8dceb;
+        font-size: 11px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boost-track::before {
+          transition: none;
+        }
+        #flightActions.active .boost-track::before {
+          animation: none;
+        }
       }
       .touch-keys {
         display: none;
@@ -1046,30 +1028,25 @@
       <div id="time">0.00</div>
       <div id="bestl">BEST 0.00</div>
       <div id="runPoints">0 PTS</div>
+      <div id="lifeHud" role="img" aria-label="0 of 5 hearts">
+        <span aria-hidden="true">♡</span><span aria-hidden="true">♡</span
+        ><span aria-hidden="true">♡</span><span aria-hidden="true">♡</span
+        ><span aria-hidden="true">♡</span>
+      </div>
     </div>
     <div class="hud side" id="sl">&#x2039;</div>
     <div class="hud side" id="sr">&#x203a;</div>
     <div class="hud" id="hint"></div>
-    <div id="flightActions" role="group" aria-label="Flight controls">
-      <button id="boost" type="button" aria-label="Boost" aria-keyshortcuts="B">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="m5 15 7-7 7 7M5 21l7-7 7 7"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-        <span>Boost</span>
-      </button>
-      <button
-        id="shift"
-        type="button"
-        aria-label="Switch colour"
-        aria-keyshortcuts="Space"
-        title="Switch colour"
-      ></button>
+    <div id="flightActions" role="group" aria-label="Boost meter">
+      <div class="boost-readout">
+        <span id="boostStatus">BOOST READY</span>
+        <span id="boostTime">0.0s boosted</span>
+      </div>
+      <div class="boost-track" aria-hidden="true"></div>
+      <small id="boostTip">
+        <span class="desktop-keys">B or Space to boost</span>
+        <span class="touch-keys">Two fingers: one on each side</span>
+      </small>
     </div>
     <div id="flash"></div>
 
@@ -1149,14 +1126,11 @@
         <div id="ships" role="radiogroup" aria-label="Ship"></div>
         <div id="shipName" aria-hidden="true"></div>
         <p class="keys">
-          <span class="desktop-keys"
-            ><b>← →</b> steer · <b>SPACE</b> swap colour · <b>B</b> boost</span
-          >
+          <span class="desktop-keys"><b>← →</b> steer · <b>B</b> boost</span>
           <span class="touch-keys"
-            >Hold either side to steer · Tap the two-tone button to swap
-            colour</span
+            >Hold one side to steer · Touch both sides to boost</span
           >
-          · <b>5 ◆</b> shield
+          · <b>♥</b> continue · <b>5 ◆</b> shield
         </p>
       </div>
       <div class="home-dock">
@@ -1221,12 +1195,23 @@
 
     <div class="ov hide" id="over">
       <div class="card">
-        <div class="sub">You lasted</div>
+        <div class="sub" id="overLabel">You lasted</div>
         <div id="final">0.00s</div>
         <div id="newbest"></div>
         <p class="sub" id="overbest">Best 0.00s</p>
         <p id="overPoints" class="sub"></p>
+        <p id="overBoost" class="sub"></p>
+        <p id="overLives" class="sub" hidden></p>
         <div class="btns">
+          <button
+            type="button"
+            class="big"
+            id="continueHeart"
+            aria-label="Continue, spend one heart"
+            hidden
+          >
+            Continue · 1 ♥
+          </button>
           <button class="big" id="again" disabled>Run again</button
           ><button class="big ghost" id="tomenu">Menu</button>
         </div>
@@ -1247,6 +1232,8 @@
     ></script>
     <script src="obstacles.js"></script>
     <script src="levels.js"></script>
+    <script src="lives.js"></script>
+    <script src="boost.js"></script>
     <script src="art.js"></script>
     <script>
       (() => {
@@ -1429,6 +1416,8 @@
 
         // ---------- run profile and scores ----------
         const levelRules = window.NeonRailLevels;
+        const lifeRules = window.NeonRailLives;
+        const boostRules = window.NeonRailBoost;
         let levelKey = levelRules?.defaultLevel || "starter";
         let levelPoints = {};
         try {
@@ -1492,7 +1481,9 @@
         if (
           typeof THREE === "undefined" ||
           typeof window.NeonRailObstacles?.createGenerator !== "function" ||
-          !levelRules
+          !levelRules ||
+          !lifeRules ||
+          !boostRules
         ) {
           showStartupError(
             "The game couldn't load. Check your connection and reload.",
@@ -1915,17 +1906,25 @@
         // ---------- game state ----------
         let runProfile = levelRules.get(levelKey);
         let points = 0,
+          cleared = 0,
+          boostPoints = 0,
           unlockedThisRun = null;
 
-        function awardPoint(obstacle) {
+        function awardPoint(obstacle, crossedAt) {
           if (obstacle.counted) return;
           obstacle.counted = true;
+          cleared++;
           points++;
+          if (!obstacle.hit && boostRun.active(crossedAt)) {
+            boostPoints++;
+            points++;
+            hint("Boost clear · +2 points", 0.9);
+          }
           $("runPoints").textContent = points + " PTS";
-          if (points <= (levelPoints[levelKey] || 0)) return;
+          if (cleared <= (levelPoints[levelKey] || 0)) return;
           const next = levelRules.order[levelRules.order.indexOf(levelKey) + 1];
           const wasOpen = next && levelRules.unlocked(next, levelPoints);
-          levelPoints[levelKey] = points;
+          levelPoints[levelKey] = cleared;
           try {
             localStorage.setItem(
               "neonrail-level-points",
@@ -1943,8 +1942,7 @@
           t = 0,
           speed = 13,
           theta = 0,
-          omega = 0,
-          phase = 0;
+          omega = 0;
         let gems = 0,
           shield = false,
           inv = 0,
@@ -1953,52 +1951,42 @@
           shake = 0;
         let obs = [],
           gemList = [],
-          phaseHinted = false,
-          hintTimer = 0;
-        const PHASE_KEY = ["a", "b"];
-        const BOOST_SECONDS = 0.9,
-          BOOST_RECHARGE = 4,
-          BOOST_BONUS = 0.24;
-        let boostEnds = 0,
-          boostReady = 0,
-          boostPower = 0,
-          boostState = "";
-        const boostButton = $("boost");
+          hearts = [],
+          lives = 0;
+        let spawnedObstacles = 0,
+          hardHearts = 0,
+          crashedObstacle = null;
+        let crashOverlayTimer = 0,
+          retryTimer = 0;
+        let hintTimer = 0;
+        const continueHeart = $("continueHeart");
+        const boostRun = new boostRules.Boost();
+        let boostPower = 0;
+        let boostState = "";
+        const boostMeter = $("flightActions");
+        const boostStatus = $("boostStatus");
+        const boostTime = $("boostTime");
 
         function renderBoost() {
-          const active = t < boostEnds;
-          const ready = t >= boostReady;
-          const status = active ? "active" : ready ? "ready" : "charging";
+          const active = boostRun.active(t);
+          const ready = t >= boostRun.ready;
+          const status = active
+            ? "2× SPEED"
+            : ready
+              ? "BOOST READY"
+              : "RECHARGING";
           if (status !== boostState) {
             boostState = status;
-            boostButton.classList.toggle("active", active);
-            boostButton.setAttribute("aria-disabled", String(!ready));
-            boostButton.setAttribute(
-              "aria-label",
-              ready
-                ? "Boost ready"
-                : active
-                  ? "Boost active"
-                  : "Boost recharging",
-            );
-            boostButton.querySelector("span").textContent =
-              status === "charging" ? "Charging" : "Boost";
+            boostMeter.classList.toggle("active", active);
+            boostStatus.textContent = status;
           }
-          const fraction = active
-            ? (boostEnds - t) / BOOST_SECONDS
-            : ready
-              ? 1
-              : 1 - (boostReady - t) / BOOST_RECHARGE;
-          boostButton.style.setProperty(
-            "--charge",
-            String(Math.max(0, fraction)),
-          );
+          const time = boostRun.total.toFixed(1) + "s boosted";
+          if (boostTime.textContent !== time) boostTime.textContent = time;
+          boostMeter.style.setProperty("--charge", boostRun.fraction(t));
         }
 
         function boost() {
-          if (state !== "play" || t < boostReady) return;
-          boostEnds = t + BOOST_SECONDS;
-          boostReady = boostEnds + BOOST_RECHARGE;
+          if (state !== "play" || !boostRun.trigger(t)) return;
           renderBoost();
           tone(240, 0.28, "triangle", 0.11, 640);
         }
@@ -2031,36 +2019,19 @@
           art.theme(T);
           $("themeName").textContent = T.label;
           placeKnob();
-          setPhase(phase);
+          applyShipColour();
         }
 
-        function setPhase(p) {
-          phase = p;
-          const T = THEMES[themeKey];
-          shipMat.color.setHex(T.ship[p]);
-          canopyMat.color.setHex(T.ship[p]).multiplyScalar(0.34);
-          glow.material.color.setHex(T.ship[p]);
-          shipMat.emissive.setHex(T.ship[p]);
+        function applyShipColour() {
+          const hue = THEMES[themeKey].ship[0];
+          shipMat.color.setHex(hue);
+          canopyMat.color.setHex(hue).multiplyScalar(0.34);
+          glow.material.color.setHex(hue);
+          shipMat.emissive.setHex(hue);
           for (const model of Object.values(shipModels)) {
-            if (model.userData.hull)
-              model.userData.hull.emissive.setHex(T.ship[p]);
+            if (model.userData.hull) model.userData.hull.emissive.setHex(hue);
           }
-          shipEdges.color
-            .setHex(T.ship[p])
-            .lerp(new THREE.Color(0xffffff), 0.55);
-          const first = p === 0;
-          MATS.a.m.opacity = first ? 0.16 : 1;
-          trimMaterial.a.uniforms.strength.value = first ? 0.26 : 1;
-          MATS.a.m.depthWrite = !first;
-          MATS.b.m.opacity = first ? 1 : 0.16;
-          trimMaterial.b.uniforms.strength.value = first ? 1 : 0.26;
-          MATS.b.m.depthWrite = first;
-          $("shift").classList.toggle("alt", !first);
-        }
-        function shiftPhase() {
-          if (state !== "play") return;
-          setPhase(1 - phase);
-          tone(phase ? 660 : 440, 0.12, "triangle", 0.07, phase ? 990 : 330);
+          shipEdges.color.setHex(hue).lerp(new THREE.Color(0xffffff), 0.55);
         }
 
         function clearWorld() {
@@ -2068,6 +2039,8 @@
           for (const g of gemList) world.remove(g.m);
           obs = [];
           gemList = [];
+          for (const heart of hearts) world.remove(heart.mesh);
+          hearts = [];
         }
 
         function addObstacle(z, parts, spin, rot) {
@@ -2099,6 +2072,88 @@
           gemList.push({ m, z, a });
         }
 
+        const heartShape = new THREE.Shape();
+        heartShape.moveTo(0, -0.7);
+        heartShape.bezierCurveTo(-0.16, -0.51, -0.85, -0.12, -0.83, 0.34);
+        heartShape.bezierCurveTo(-0.81, 0.74, -0.34, 0.9, 0, 0.47);
+        heartShape.bezierCurveTo(0.34, 0.9, 0.81, 0.74, 0.83, 0.34);
+        heartShape.bezierCurveTo(0.85, -0.12, 0.16, -0.51, 0, -0.7);
+        const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+          depth: 0.24,
+          bevelEnabled: true,
+          bevelSegments: 1,
+          bevelThickness: 0.045,
+          bevelSize: 0.06,
+          curveSegments: 8,
+        });
+        heartGeo.scale(0.25, 0.25, 0.25);
+        const heartMat = new THREE.MeshStandardMaterial({
+          color: 0xffb0ce,
+          emissive: 0xff286d,
+          emissiveIntensity: 0.74,
+          roughness: 0.43,
+          metalness: 0.17,
+        });
+        const heartEdge = new THREE.EdgesGeometry(heartGeo, 55);
+        const heartLine = new THREE.LineBasicMaterial({ color: 0xffb4d2 });
+
+        function addHeart(z, angle, easy) {
+          const mesh = new THREE.Group();
+          mesh.add(
+            new THREE.Mesh(heartGeo, heartMat),
+            new THREE.LineSegments(heartEdge, heartLine),
+          );
+          mesh.position.set(
+            Math.sin(angle) * (R + 0.29),
+            Math.cos(angle) * (R + 0.29),
+            z,
+          );
+          world.add(mesh);
+          hearts.push({ mesh, z, angle, easy });
+        }
+
+        function updateLives() {
+          const hud = $("lifeHud");
+          hud.setAttribute(
+            "aria-label",
+            lives + " of " + lifeRules.MAX_HEARTS + " hearts",
+          );
+          Array.from(hud.children).forEach((heart, i) => {
+            const filled = i < lives;
+            heart.classList.toggle("on", filled);
+            heart.textContent = filled ? "♥" : "♡";
+          });
+          continueHeart.hidden = lives === 0;
+        }
+
+        function moveHearts(dz, now) {
+          for (let i = hearts.length - 1; i >= 0; i--) {
+            const heart = hearts[i],
+              previousZ = heart.z;
+            heart.z += dz;
+            heart.mesh.position.z = heart.z;
+            heart.mesh.rotation.z = -theta;
+            heart.mesh.rotation.y = Math.sin(now / 450) * 0.3;
+            const collected = lifeRules.crossed(
+              previousZ,
+              heart.z,
+              heart.angle,
+              theta,
+              heart.easy,
+            );
+            if (collected && lives < lifeRules.MAX_HEARTS) {
+              lives++;
+              updateLives();
+              hint("Heart collected · " + lives + "/5", 1.25);
+              tone(920, 0.17, "triangle", 0.1, 1470);
+            }
+            if (collected || heart.z > 7) {
+              world.remove(heart.mesh);
+              hearts.splice(i, 1);
+            }
+          }
+        }
+
         // Obstacle layouts come from obstacles.js, which guarantees an open
         // arc of at least 60 degrees that a player can reach in time. When an
         // obstacle needs more steering time it is placed further back, and
@@ -2109,13 +2164,18 @@
           const parts = ob.parts;
           const extra = ob.extraSecs * speed;
           addObstacle(z - extra, parts, ob.spin, ob.rot);
-          if (!phaseHinted && parts.some((p) => p.k !== "solid")) {
-            phaseHinted = true;
-            const n = THEMES[themeKey].names;
-            hint(
-              `${n[0][0].toUpperCase() + n[0].slice(1)} and ${n[1]} walls: match the wall with the two-tone button, or steer to the gap.`,
-              4,
+          spawnedObstacles++;
+          const milestone = lifeRules.HARD_MILESTONES[hardHearts];
+          if (milestone !== undefined && spawnedObstacles >= milestone) {
+            const angle = lifeRules.hardAngle(
+              ob,
+              window.NeonRailObstacles,
+              hardHearts % 2 ? -1 : 1,
             );
+            if (angle !== null) {
+              addHeart(z - extra + lifeRules.HARD_LEAD, angle, false);
+              hardHearts++;
+            }
           }
           return extra;
         }
@@ -2126,16 +2186,27 @@
           hintTimer = secs;
         }
 
+        function clearCrashTimers() {
+          clearTimeout(crashOverlayTimer);
+          clearTimeout(retryTimer);
+        }
+
         function start() {
+          clearCrashTimers();
+          crashedObstacle = null;
+          lives = spawnedObstacles = hardHearts = 0;
+          updateLives();
+          continueHeart.disabled = true;
           finishThemeSwap();
           resetInput();
           au();
           clearWorld();
           t = 0;
-          points = 0;
+          points = cleared = boostPoints = 0;
           unlockedThisRun = null;
           $("runPoints").textContent = "0 PTS";
-          boostEnds = boostReady = boostPower = 0;
+          boostRun.reset();
+          boostPower = 0;
           renderBoost();
           runProfile = levelRules.get(levelKey);
           speed = runProfile.start;
@@ -2147,10 +2218,9 @@
           shake = 0;
           distAcc = 0;
           nextGap = speed * (runProfile.spacing - 0.05);
-          phaseHinted = false;
           hintTimer = 0;
           $("hint").classList.remove("show");
-          setPhase(0);
+          applyShipColour();
           updateGems();
           $("menu").classList.add("hide");
           $("over").classList.add("hide");
@@ -2164,10 +2234,12 @@
             1.8,
           );
           addGem(-52, rnd(-1, 1));
+          for (const at of lifeRules.EASY_DISTANCES) addHeart(at, 0, true);
           last = performance.now();
         }
 
         function toMenu() {
+          clearCrashTimers();
           clearWorld();
           state = "menu";
           $("over").classList.add("hide");
@@ -2175,8 +2247,12 @@
           renderLevel();
         }
 
-        function crash() {
+        function crash(obstacle) {
           state = "dead";
+          crashedObstacle = obstacle;
+          boostRun.stop(t);
+          resetInput();
+          clearCrashTimers();
           art.crash();
           shake = 0.35;
           $("flash").style.transition = "none";
@@ -2194,6 +2270,11 @@
             best = t;
             save();
           }
+          $("overLabel").textContent =
+            lives > 0 ? "Run interrupted" : "You lasted";
+          $("overLives").hidden = lives === 0;
+          $("overLives").textContent =
+            lives + (lives === 1 ? " heart available" : " hearts available");
           $("final").textContent = t.toFixed(2) + "s";
           $("newbest").textContent = unlockedThisRun
             ? unlockedThisRun + " unlocked!"
@@ -2202,14 +2283,46 @@
               : "";
           $("overPoints").textContent =
             points === 1 ? "1 point" : points + " points";
+          $("overBoost").textContent =
+            boostRun.total.toFixed(1) +
+            "s boosted · +" +
+            boostPoints +
+            " bonus";
           showBest();
           $("again").disabled = true;
-          setTimeout(() => {
+          continueHeart.disabled = true;
+          updateLives();
+          crashOverlayTimer = setTimeout(() => {
+            if (state !== "dead") return;
             $("over").classList.remove("hide");
+            continueHeart.disabled = lives === 0;
+            if (lives > 0) continueHeart.focus({ preventScroll: true });
           }, 450);
-          setTimeout(() => {
-            $("again").disabled = false;
+          retryTimer = setTimeout(() => {
+            if (state === "dead") $("again").disabled = false;
           }, 900);
+        }
+
+        function resumeWithHeart() {
+          if (state !== "dead" || lives === 0 || continueHeart.disabled) return;
+          lives--;
+          continueHeart.disabled = true;
+          clearCrashTimers();
+          if (crashedObstacle) {
+            world.remove(crashedObstacle.g);
+            obs = obs.filter((obstacle) => obstacle !== crashedObstacle);
+            crashedObstacle = null;
+          }
+          updateLives();
+          omega = 0;
+          boostPower = 0;
+          resetInput();
+          $("flash").style.opacity = 0;
+          $("over").classList.add("hide");
+          state = "play";
+          last = performance.now();
+          hint("Back on track", 1.2);
+          tone(440, 0.18, "triangle", 0.09, 780);
         }
 
         function updateGems() {
@@ -2249,7 +2362,7 @@
           $("levelHint").textContent =
             req && !levelRules.unlocked(next, levelPoints)
               ? req.points +
-                " pts in one run unlocks " +
+                " gates in one run unlock " +
                 levelRules.get(next).label +
                 "."
               : levelRules.get(levelKey).hint;
@@ -2258,13 +2371,13 @@
         function lockHint(req) {
           const earned = levelPoints[req.previous] || 0;
           return (
-            "Score " +
+            "Clear " +
             req.points +
-            " pts in one " +
+            " gates in one " +
             levelRules.get(req.previous).label +
             " run. Best: " +
             earned +
-            " pts."
+            " gates."
           );
         }
         function selectLevel(button) {
@@ -2376,11 +2489,13 @@
         const touch = $("touch");
         touch.addEventListener("pointerdown", (e) => {
           if (state !== "play") return;
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          const hadChord = boostRules.hasChord(ptrs);
           ptrs.set(e.pointerId, {
             side: e.clientX < innerWidth / 2 ? -1 : 1,
-            y: e.clientY,
-            swiped: false,
+            finger: e.pointerType === "touch",
           });
+          if (!hadChord && boostRules.hasChord(ptrs)) boost();
           try {
             touch.setPointerCapture(e.pointerId);
           } catch (er) {}
@@ -2389,17 +2504,12 @@
           const p = ptrs.get(e.pointerId);
           if (!p) return;
           p.side = e.clientX < innerWidth / 2 ? -1 : 1;
-          if (!p.swiped && p.y - e.clientY > 55) {
-            p.swiped = true;
-            shiftPhase();
-          }
         });
         const up = (e) => ptrs.delete(e.pointerId);
         touch.addEventListener("pointerup", up);
         touch.addEventListener("pointercancel", up);
         touch.addEventListener("lostpointercapture", up);
-        $("shift").addEventListener("click", shiftPhase);
-        boostButton.addEventListener("click", boost);
+        continueHeart.addEventListener("click", resumeWithHeart);
         function steer() {
           let l = keyL,
             r = keyR;
@@ -2422,8 +2532,10 @@
             if (k === " " && e.target instanceof HTMLButtonElement) return;
             e.preventDefault();
             if (e.repeat) return;
-            if (state === "play") shiftPhase();
+            if (state === "play") boost();
             else if (state === "menu") start();
+            else if (state === "dead" && !continueHeart.disabled)
+              resumeWithHeart();
             else if (state === "dead" && !$("again").disabled) start();
             else if (state === "pause") resume();
           }
@@ -2696,7 +2808,7 @@
               color: 0x5374b0,
               metalness: 0.35,
               roughness: 0.58,
-              emissive: new THREE.Color(THEMES[themeKey].ship[phase]),
+              emissive: new THREE.Color(THEMES[themeKey].ship[0]),
               emissiveIntensity: 1.35,
               emissiveMap: map,
             });
@@ -3203,14 +3315,17 @@
           let dz = 0;
 
           if (state === "play") {
+            const previousTime = t;
+            const previousTheta = theta;
             t += dt;
             speed = levelRules.speed(runProfile, t);
             const target = steer() * 3.3;
             boostPower +=
-              ((t < boostEnds ? 1 : 0) - boostPower) * Math.min(1, dt * 15);
+              ((boostRun.active(t) ? 1 : 0) - boostPower) *
+              Math.min(1, dt * 15);
             // Scale motion and steering together. The obstacle angles and
             // distance per degree steered do not change during a boost.
-            const motionDt = dt * (1 + BOOST_BONUS * boostPower);
+            const motionDt = boostRun.advance(previousTime, t);
             omega += (target - omega) * Math.min(1, motionDt * 12);
             theta += omega * motionDt;
             renderBoost();
@@ -3222,15 +3337,18 @@
             dz = speed * motionDt;
             distAcc += dz;
             if (distAcc >= nextGap) {
-              distAcc = -spawn(SPAWN_Z, nextGap / speed);
+              distAcc -= nextGap + spawn(SPAWN_Z, nextGap / speed);
               const interval = levelRules.interval(runProfile, t);
               nextGap = interval * speed;
               if (Math.random() < 0.5)
                 addGem(SPAWN_Z - nextGap / 2, theta + rnd(-1.4, 1.4));
             }
 
+            moveHearts(dz, now);
             for (let i = obs.length - 1; i >= 0; i--) {
               const o = obs[i];
+              const previousZ = o.z;
+              const previousRot = o.rot;
               o.z += dz;
               o.g.position.z = o.z;
               if (o.spin) {
@@ -3245,8 +3363,16 @@
                 o.z >= -hitDepth
               ) {
                 for (const p of o.parts) {
-                  if (p.k === PHASE_KEY[phase]) continue;
-                  if (Math.abs(wrap(theta - (p.c + o.rot))) < p.w + 0.07) {
+                  if (
+                    boostRules.sweptHit(
+                      previousZ,
+                      dz,
+                      hitDepth,
+                      previousTheta - (p.c + previousRot),
+                      theta - previousTheta - (o.rot - previousRot),
+                      p.w + 0.07,
+                    )
+                  ) {
                     o.hit = true;
                     if (shield) {
                       shield = false;
@@ -3255,14 +3381,18 @@
                       hint("Shield used!", 1.2);
                       tone(300, 0.3, "square", 0.08, 120);
                     } else {
-                      crash();
+                      crash(o);
                     }
                     break;
                   }
                 }
                 if (state !== "play") break;
               }
-              if (o.z > hitDepth && state === "play") awardPoint(o);
+              if (o.z > hitDepth && state === "play") {
+                const crossed =
+                  dz > 0 ? Math.max(0, (hitDepth - previousZ) / dz) : 0;
+                awardPoint(o, previousTime + dt * Math.min(1, crossed));
+              }
               if (o.z > 7) {
                 world.remove(o.g);
                 obs.splice(i, 1);
