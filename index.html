@@ -259,7 +259,7 @@
       #lifeHud {
         display: inline-flex;
         gap: 3px;
-        color: #ba6680;
+        color: #ff8caf;
         font-size: 16px;
         line-height: 1;
         margin-top: 3px;
@@ -405,7 +405,8 @@
       .keys {
         margin: 14px 0 0;
         font-size: 13px;
-        opacity: 0.65;
+        opacity: 0.86;
+        text-shadow: 0 1px 4px #000;
         letter-spacing: 0.3px;
       }
       .keys b {
@@ -418,7 +419,7 @@
         margin: 18px auto 4px;
         padding: 6px;
         border-radius: 99px;
-        background: #ffffff0d;
+        background: #061124cf;
         border: 1px solid #ffffff1f;
       }
       .themes .knob {
@@ -475,13 +476,13 @@
         padding: 0;
         border: 1px solid #ffffff30;
         border-radius: 10px;
-        background: #ffffff08;
+        background: #07162bd9;
         color: var(--ink);
         cursor: pointer;
       }
       .ship-choice[aria-checked="true"] {
         border-color: var(--a);
-        box-shadow: inset 0 0 0 1px var(--a);
+        box-shadow: inset 0 0 0 1px var(--a), inset 0 0 18px color-mix(in srgb, var(--a) 30%, transparent);
       }
       .ship-choice:focus-visible {
         outline: 2px solid var(--ink);
@@ -640,7 +641,8 @@
         width: min(68vw, 284px);
         padding: 8px 12px 9px;
         border: 1px solid #d0efff30;
-        background: #081525eb;
+        background: linear-gradient(110deg, #071227f5, #0d1d35ed, #071227f5);
+        box-shadow: inset 0 1px #ffffff14, 0 6px 18px #02061585;
         border-radius: 12px;
         pointer-events: none;
       }
@@ -661,8 +663,10 @@
         font-variant-numeric: tabular-nums;
       }
       .boost-track {
-        height: 5px;
+        height: 7px;
         margin: 5px 0 4px;
+        transform: skewX(-22deg);
+        mask-image: repeating-linear-gradient(to right, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
         border-radius: 6px;
         background: #c9eaff30;
         overflow: hidden;
@@ -796,7 +800,7 @@
         border: 1px solid #88b3da52;
         border-radius: 15px;
         padding: 3px;
-        background: #081429ed;
+        background: linear-gradient(160deg,#102444f7,#040e22f7);
       }
       .level-choices button {
         appearance: none;
@@ -832,7 +836,8 @@
       }
       .level-choices button[aria-checked="true"] {
         border-color: var(--a);
-        background: color-mix(in srgb, var(--a) 25%, #091426);
+        background: linear-gradient(125deg, color-mix(in srgb, var(--a) 34%, #091426), #071324);
+        box-shadow: inset 0 -2px var(--a);
         color: #fff;
       }
       .level-choices button:focus-visible {
@@ -853,7 +858,8 @@
           center/contain no-repeat;
       }
       #levelHint {
-        color: #b3cbe5;
+        color: #d6eaff;
+        text-shadow: 0 1px 4px #000;
         margin: 0;
         font-size: 12px;
         line-height: 1.25;
@@ -959,6 +965,8 @@
       }
       #menu #play {
         min-height: 54px;
+        background: linear-gradient(170deg, color-mix(in srgb, var(--a) 60%, white), var(--a) 60%);
+        box-shadow: inset 0 -3px #07142744, inset 0 1px #ffffff7d;
         font-size: 19px;
         letter-spacing: 0.04em;
         border-radius: 15px;
@@ -1235,6 +1243,7 @@
     <script src="lives.js"></script>
     <script src="boost.js"></script>
     <script src="art.js"></script>
+    <script src="visuals.js"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -1713,6 +1722,25 @@
         glow.rotation.x = -Math.PI / 2;
         glow.position.set(0, -0.08, 0.15);
         ship.add(glow);
+        const visuals = window.NeonRailVisuals;
+        const jets = visuals?.exhaust(THREE);
+        const nozzleWidth = { arrow: 0.052, interceptor: 0.063, twin: 0.075 };
+        if (jets) ship.add(jets);
+
+        // Reuse the soft engine falloff for pickups and dust. Additive
+        // motes fade over the skyline instead of leaving dark squares.
+        moteMat.map = glow.material.map;
+        moteMat.blending = THREE.AdditiveBlending;
+        moteMat.depthWrite = false;
+        moteMat.size = 0.085;
+        const heartHalo = new THREE.SpriteMaterial({
+          color: 0xff155e,
+          map: glow.material.map,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          opacity: 0.65,
+          depthWrite: false,
+        });
         const shieldMesh = new THREE.Mesh(
           new THREE.SphereGeometry(0.3, 14, 10),
           new THREE.MeshBasicMaterial({
@@ -1745,16 +1773,17 @@
             new THREE.ShaderMaterial({
               uniforms: {
                 neon: { value: new THREE.Color(0xffffff) },
-                strength: { value: 1 },
                 hazard: { value: key === "solid" ? 1 : 0 },
                 fogTint: { value: new THREE.Color(0x061224) },
                 fogRange: { value: new THREE.Vector2(12, 76) },
               },
               vertexShader: `
+              attribute float toEnd;
               varying vec2 plate;
-              varying float depth;
+              varying float depth, remaining;
               void main() {
                 plate = uv;
+                remaining = toEnd;
                 vec4 eye = modelViewMatrix * vec4(position, 1.);
                 depth = -eye.z;
                 gl_Position = projectionMatrix * eye;
@@ -1762,9 +1791,9 @@
               fragmentShader: `
               uniform vec3 neon, fogTint;
               uniform vec2 fogRange;
-              uniform float strength, hazard;
+              uniform float hazard;
               varying vec2 plate;
-              varying float depth;
+              varying float depth, remaining;
 
               float rect(vec2 p, vec2 b, float bevel) {
                 vec2 q = abs(p) - b;
@@ -1783,37 +1812,46 @@
                 float pixel = max(fwidth(plate.x), fwidth(plate.y));
                 float aa = clamp(pixel * .65, .002, .10);
                 float detail = 1. - smoothstep(.025, .10, pixel);
-                float panel = rect(p, vec2(.465, .36), .115);
-                float body = inside(panel, aa);
-                float inner = inside(panel + .046, aa);
-                // Cold graphite sides, brighter shoulder, recessed metal face.
-                vec3 paint = vec3(.030, .041, .060);
-                vec3 shoulder = vec3(.095, .120, .155) + neon * .10;
-                vec3 steel = mix(vec3(.054,.072,.100), vec3(.143,.166,.195), smoothstep(.05, .88, plate.y));
-                steel *= .98 + .02 * detail * sin(plate.x * 95. + plate.y * 41.);
-                paint = mix(paint, shoulder, body);
-                paint = mix(paint, steel, inner);
-                float rail = inside(abs(plate.y-.87)-.017, aa);
-                float innerRail = inside(abs(plate.y-.12)-.012, aa) * .70;
-                float railSpill = exp(-abs(plate.y-.87)*23.)*.15;
-                // Phase walls have one recessed continuous light slot.
-                float slot = inside(rect(vec2(p.x, p.y+.05), vec2(.31,.076), .06), aa);
-                float slit = inside(rect(vec2(p.x, p.y+.05), vec2(.245,.024), .028), aa);
-                // Solid walls have a distinctive three-mark danger lamp.
-                float slotCoord = (plate.x - .5 - p.y * .68) * 6.;
-                float stripeAA = clamp(fwidth(slotCoord) * .65, .015, .28);
-                float slash = inside(abs(fract(slotCoord) - .5) - .20, stripeAA);
-                slash = mix(.42, slash, detail);
-                float warning = slash * inside(rect(vec2(p.x, p.y+.037), vec2(.226,.09), .05), aa);
-                float lamps = mix(slit, warning, hazard);
-                paint *= 1. - slot * .57;
-                paint += neon * (rail*.81 + innerRail*.72 + railSpill + lamps*.68);
-                paint += mix(neon,vec3(1.),.65) * (lamps*.19 + rail*.13);
-                // Small inset fasteners do not puncture the physical face.
-                float bolt = inside(length((abs(p) - vec2(.32,.255))*vec2(1.,1.25)) - .033, aa);
-                paint = mix(paint, vec3(.32,.38,.44), bolt * inner * .65 * detail);
+                // Layered chamfer, inner cavity and bevel. The gradient
+                // across the lip gives the plate a consistent light source.
+                float panel = rect(p, vec2(.476,.388), .117);
+                float lip = inside(panel, aa) - inside(panel+.041, aa);
+                float inset = inside(panel+.061, aa);
+                float sheen = smoothstep(-.39,.39,p.y-.24*p.x);
+                vec3 paint = vec3(.017,.025,.066) + neon*.06;
+                paint += lip * (vec3(.085,.119,.162) + neon*(.06+.34*sheen));
+                paint += inset * (vec3(.054,.077,.117) + neon*.08) * (.66+.68*sheen);
+                float ridge = inside(abs(panel+.011)-.006, aa);
+                paint += ridge * (neon*.48 + vec3(.19)) * sheen * detail;
+
+                // Recessed hazard plate with luminous diagonal ribs.
+                float slot = rect(vec2(p.x,p.y+.008),vec2(.334,.169),.077);
+                paint *= 1.-.83*inside(slot,aa);
+                float coord = (plate.x-.5-p.y*.64)*5.;
+                float stripeAA = clamp(fwidth(coord)*.57,.012,.30);
+                float slash = inside(abs(fract(coord)-.5)-.209,stripeAA);
+                float mask = inside(slot+.042,aa);
+                float ribs = mix(.42,slash,detail)*mask;
+                float stripe = inside(abs(p.y+.008)-.039,aa)*mask;
+                float lamp = mix(stripe,ribs,hazard);
+                float rim = inside(abs(slot+.018)-.007,aa);
+                paint += neon*(.35*rim + .22*mask + .77*lamp);
+                paint += vec3(.35,.40,.47)*lamp*sheen;
+
+                // Continuous paired traces and bright end caps outline
+                // the actual opening, including narrow spinning blades.
+                float edge = min(plate.y,1.-plate.y);
+                float endCap = min(plate.x,remaining);
+                float channel = min(abs(edge-.055),abs(endCap-.029));
+                float core = inside(channel-.012,aa);
+                float band = inside(channel-.025,aa);
+                float bloom = exp(-21.*channel);
+                paint += neon*(.69*band+.56*bloom) + vec3(.60)*core;
+                float ticks = inside(abs(abs(p.x)-.285)-.045,aa)
+                            * inside(abs(abs(p.y)-.256)-.012,aa);
+                paint += ticks * detail * (neon*.69+vec3(.23));
                 float fog = smoothstep(fogRange.x,fogRange.y,depth);
-                gl_FragColor = vec4(mix(paint,fogTint,fog),strength);
+                gl_FragColor = vec4(mix(paint,fogTint,fog),1.);
               }`,
               extensions: { derivatives: true },
               transparent: true,
@@ -1828,7 +1866,8 @@
 
         function gateTrim(w, h, z) {
           const vertices = [],
-            uv = [];
+            uv = [],
+            toEnd = [];
           const inner = R - 0.02,
             outer = R + h;
           const end = w >= Math.PI - 0.001 ? Math.PI : w;
@@ -1848,6 +1887,7 @@
               const theta = ((2 * u) / n - 1) * end * 0.999;
               vertices.push(Math.sin(theta) * r, Math.cos(theta) * r, z);
               uv.push((u / n) * panels, v);
+              toEnd.push((1 - u / n) * panels);
             }
           }
           const trim = new THREE.BufferGeometry();
@@ -1856,6 +1896,7 @@
             new THREE.Float32BufferAttribute(vertices, 3),
           );
           trim.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+          trim.setAttribute("toEnd", new THREE.Float32BufferAttribute(toEnd, 1));
           return trim;
         }
 
@@ -2008,7 +2049,7 @@
             MATS[k].m.emissive.setHex(T[k][0]);
             trimMaterial[k].uniforms.neon.value
               .setHex(T[k][0])
-              .lerp(new THREE.Color(T[k][1]), 0.35);
+              .lerp(new THREE.Color(T[k][1]), 0.13);
             trimMaterial[k].uniforms.fogTint.value.setHex(T.fog);
             trimMaterial[k].uniforms.fogRange.value.set(T.fogNear, T.fogFar);
           }
@@ -2027,6 +2068,7 @@
           shipMat.color.setHex(hue);
           canopyMat.color.setHex(hue).multiplyScalar(0.34);
           glow.material.color.setHex(hue);
+          if (jets) jets.material.uniforms.tint.value.setHex(hue);
           shipMat.emissive.setHex(hue);
           for (const model of Object.values(shipModels)) {
             if (model.userData.hull) model.userData.hull.emissive.setHex(hue);
@@ -2081,28 +2123,21 @@
         const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
           depth: 0.24,
           bevelEnabled: true,
-          bevelSegments: 1,
+          bevelSegments: 3,
           bevelThickness: 0.045,
-          bevelSize: 0.06,
+          bevelSize: 0.075,
           curveSegments: 8,
         });
         heartGeo.scale(0.25, 0.25, 0.25);
-        const heartMat = new THREE.MeshStandardMaterial({
-          color: 0xffb0ce,
-          emissive: 0xff286d,
-          emissiveIntensity: 0.74,
-          roughness: 0.43,
-          metalness: 0.17,
-        });
-        const heartEdge = new THREE.EdgesGeometry(heartGeo, 55);
-        const heartLine = new THREE.LineBasicMaterial({ color: 0xffb4d2 });
+        const heartMat = visuals?.heart(THREE) ??
+          new THREE.MeshBasicMaterial({ color: 0xff417e });
 
         function addHeart(z, angle, easy) {
           const mesh = new THREE.Group();
-          mesh.add(
-            new THREE.Mesh(heartGeo, heartMat),
-            new THREE.LineSegments(heartEdge, heartLine),
-          );
+          const aura = new THREE.Sprite(heartHalo);
+          aura.scale.set(0.94, 0.94, 1);
+          aura.position.z = -0.05;
+          mesh.add(new THREE.Mesh(heartGeo, heartMat), aura);
           mesh.position.set(
             Math.sin(angle) * (R + 0.29),
             Math.cos(angle) * (R + 0.29),
@@ -2758,7 +2793,7 @@
           const small =
             Math.min(screen.width, screen.height) < 820 ||
             (navigator.deviceMemory || 8) <= 4;
-          const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+          const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
           const color = (c) => new THREE.Color(c);
           let T = THEMES[themeKey];
           const parts = {};
@@ -2826,15 +2861,17 @@
           function buildRailLights() {
             const positions = [],
               uvs = [];
-            const radius = R + 0.032;
-            for (let side = 0; side < 6; side++) {
-              for (const offset of [-0.17, 0.17]) {
-                const angle = (side * TAU) / 6 + offset;
+            // Match the atlas guides at ±π/8. Continue their rhythm
+            // around the underside for scenes seen while steering.
+            const radius = R + 0.021;
+            for (let side = 0; side < 4; side++) {
+              for (const offset of [-Math.PI / 8, Math.PI / 8]) {
+                const angle = (side * TAU) / 4 + offset;
                 const vertices = [
-                  [angle - 0.023, -128, -1],
-                  [angle + 0.023, -128, 1],
-                  [angle - 0.023, 7, -1],
-                  [angle + 0.023, 7, 1],
+                  [angle - 0.050, -128, -1],
+                  [angle + 0.050, -128, 1],
+                  [angle - 0.050, 7, -1],
+                  [angle + 0.050, 7, 1],
                 ];
                 for (const i of [0, 1, 2, 2, 1, 3]) {
                   const [a, z, u] = vertices[i];
@@ -2853,11 +2890,28 @@
               new THREE.Float32BufferAttribute(uvs, 2),
             );
             const mat = new THREE.ShaderMaterial({
-              uniforms: { hue: { value: new THREE.Color(0x29caff) } },
+              uniforms: {
+                hue: { value: new THREE.Color(0x29caff) },
+                travel: { value: 0 },
+                boost: { value: 0 },
+              },
               vertexShader:
                 "varying vec2 stripe; void main(){stripe=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
               fragmentShader:
-                "uniform vec3 hue;varying vec2 stripe;void main(){float w=abs(stripe.x);float glow=pow(1.-w,2.);float core=1.-smoothstep(.12,.37,w);float f=smoothstep(-78.,-20.,stripe.y);gl_FragColor=vec4(mix(hue,vec3(.7,.95,1.),core*.6),(glow*.37+core*.62)*f);}",
+                `uniform vec3 hue;
+                uniform float travel, boost;
+                varying vec2 stripe;
+                void main() {
+                  float d = abs(stripe.x);
+                  float core = 1. - smoothstep(.055,.17,d);
+                  float packet = fract((stripe.y - travel)*.5);
+                  float surge = smoothstep(.58,.96,packet)*(1.-smoothstep(.96,1.,packet));
+                  float spill = pow(1.-d, 2.);
+                  float fade = smoothstep(-64.,-12.,stripe.y);
+                  vec3 light = hue*(.34+.32*boost+.46*surge)*spill;
+                  light += mix(hue,vec3(1.),.62)*core*(.44+.29*surge);
+                  gl_FragColor = vec4(light,fade);
+                }`,
               transparent: true,
               depthWrite: false,
               side: THREE.DoubleSide,
@@ -2868,26 +2922,21 @@
           function loadRail() {
             return model("models/rail-segment.glb").then((m) => {
               m.geometry.deleteAttribute("tangent");
+              // The steel panel atlas spans exactly one 10 m segment.
+              // Keep the matching collar halves and guide channels aligned.
+              const surface = embedded(m, "mr");
               const mat = new THREE.MeshStandardMaterial({
-                map: embedded(m, "base", { grey: true }),
-                emissiveMap: embedded(m, "emissive", { grey: true }),
-                normalMap: embedded(m, "normal"),
-                roughnessMap: embedded(m, "mr"),
-                metalnessMap: embedded(m, "mr"),
+                map: embedded(m, "base", { grey: true, maxSize: 0 }),
+                emissiveMap: embedded(m, "emissive", { grey: true, maxSize: 0 }),
+                normalMap: embedded(m, "normal", { maxSize: lowMemory ? 512 : 0 }),
+                roughnessMap: surface,
+                metalnessMap: surface,
                 metalness: 0.35,
                 roughness: 1,
-                emissiveIntensity: 1.4,
+                emissiveIntensity: 0.78,
                 side: THREE.DoubleSide,
               });
-              // Fine engraved metal, not an oversized honeycomb relief.
-              mat.normalScale.setScalar(0.095);
-              const baseMap = mat.map;
-              const normalMap = mat.normalMap;
-              const surfaceMap = mat.roughnessMap;
-              for (const map of [baseMap, normalMap, surfaceMap]) {
-                if (map) map.repeat.set(3.5, 3.5);
-              }
-              mat.emissiveIntensity = 0.2;
+              mat.normalScale.setScalar(0.68);
               const mesh = new THREE.InstancedMesh(m.geometry, mat, SEGS);
               const at = new THREE.Matrix4();
               for (let i = 0; i < SEGS; i++)
@@ -2913,7 +2962,7 @@
               const maps = { solid, a, b };
               for (const k of ["solid", "a", "b"]) {
                 MATS[k].m.emissiveMap = maps[k];
-                MATS[k].m.emissiveIntensity = k === "solid" ? 0.14 : 0.22;
+                MATS[k].m.emissiveIntensity = k === "solid" ? 0.59 : 0.42;
                 MATS[k].m.needsUpdate = true;
               }
               parts.walls = true;
@@ -3034,11 +3083,15 @@
           function loadScenery() {
             const group = new THREE.Group();
             const jobs = [];
+            if (visuals) {
+              parts.orbit = visuals.orbit(THREE);
+              group.add(parts.orbit);
+            }
             jobs.push(
               track(
                 "sky",
                 tex(
-                  small
+                  lowMemory
                     ? ["textures/sky-night-low.webp", "textures/sky-night.png"]
                     : [
                         "textures/sky-night.webp",
@@ -3163,9 +3216,9 @@
               sun: [0xff9876, 0xe7988f, 0xffb65f],
             }[themeKey];
             if (parts.rail) {
-              parts.rail.mat.color.set(0x2f3745).lerp(color(T.tube[2]), 0.035);
+              parts.rail.mat.color.set(0x8594bb).lerp(color(T.tube[2]), 0.16);
               parts.rail.mat.emissive.set(T.tube[2]);
-              parts.rail.rails.material.uniforms.hue.value.set(T.tube[2]);
+              parts.rail.rails.material.uniforms.hue.value.setHex(T.ship[0]);
             }
             if (parts.walls)
               for (const k of ["solid", "a", "b"])
@@ -3178,6 +3231,11 @@
             if (parts.lines) parts.lines.mat.color.setHex(T.mote);
             if (parts.pylons) parts.pylons.mat.emissive.set(T.tube[2]);
             if (parts.haze) parts.haze.uniforms.tint.value.set(T.tube[2]);
+            if (parts.orbit) {
+              const uniforms = parts.orbit.material.uniforms;
+              uniforms.light.value.setHex(T.ship[0]);
+              uniforms.dusk.value.setHex(T.ship[1]);
+            }
             if (parts.sky) {
               parts.sky.material.color.setHex(tint[0]);
               parts.sky.visible = themeKey !== "sun";
@@ -3198,9 +3256,14 @@
           }
 
           function update(dt, dz) {
+            if (parts.orbit)
+              parts.orbit.visible = themeKey !== "sun" && state !== "menu";
             if (parts.rail && dz) {
               parts.rail.scroll = (parts.rail.scroll + dz) % SEG;
               parts.rail.mesh.position.z = parts.rail.scroll;
+              const lights = parts.rail.rails.material.uniforms;
+              lights.travel.value = parts.rail.scroll;
+              lights.boost.value = boostPower;
             }
             if (parts.clouds && dz)
               parts.clouds.map.offset.y =
@@ -3455,6 +3518,15 @@
           world.rotation.z = theta;
           sky.style.transform = `translate(-50%,-50%) rotate(${-theta}rad)`;
           ship.rotation.z = -omega * 0.12;
+          if (jets) {
+            const plume = jets.material.uniforms;
+            jets.visible = state === "play";
+            plume.width.value = nozzleWidth[shipKey];
+            plume.thrust.value = boostPower;
+            plume.turn.value = -omega * 0.022;
+            plume.clock.value = t;
+          }
+          glow.material.opacity = 0.42 + boostPower * 0.38;
           ship.visible = state !== "dead" || (now / 80) % 2 < 1;
           if (shield) shieldMesh.rotation.y += dt * 2;
           ship.position.y = R + 0.1 + (inv > 0 ? Math.sin(now / 40) * 0.02 : 0);

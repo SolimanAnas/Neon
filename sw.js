@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v9`;
+const cacheName = `${prefix}v10`;
 const shell = new URL("index.html", scope).href;
 const engine =
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -11,6 +11,7 @@ const files = [
   "lives.js",
   "boost.js",
   "art.js",
+  "visuals.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",

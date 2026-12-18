@@ -1,0 +1,163 @@
+// Lightweight scene accents. All geometry and uniforms are shared across
+// frames. No full-screen render targets or additional texture requests.
+window.NeonRailVisuals = (() => {
+  function orbit(THREE) {
+    // An inclined ring system. Draw its far half behind the night side
+    // and its near half over the limb, before the city and horizon haze.
+    const planet = new THREE.Mesh(
+      new THREE.PlaneGeometry(55, 34),
+      new THREE.ShaderMaterial({
+        uniforms: {
+          light: { value: new THREE.Color() },
+          dusk: { value: new THREE.Color() },
+        },
+        transparent: true,
+        extensions: { derivatives: true },
+        depthWrite: false,
+        vertexShader: `
+          varying vec2 point;
+          void main() {
+            point = position.xy / 10.;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+          }`,
+        fragmentShader: `
+          varying vec2 point;
+          uniform vec3 light, dusk;
+          void main() {
+            vec2 p = mat2(.954, .30, -.30, .954) * point;
+            float r = length(p);
+            float aa = max(.002,fwidth(r)*.56);
+            float mask = 1. - smoothstep(1.-aa, 1.+aa, r);
+            vec3 normal = vec3(p, sqrt(max(0., 1. - r*r)));
+            float incidence = dot(normal, vec3(-.74, .28, -.61));
+            float day = smoothstep(-.15, .50, incidence);
+            float grazing = pow(max(0., 1.-normal.z), 2.5);
+            float lat = normal.y * 29. + sin(normal.x*4.)*.28;
+            float bands = .81 + .10*sin(lat) + .045*sin(4.*lat+sin(lat));
+            vec3 night = vec3(.024,.038,.12) + dusk*(.044+.04*p.y);
+            vec3 sea = mix(light, dusk, .26+.22*p.y) * bands;
+            vec3 disc = night + sea * (.68*day + .08*(1.-normal.z));
+            disc += grazing * (.18+.82*day) * (light + vec3(.37));
+            float halo = exp(-5.5*abs(r-1.)) * (.21+.48*day);
+            vec3 rgb = mix(light*halo, disc, mask);
+            float opacity = mix(halo, 1., mask);
+            float ring = length(p * vec2(1., 5.4));
+            float footprint = max(.009, fwidth(ring));
+            float belt = smoothstep(1.31,1.62,ring) * (1.-smoothstep(1.71,2.10,ring));
+            float gap = smoothstep(.018,.06,abs(ring-1.75));
+            float detail = 1.-smoothstep(.025,.079,footprint);
+            float density = belt * mix(.84,gap,detail) * (.43+.12*detail*cos(70.*ring));
+            float line = .018 + .60*footprint;
+            density += .69 * (.022/line) * exp(-abs(ring-1.78)/line);
+            density += .32 * (.023/line) * exp(-abs(ring-2.09)/line);
+            density *= p.y < 0. ? 1. : (1.-mask)*.7;
+            vec3 rings = mix(light,dusk,.45+.33*p.x) + vec3(.28);
+            // Composite the two translucent layers in premultiplied space.
+            rgb = mix(rgb, rings, density);
+            opacity = mix(opacity, 1., density);
+            gl_FragColor = vec4(rgb/max(opacity,.001), opacity);
+          }`,
+      }),
+    );
+    planet.position.set(10, 29, -95);
+    planet.renderOrder = -3;
+    return planet;
+  }
+
+  // Three tapered ribbons in ship-local coordinates. The centre and
+  // outboard nozzles sit at different depths on the glider models.
+  function exhaust(THREE) {
+    const positions = [], uv = [];
+    for (const nozzle of [-1, 0, 1]) {
+      for (const [x, t] of [[-1,0],[1,0],[-1,1],[1,0],[1,1],[-1,1]]) {
+        positions.push(nozzle, .027, nozzle ? .229 : .191);
+        uv.push(x, t);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        tint: { value: new THREE.Color() },
+        width: { value: .052 },
+        thrust: { value: 0 },
+        clock: { value: 0 },
+        turn: { value: 0 },
+      },
+      vertexShader: `
+        uniform float thrust, width, turn;
+        varying vec2 jet;
+        void main() {
+          jet = uv;
+          float t = uv.y;
+          float outer = abs(position.x);
+          float run = t * (.58 + .87 * thrust) * (1. - outer*.27);
+          float center = position.x * width * (1.+.32*t) + turn * run * run;
+          float spread = (.056 - outer*.012) * (1.-.71*t);
+          vec3 pos = vec3(center + uv.x*spread, position.y, position.z+run);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos,1.);
+        }`,
+      fragmentShader: `
+        uniform vec3 tint;
+        uniform float thrust, clock;
+        varying vec2 jet;
+        void main() {
+          float fade = 1.-jet.y;
+          float x = abs(jet.x);
+          float flow = .93 + .07*cos(36.*jet.y - 26.*clock);
+          float plasma = exp(-5.*x) * fade;
+          float core = (1.-smoothstep(.02,.26,x)) * fade * fade;
+          vec3 beam = tint * plasma * (1.1+thrust) + vec3(.85,.97,1.) * core;
+          gl_FragColor = vec4(beam * flow, 1.);
+        }`,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const jets = new THREE.Mesh(geometry, material);
+    jets.frustumCulled = false;
+    return jets;
+  }
+
+  // Local-space enamel shading stays aligned with the extruded heart
+  // through its spin. Retain the scene fog for distant pickups.
+  function heart(THREE) {
+    return new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      fog: true,
+      vertexShader: `
+        #include <fog_pars_vertex>
+        varying vec2 p;
+        varying vec3 n;
+        void main() {
+          p = position.xy * 4.;
+          n = normalMatrix * normal;
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.);
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: `
+        #include <fog_pars_fragment>
+        varying vec2 p;
+        varying vec3 n;
+        void main() {
+          vec2 lobe = vec2(abs(p.x)-.39,p.y-.30);
+          float gloss = 1.-smoothstep(.16,.24,length(lobe*vec2(1.,1.7)-vec2(0.,.35)));
+          vec3 berry = mix(vec3(.42,.012,.14),vec3(1.,.065,.32),smoothstep(-.72,.05,p.y));
+          float reflection = smoothstep(.20,.23,p.y-.24*p.x*p.x+.14*p.x);
+          berry += vec3(.10,.19,.26)*reflection*smoothstep(.0,.72,p.y);
+          berry += vec3(.17,.04,.10)*exp(-12.*abs(p.y-.90*abs(p.x)+.62));
+          berry += vec3(.02,.23,.28)*gloss*(p.x<0. ? 1. : .36);
+          berry += vec3(1.,.85,.87)*exp(-100.*dot(p+vec2(.53,-.48),p+vec2(.53,-.48)));
+          float bevel = 1.-smoothstep(.51,.91,n.z);
+          vec3 cut = mix(vec3(.73,.04,.25),vec3(1.,.77,.87),clamp(.65+.65*n.y-.25*n.x,0.,1.));
+          gl_FragColor = vec4(mix(berry,cut,bevel),1.);
+          #include <fog_fragment>
+        }`,
+    });
+  }
+
+  return { orbit, exhaust, heart };
+})();

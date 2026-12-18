@@ -69,7 +69,11 @@ Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. To
 
 Arrow, Interceptor and Twin-fin load independently and retain their built-in silhouettes if art is unavailable. Changing hulls does not change steering or collision. Use Pause in the top left or press Escape. Sound on the menu is remembered after reloading.
 
-The steel rail, night sky and skyline use the v2 artwork. The existing cloud deck, camera, armored wall cues and Boost remain in place.
+The steel rail maps once per 10 m segment. Moving guide lights follow its panel channels and brighten during Boost. The three ship models use separate nozzle positions. Their exhaust responds to turns and thrust. The gate lights follow the edges of each generated arc. All wall colours still require dodging.
+
+[Portrait flight](assets/previews/midnight-flight.webp) · [Landscape Boost](assets/previews/boost-flight.webp)
+
+These WebGL captures use fixed obstacle and pickup placements for review. The game generates its own layouts during play. The ringed planet uses the theme colours in flight, while Sunset retains its sun. Devices reporting 4 GB of memory or less use smaller normal and sky maps. The adaptive render scale remains active.
 
 Choose from six numbered levels on the home screen: Starter, Cruise, Velocity, Rush, Overdrive, and Redline. Velocity is the original pace and keeps existing best times. Each other level has its own record.
 
