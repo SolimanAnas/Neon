@@ -25,6 +25,86 @@
         --ink: #eef4ff;
         --bg: #02030a;
         --panel: #04061acc;
+        --orb: #ff2bd6;
+        --sky: linear-gradient(
+          to bottom,
+          #010208 0%,
+          #03051a 36%,
+          #060a2c 46%,
+          #0b1a6a 49.3%,
+          #3b7bff 49.85%,
+          #bff8ff 50%,
+          #0a0d2e 50.1%,
+          #04061a 51%,
+          #02030c 60%,
+          #010106 100%
+        );
+      }
+      body.t-aurora {
+        --a: #3dffa8;
+        --b: #a46bff;
+        --bad: #ff3d6e;
+        --ink: #ecfff6;
+        --bg: #010a0c;
+        --panel: #021316cc;
+        --orb: #8a5cff;
+        --sky: linear-gradient(
+          to bottom,
+          #01070a 0%,
+          #03201f 30%,
+          #0a4a3c 41%,
+          #1fa37a 46%,
+          #5affc0 49.8%,
+          #d9fff0 50%,
+          #061716 50.1%,
+          #021012 52%,
+          #010809 62%,
+          #010405 100%
+        );
+      }
+      body.t-frost {
+        --a: #7fe7ff;
+        --b: #c8a8ff;
+        --bad: #ff4466;
+        --ink: #f2f8ff;
+        --bg: #050b16;
+        --panel: #081426cc;
+        --orb: #dff6ff;
+        --sky: linear-gradient(
+          to bottom,
+          #04080f 0%,
+          #0b1a30 34%,
+          #1c3a63 45%,
+          #5d8fc9 48.5%,
+          #cfeaff 49.9%,
+          #ffffff 50%,
+          #0e1c33 50.1%,
+          #081325 52%,
+          #050b16 62%,
+          #03060c 100%
+        );
+      }
+      body.t-acid {
+        --a: #d4ff1f;
+        --b: #7a5cff;
+        --bad: #ff2e63;
+        --ink: #f6ffe0;
+        --bg: #030304;
+        --panel: #0a0a0dcc;
+        --orb: #d4ff1f;
+        --sky: linear-gradient(
+          to bottom,
+          #020203 0%,
+          #0b0814 36%,
+          #1a1233 46%,
+          #3a2a80 49.3%,
+          #9e8cff 49.85%,
+          #efffb0 50%,
+          #0b0a12 50.1%,
+          #060509 52%,
+          #030304 62%,
+          #010102 100%
+        );
       }
       body.t-sun {
         --a: #ffc23d;
@@ -33,6 +113,19 @@
         --ink: #fff4e6;
         --bg: #1c0b26;
         --panel: #1c0b26cc;
+        --sky: linear-gradient(
+          to bottom,
+          #0d0622 0%,
+          #1d0c40 30%,
+          #4a1863 42%,
+          #a3306f 46.5%,
+          #ff6b5a 49%,
+          #ffb562 50%,
+          #5a1c48 50%,
+          #2e1036 51.5%,
+          #1c0b26 60%,
+          #120719 100%
+        );
       }
       * {
         box-sizing: border-box;
@@ -62,34 +155,7 @@
         height: 300vmax;
         transform: translate(-50%, -50%);
         will-change: transform;
-        background: linear-gradient(
-          to bottom,
-          #010208 0%,
-          #03051a 36%,
-          #060a2c 46%,
-          #0b1a6a 49.3%,
-          #3b7bff 49.85%,
-          #bff8ff 50%,
-          #0a0d2e 50.1%,
-          #04061a 51%,
-          #02030c 60%,
-          #010106 100%
-        );
-      }
-      body.t-sun #sky {
-        background: linear-gradient(
-          to bottom,
-          #0d0622 0%,
-          #1d0c40 30%,
-          #4a1863 42%,
-          #a3306f 46.5%,
-          #ff6b5a 49%,
-          #ffb562 50%,
-          #5a1c48 50%,
-          #2e1036 51.5%,
-          #1c0b26 60%,
-          #120719 100%
-        );
+        background: var(--sky);
       }
       #orb {
         position: absolute;
@@ -99,10 +165,10 @@
         height: 30vmin;
         transform: translate(-50%, -72%);
         border-radius: 50%;
-        border: 3px solid #ff5ae0;
+        border: 3px solid var(--orb);
         box-shadow:
-          0 0 18px #ff2bd6,
-          inset 0 0 18px #ff2bd6aa;
+          0 0 18px var(--orb),
+          inset 0 0 18px var(--orb);
         -webkit-mask: linear-gradient(to bottom, #000 72%, #0000 72%);
         mask: linear-gradient(to bottom, #000 72%, #0000 72%);
       }
@@ -287,6 +353,7 @@
         transition: opacity 0.35s;
       }
       .ov {
+        z-index: 6;
         position: fixed;
         inset: 0;
         display: grid;
@@ -320,23 +387,91 @@
         margin: 6px 0 14px;
         opacity: 0.9;
       }
-      .how {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 8px;
-        margin: 0 0 16px;
-        text-align: left;
-        font-size: 14px;
+      .keys {
+        margin: 14px 0 0;
+        font-size: 13px;
+        opacity: 0.65;
+        letter-spacing: 0.3px;
       }
-      .how div {
-        background: #ffffff10;
-        border: 1px solid #ffffff1a;
-        border-radius: 10px;
-        padding: 8px 10px;
-      }
-      .how b {
-        display: block;
+      .keys b {
         color: var(--a);
+      }
+      .themes {
+        position: relative;
+        display: inline-flex;
+        gap: 6px;
+        margin: 18px auto 4px;
+        padding: 6px;
+        border-radius: 99px;
+        background: #ffffff0d;
+        border: 1px solid #ffffff1f;
+      }
+      .themes .knob {
+        position: absolute;
+        top: 6px;
+        left: 0;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 2px solid var(--ink);
+        box-shadow: 0 0 14px var(--a);
+        pointer-events: none;
+        transition:
+          transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
+          box-shadow 0.4s;
+      }
+      .sw {
+        position: relative;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+        background: transparent;
+      }
+      .sw i {
+        position: absolute;
+        inset: 7px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--c1) 50%, var(--c2) 50%);
+        box-shadow: 0 0 8px var(--c1);
+        transition: transform 0.3s;
+      }
+      .sw[aria-checked="true"] i {
+        transform: rotate(180deg) scale(1.08);
+      }
+      .sw:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+      #themeName {
+        height: 1.4em;
+        font-size: 14px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--a);
+        transition: opacity 0.2s;
+      }
+      #themeName.swap {
+        opacity: 0;
+      }
+      button.round {
+        width: 48px;
+        padding: 0;
+        font-size: 22px;
+      }
+      #fade {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: var(--bg);
+        opacity: 0;
+        transition: opacity 0.18s;
+        z-index: 5;
+      }
+      #fade.on {
+        opacity: 1;
       }
       .btns {
         display: flex;
@@ -384,14 +519,6 @@
         opacity: 0.7;
         margin-top: 12px;
       }
-      #rotate {
-        display: none;
-      }
-      @media (orientation: portrait) {
-        #rotate {
-          display: block;
-        }
-      }
     </style>
   </head>
   <body>
@@ -429,34 +556,22 @@
       <div class="card">
         <h1>NEON <span>RAIL</span></h1>
         <p id="startup-error" role="alert" hidden></p>
-        <p class="sub">
-          Ride the endless rail through the night. Survive as long as you can.
-        </p>
-        <div class="how">
-          <div>
-            <b>Steer</b>Hold the left or right side of the screen to slide
-            around the rail.
-          </div>
-          <div>
-            <b>Shift colour</b>Tap SHIFT or swipe up. Walls in your colour turn
-            to glass and you pass through.
-          </div>
-          <div>
-            <b>Gems</b>Grab 5 gems to charge a shield that saves you from one
-            crash.
-          </div>
-        </div>
         <div class="btns">
           <button class="big" id="play">Play</button>
-          <button class="big ghost" id="fs">Full screen</button>
-          <button class="big ghost" id="theme">Theme: Midnight</button>
+          <button class="big ghost round" id="fs" aria-label="Full screen">
+            ⛶
+          </button>
         </div>
-        <p class="note" id="rotate">
-          Turn your phone sideways for the best view.
+        <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
+          <span class="knob" id="knob"></span>
+        </div>
+        <div id="themeName"></div>
+        <p class="keys">
+          <b>◀ ▶</b> steer · <b>SHIFT</b> match colour · <b>5 ◆</b> shield
         </p>
-        <p class="note">Keyboard: ← → to steer, Space to shift.</p>
       </div>
     </div>
+    <div id="fade"></div>
 
     <div class="ov hide" id="over">
       <div class="card">
@@ -480,6 +595,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="obstacles.js"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -505,7 +621,54 @@
             grid: 0x2433a8,
             hemi: [0x9fb6ff, 0x07081a],
             dir: 0x7a8cff,
-            sub: "Ride the endless rail through the night. Survive as long as you can.",
+          },
+          aurora: {
+            label: "Aurora",
+            names: ["green", "violet"],
+            fog: 0x03201f,
+            fogNear: 12,
+            fogFar: 74,
+            tube: ["#010b0c", "#05211f", "#3dffa8", "#a46bff55"],
+            solid: [0xd0144a, 0xff9fb8],
+            a: [0x14c97f, 0xc8ffe6],
+            b: [0x7d3df0, 0xe2ccff],
+            ship: [0x3dffa8, 0xa46bff],
+            mote: 0xa8ffd8,
+            grid: 0x0d5a48,
+            hemi: [0xa8ffe0, 0x020b0c],
+            dir: 0x7affc8,
+          },
+          frost: {
+            label: "Frost",
+            names: ["ice", "lilac"],
+            fog: 0x0e1c33,
+            fogNear: 14,
+            fogFar: 78,
+            tube: ["#060d1a", "#13243f", "#bfeeff", "#ffffff44"],
+            solid: [0xd8264f, 0xffb3c4],
+            a: [0x3cc8f0, 0xe6faff],
+            b: [0x9a78f0, 0xeee2ff],
+            ship: [0x7fe7ff, 0xc8a8ff],
+            mote: 0xffffff,
+            grid: 0x284a78,
+            hemi: [0xdff2ff, 0x050b16],
+            dir: 0xbfe0ff,
+          },
+          acid: {
+            label: "Acid",
+            names: ["lime", "violet"],
+            fog: 0x0b0814,
+            fogNear: 12,
+            fogFar: 72,
+            tube: ["#050407", "#121019", "#d4ff1f", "#7a5cff66"],
+            solid: [0xd01244, 0xff9ab4],
+            a: [0xa8d400, 0xf4ffc0],
+            b: [0x5b3df0, 0xd6ccff],
+            ship: [0xd4ff1f, 0x7a5cff],
+            mote: 0xe6ff9e,
+            grid: 0x3a2a80,
+            hemi: [0xf0ffd0, 0x030304],
+            dir: 0xd8ff8a,
           },
           sun: {
             label: "Sunset",
@@ -522,7 +685,6 @@
             grid: null,
             hemi: [0xffe0bf, 0x2a0f3a],
             dir: 0xffb070,
-            sub: "Ride the endless rail into the desert sunset. Survive as long as you can.",
           },
         };
         let themeKey = "mid";
@@ -573,7 +735,7 @@
                 : "3D graphics aren't available in this browser. Try opening the game in another browser.";
             message.hidden = false;
             $("play").disabled = true;
-            $("theme").disabled = true;
+            $("themes").style.display = "none";
             $("fs").disabled = true;
             return null;
           }
@@ -796,7 +958,8 @@
 
         function applyTheme() {
           const T = THEMES[themeKey];
-          document.body.classList.toggle("t-sun", themeKey === "sun");
+          for (const k in THEMES)
+            document.body.classList.toggle("t-" + k, k === themeKey);
           scene.fog.color.setHex(T.fog);
           scene.fog.near = T.fogNear;
           scene.fog.far = T.fogFar;
@@ -814,8 +977,8 @@
           gridGroup.visible = !!T.grid;
           if (T.grid) gridGroup.userData.mat.color.setHex(T.grid);
           shieldMesh.material.color.setHex(T.ship[0]);
-          $("theme").textContent = "Theme: " + T.label;
-          document.querySelector("#menu .sub").textContent = T.sub;
+          $("themeName").textContent = T.label;
+          placeKnob();
           setPhase(phase);
         }
 
@@ -846,7 +1009,7 @@
           gemList = [];
         }
 
-        function addObstacle(z, parts, spin) {
+        function addObstacle(z, parts, spin, rot) {
           const g = new THREE.Group();
           g.position.z = z;
           for (const p of parts) {
@@ -857,7 +1020,7 @@
             m.rotation.z = l.rotation.z = -p.c;
             g.add(m, l);
           }
-          const rot = spin ? Math.random() * TAU : 0;
+          rot = spin ? rot : 0;
           g.rotation.z = -rot;
           world.add(g);
           obs.push({ g, z, parts, spin, rot, hit: false });
@@ -874,67 +1037,16 @@
           gemList.push({ m, z, a });
         }
 
-        // Every obstacle is built around an open gap (gapC) that never holds
-        // a wall, so there is always a way past without changing colour.
-        // Each new gap is placed within steering reach of the previous one.
-        const MIN_GAP = 0.5;
-        let lastGap = 0;
+        // Obstacle layouts come from obstacles.js, which guarantees an open
+        // arc of at least 60 degrees that a player can reach in time. When an
+        // obstacle needs more steering time it is placed further back, and
+        // the next spawn waits for the same distance.
+        const gen = window.NeonRailObstacles.createGenerator();
         function spawn(z, secs) {
-          const pool = ["blade", "blade", "pair", "gate"];
-          if (t > 5) pool.push("spinner");
-          if (t > 7) pool.push("colour", "split", "colour");
-          if (t > 22) pool.push("colourgate", "split", "spinner");
-          const type = pool[(Math.random() * pool.length) | 0];
-          const reach = Math.min(Math.PI, 3.3 * secs * 0.55);
-          const gapC = lastGap + rnd(-reach, reach);
-          const col = () => (Math.random() < 0.5 ? "a" : "b");
-          const back = gapC + Math.PI;
-          let parts = [],
-            spin = 0;
-          if (type === "blade") {
-            parts = [{ c: back + rnd(-1, 1), w: rnd(0.32, 0.5), k: "solid" }];
-          } else if (type === "pair") {
-            parts = [
-              { c: gapC + Math.PI / 2 + 0.15, w: 0.36, k: "solid" },
-              { c: gapC - Math.PI / 2 - 0.15, w: 0.36, k: "solid" },
-            ];
-          } else if (type === "gate") {
-            const g = Math.max(MIN_GAP, rnd(0.65, 0.85) - t * 0.003);
-            parts = [{ c: back, w: Math.PI - g, k: "solid", h: 0.9 }];
-          } else if (type === "spinner") {
-            const c = Math.random() * TAU;
-            parts = [0, 1, 2].map((i) => ({
-              c: c + (i * TAU) / 3,
-              w: 0.27,
-              k: "solid",
-            }));
-            spin =
-              (Math.random() < 0.5 ? -1 : 1) *
-              rnd(0.8, 1.2 + Math.min(t, 60) * 0.01);
-          } else if (type === "colour") {
-            // one colour arc: switch colour to pass anywhere, or use the gap
-            parts = [{ c: back, w: Math.PI - 0.6, k: col(), h: 1.05 }];
-          } else if (type === "split") {
-            // two colour arcs either side of the gap
-            const k = col();
-            const w = (Math.PI - MIN_GAP) / 2;
-            parts = [
-              { c: gapC + MIN_GAP + w, w, k, h: 1.05 },
-              { c: gapC - MIN_GAP - w, w, k: k === "a" ? "b" : "a", h: 1.05 },
-            ];
-          } else if (type === "colourgate") {
-            // solid block opposite the gap, colour arcs in between
-            const sw = 1.1;
-            const w = (Math.PI - sw - MIN_GAP) / 2;
-            const k = col();
-            parts = [
-              { c: back, w: sw, k: "solid", h: 0.95 },
-              { c: gapC + MIN_GAP + w, w, k, h: 0.95 },
-              { c: gapC - MIN_GAP - w, w, k, h: 0.95 },
-            ];
-          }
-          if (type !== "spinner") lastGap = gapC;
-          addObstacle(z, parts, spin);
+          const ob = gen.next(t, secs);
+          const parts = ob.parts;
+          const extra = ob.extraSecs * speed;
+          addObstacle(z - extra, parts, ob.spin, ob.rot);
           if (!phaseHinted && parts.some((p) => p.k !== "solid")) {
             phaseHinted = true;
             const n = THEMES[themeKey].names;
@@ -943,6 +1055,7 @@
               4,
             );
           }
+          return extra;
         }
 
         function hint(msg, secs) {
@@ -975,9 +1088,9 @@
           $("pause").classList.add("hide");
           $("sl").style.opacity = $("sr").style.opacity = 0.45;
           state = "play";
-          lastGap = 0;
-          spawn(-40, 2);
-          spawn(-64, 1.8);
+          gen.reset(0);
+          const e1 = spawn(-40, 2);
+          distAcc = -spawn(-64 - e1, 1.8);
           addGem(-52, rnd(-1, 1));
           last = performance.now();
         }
@@ -1127,10 +1240,57 @@
         $("play").addEventListener("click", start);
         $("again").addEventListener("click", start);
         $("tomenu").addEventListener("click", toMenu);
-        $("theme").addEventListener("click", () => {
-          themeKey = themeKey === "mid" ? "sun" : "mid";
-          applyTheme();
+        // theme toggle: one swatch per theme, a knob that slides to the
+        // chosen one, and a short fade while the scene switches colours
+        const keys = Object.keys(THEMES);
+        for (const k of keys) {
+          const T = THEMES[k];
+          const b = document.createElement("button");
+          b.className = "sw";
+          b.type = "button";
+          b.dataset.k = k;
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-label", T.label);
+          const hex = (n) => "#" + n.toString(16).padStart(6, "0");
+          b.style.setProperty("--c1", hex(T.ship[0]));
+          b.style.setProperty("--c2", hex(T.ship[1]));
+          b.appendChild(document.createElement("i"));
+          b.addEventListener("click", () => pickTheme(k));
+          $("themes").appendChild(b);
+        }
+        function placeKnob() {
+          for (const b of $("themes").querySelectorAll(".sw")) {
+            const on = b.dataset.k === themeKey;
+            b.setAttribute("aria-checked", on);
+            b.tabIndex = on ? 0 : -1;
+            if (on) $("knob").style.transform = `translateX(${b.offsetLeft}px)`;
+          }
+        }
+        let swapTimer = 0;
+        function pickTheme(k) {
+          if (k === themeKey || !THEMES[k]) return;
+          themeKey = k;
           save();
+          placeKnob();
+          tone(520 + keys.indexOf(k) * 90, 0.08, "triangle", 0.04);
+          $("fade").classList.add("on");
+          $("themeName").classList.add("swap");
+          clearTimeout(swapTimer);
+          swapTimer = setTimeout(() => {
+            applyTheme();
+            $("fade").classList.remove("on");
+            $("themeName").classList.remove("swap");
+          }, 190);
+        }
+        $("themes").addEventListener("keydown", (e) => {
+          const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+          if (!d) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const n =
+            keys[(keys.indexOf(themeKey) + d + keys.length) % keys.length];
+          pickTheme(n);
+          $("themes").querySelector(`[data-k="${n}"]`).focus();
         });
         $("fs").addEventListener("click", () => {
           const el = document.documentElement;
@@ -1201,8 +1361,7 @@
             dz = speed * dt;
             distAcc += dz;
             if (distAcc >= nextGap) {
-              distAcc = 0;
-              spawn(SPAWN_Z, nextGap / speed);
+              distAcc = -spawn(SPAWN_Z, nextGap / speed);
               const interval = Math.max(0.62, 1.45 - t * 0.011);
               nextGap = interval * speed;
               if (Math.random() < 0.5)
