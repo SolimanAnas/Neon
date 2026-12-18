@@ -387,6 +387,18 @@
         color: var(--b);
         text-shadow: 0 0 16px var(--b);
       }
+      body.art-logo #logo {
+        --logo-w: min(86vw, 560px);
+        width: var(--logo-w);
+        height: calc(var(--logo-w) / 4);
+        margin: calc(var(--logo-w) / -13) auto calc(var(--logo-w) / -16);
+        font-size: 0;
+        background: linear-gradient(90deg, var(--a) 52.7%, var(--b) 52.7%);
+        -webkit-mask: url("assets/ui/ui-logo-neon-rail.png") center / 100% 100%
+          no-repeat;
+        mask: url("assets/ui/ui-logo-neon-rail.png") center / 100% 100%
+          no-repeat;
+      }
       .sub {
         margin: 6px 0 14px;
         opacity: 0.9;
@@ -599,7 +611,7 @@
 
     <div class="ov" id="menu">
       <div class="card">
-        <h1>NEON <span>RAIL</span></h1>
+        <h1 id="logo">NEON <span>RAIL</span></h1>
         <p id="startup-error" role="alert" hidden></p>
         <div class="btns">
           <button class="big" id="play">Play</button>
@@ -646,6 +658,7 @@
       crossorigin="anonymous"
     ></script>
     <script src="obstacles.js"></script>
+    <script src="art.js"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -1116,9 +1129,9 @@
           return (geoCache[key] = { g, e: new THREE.EdgesGeometry(g, 25) });
         }
 
-        const gemGeo = new THREE.OctahedronGeometry(0.12);
-        const gemMat = new THREE.MeshBasicMaterial({ color: 0xf2f8ff });
-        const gemEdge = new THREE.EdgesGeometry(gemGeo);
+        let gemGeo = new THREE.OctahedronGeometry(0.12);
+        let gemMat = new THREE.MeshBasicMaterial({ color: 0xf2f8ff });
+        let gemEdge = new THREE.EdgesGeometry(gemGeo);
         const gemLine = new THREE.LineBasicMaterial({ color: 0xffffff });
 
         // ---------- game state ----------
@@ -1163,6 +1176,7 @@
           gridGroup.visible = !!T.grid;
           if (T.grid) gridGroup.userData.mat.color.setHex(T.grid);
           shieldMesh.material.color.setHex(T.ship[0]);
+          art.theme(T);
           $("themeName").textContent = T.label;
           placeKnob();
           setPhase(phase);
@@ -1292,6 +1306,7 @@
 
         function crash() {
           state = "dead";
+          art.crash();
           shake = 0.35;
           $("flash").style.transition = "none";
           $("flash").style.opacity = 0.55;
@@ -1583,6 +1598,407 @@
           }
         });
 
+        // ---------- art pack ----------
+        // The procedural shapes above draw the first frames. The art in
+        // assets/ loads afterwards, piece by piece, and replaces them where
+        // it arrives. A piece that fails keeps its procedural look. Obstacle
+        // shapes stay generated, so collisions and the open-gap rule do not
+        // change; the art only gives them its surfaces.
+        const art = (() => {
+          const kit = window.NeonRailArt;
+          const status = {};
+          window.__neonArtStatus = status;
+          const noop = {
+            theme() {},
+            crash() {},
+            update() {},
+            start() {},
+          };
+          // browsers block WebGL from reading image files opened from disk
+          if (!kit || location.protocol === "file:") return noop;
+          const ASSETS = "assets/";
+          const small =
+            Math.min(screen.width, screen.height) < 820 ||
+            (navigator.deviceMemory || 8) <= 4;
+          const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+          const color = (c) => new THREE.Color(c);
+          let T = THEMES[themeKey];
+          const parts = {};
+
+          function track(name, promise) {
+            status[name] = "loading";
+            return promise.then(
+              (value) => {
+                status[name] = "ok";
+                return value;
+              },
+              (error) => {
+                status[name] = "failed";
+                console.warn("Neon Rail art:", name, error && error.message);
+              },
+            );
+          }
+          const tex = (path, options) =>
+            kit.loadTexture(
+              THREE,
+              Array.isArray(path) ? path.map((p) => ASSETS + p) : ASSETS + path,
+              Object.assign({ anisotropy: aniso }, options),
+            );
+          const model = (path) => kit.loadModel(THREE, ASSETS + path);
+          const embedded = (m, key, options) => {
+            const image = m.images[m.material.maps[key]];
+            return image
+              ? kit.makeTexture(
+                  THREE,
+                  image,
+                  Object.assign(
+                    { anisotropy: aniso, maxSize: small ? 512 : 0 },
+                    options,
+                  ),
+                )
+              : null;
+          };
+
+          // Rail: 10 m segments tiled along the track and scrolled.
+          const SEG = 10,
+            SEGS = 18;
+          function loadRail() {
+            return model("models/rail-segment.glb").then((m) => {
+              m.geometry.deleteAttribute("tangent");
+              const mat = new THREE.MeshStandardMaterial({
+                map: embedded(m, "base", { grey: true }),
+                emissiveMap: embedded(m, "emissive", { grey: true }),
+                normalMap: embedded(m, "normal"),
+                roughnessMap: embedded(m, "mr"),
+                metalnessMap: embedded(m, "mr"),
+                metalness: 0.35,
+                roughness: 1,
+                emissiveIntensity: 1.4,
+                side: THREE.DoubleSide,
+              });
+              mat.normalScale.set(
+                m.material.normalScale,
+                m.material.normalScale,
+              );
+              const mesh = new THREE.InstancedMesh(m.geometry, mat, SEGS);
+              const at = new THREE.Matrix4();
+              for (let i = 0; i < SEGS; i++)
+                mesh.setMatrixAt(i, at.makeTranslation(0, 0, SEG - i * SEG));
+              mesh.frustumCulled = false;
+              world.add(mesh);
+              tube.visible = false;
+              parts.rail = { mesh, mat, scroll: 0 };
+            });
+          }
+
+          // Obstacles keep their generated shape and wear the pack's
+          // surfaces: hazard stripes on solid walls, swirls on colour walls.
+          function loadWalls() {
+            const opts = { grey: true, repeat: [0.45, 0.45] };
+            return Promise.all([
+              tex("textures/danger-emissive.png", opts),
+              tex("textures/phase-cyan-emissive.png", opts),
+              tex("textures/phase-magenta-emissive.png", opts),
+            ]).then(([solid, a, b]) => {
+              const maps = { solid, a, b };
+              for (const k of ["solid", "a", "b"]) {
+                MATS[k].m.emissiveMap = maps[k];
+                MATS[k].m.emissiveIntensity = 1;
+                MATS[k].m.needsUpdate = true;
+              }
+              parts.walls = true;
+            });
+          }
+
+          function loadGem() {
+            return Promise.all([
+              model("models/pickup-gem.glb"),
+              tex("textures/gem-emissive.png", { grey: true }),
+            ]).then(([m, map]) => {
+              const geo = m.geometry;
+              geo.scale(0.36, 0.36, 0.36);
+              const mat = new THREE.MeshLambertMaterial({
+                color: 0x223344,
+                emissive: 0xffffff,
+                emissiveMap: map,
+                side: THREE.DoubleSide,
+              });
+              const edge = new THREE.EdgesGeometry(geo, 30);
+              for (const g of gemList) {
+                g.m.children[0].geometry = geo;
+                g.m.children[0].material = mat;
+                g.m.children[1].geometry = edge;
+              }
+              gemGeo = geo;
+              gemMat = mat;
+              gemEdge = edge;
+              parts.gem = mat;
+            });
+          }
+
+          // Sprite sheets play by moving the texture window over the frames.
+          function sheet(path, cols, rows, options) {
+            return tex(
+              path,
+              Object.assign({ grey: true, clamp: true }, options),
+            ).then((map) => {
+              map.repeat.set(1 / cols, 1 / rows);
+              const mat = new THREE.SpriteMaterial({
+                map,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+              });
+              const sprite = new THREE.Sprite(mat);
+              const show = (frame) => {
+                const f = Math.floor(frame) % (cols * rows);
+                map.offset.set(
+                  (f % cols) / cols,
+                  1 - (Math.floor(f / cols) + 1) / rows,
+                );
+              };
+              show(0);
+              return { sprite, mat, show, frames: cols * rows };
+            });
+          }
+
+          function loadEffects() {
+            return Promise.all([
+              sheet("fx/fx-shield.png", 4, 2),
+              sheet("fx/fx-crash.png", 4, 3),
+              tex("fx/fx-speed-lines.png", { grey: true, repeat: [10, 2] }),
+            ]).then(([shieldFx, crashFx, lines]) => {
+              shieldFx.sprite.scale.set(0.8, 0.8, 1);
+              shieldMesh.add(shieldFx.sprite);
+              shieldMesh.material.visible = false;
+              crashFx.sprite.scale.set(1.8, 1.8, 1);
+              crashFx.sprite.position.copy(ship.position);
+              crashFx.sprite.visible = false;
+              scene.add(crashFx.sprite);
+              const tunnelGeo = new THREE.CylinderGeometry(
+                2.6,
+                2.6,
+                110,
+                24,
+                1,
+                true,
+              );
+              tunnelGeo.rotateX(Math.PI / 2);
+              const tunnelMat = new THREE.MeshBasicMaterial({
+                map: lines,
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide,
+                fog: false,
+              });
+              const tunnel = new THREE.Mesh(tunnelGeo, tunnelMat);
+              tunnel.position.z = -52;
+              world.add(tunnel);
+              parts.fx = { shieldFx, crashFx, crashAt: -1, clock: 0 };
+              parts.lines = { map: lines, mat: tunnelMat };
+            });
+          }
+
+          // Midnight scenery: night sky, city skyline, a sea of cloud below
+          // and pylons on both sides. Other themes keep their own skies.
+          function loadScenery() {
+            const group = new THREE.Group();
+            const jobs = [];
+            jobs.push(
+              track(
+                "sky",
+                tex(
+                  small
+                    ? ["textures/sky-night-low.webp", "textures/sky-night.png"]
+                    : [
+                        "textures/sky-night.webp",
+                        "textures/sky-night-low.webp",
+                        "textures/sky-night.png",
+                      ],
+                  { clamp: true },
+                ).then((map) => {
+                  const sky = new THREE.Mesh(
+                    new THREE.SphereGeometry(130, 32, 16),
+                    new THREE.MeshBasicMaterial({
+                      map,
+                      side: THREE.BackSide,
+                      fog: false,
+                      depthWrite: false,
+                    }),
+                  );
+                  sky.renderOrder = -2;
+                  group.add(sky);
+                }),
+              ),
+            );
+            jobs.push(
+              track(
+                "skyline",
+                tex("textures/skyline-ring.png", { clamp: true }).then(
+                  (map) => {
+                    map.wrapS = THREE.RepeatWrapping;
+                    const ring = new THREE.Mesh(
+                      new THREE.CylinderGeometry(118, 118, 92, 48, 1, true),
+                      new THREE.MeshBasicMaterial({
+                        map,
+                        transparent: true,
+                        side: THREE.BackSide,
+                        fog: false,
+                        depthWrite: false,
+                      }),
+                    );
+                    ring.position.y = 13;
+                    ring.renderOrder = -1;
+                    group.add(ring);
+                  },
+                ),
+              ),
+            );
+            jobs.push(
+              track(
+                "clouds",
+                tex(["textures/cloud-sea.webp", "textures/cloud-sea.png"], {
+                  repeat: [5, 5],
+                  maxSize: small ? 1024 : 0,
+                }).then((map) => {
+                  const sea = new THREE.Mesh(
+                    new THREE.PlaneGeometry(300, 300),
+                    new THREE.MeshBasicMaterial({ map, color: 0xb8c8ff }),
+                  );
+                  sea.rotation.x = -Math.PI / 2;
+                  sea.position.set(0, -5.5, -100);
+                  group.add(sea);
+                  parts.clouds = map;
+                }),
+              ),
+            );
+            jobs.push(
+              track(
+                "pylons",
+                model("models/background-structures.glb").then((m) => {
+                  const mat = new THREE.MeshLambertMaterial({
+                    color: color(0x0a1230),
+                    emissive: 0xffffff,
+                    emissiveMap: embedded(m, "emissive", { grey: true }),
+                    side: THREE.DoubleSide,
+                  });
+                  const list = [];
+                  [
+                    [-17, -10],
+                    [19, -50],
+                    [-17, -90],
+                    [19, -130],
+                  ].forEach(([x, z]) => {
+                    const p = new THREE.Mesh(m.geometry, mat);
+                    p.scale.setScalar(0.6);
+                    p.rotation.y = Math.PI / 2;
+                    p.position.set(x, -8, z);
+                    group.add(p);
+                    list.push(p);
+                  });
+                  parts.pylons = { list, mat };
+                }),
+              ),
+            );
+            group.visible = false;
+            world.add(group);
+            parts.scenery = group;
+            return Promise.all(jobs);
+          }
+
+          function theme(next) {
+            T = next || T;
+            const mid = themeKey === "mid";
+            if (parts.rail) {
+              parts.rail.mat.color.set(T.tube[1]).multiplyScalar(2.2);
+              parts.rail.mat.emissive.set(T.tube[2]);
+            }
+            if (parts.walls)
+              for (const k of ["solid", "a", "b"])
+                MATS[k].m.color.setHex(T[k][0]).multiplyScalar(0.4);
+            if (parts.gem) parts.gem.emissive.setHex(T.mote);
+            if (parts.fx) {
+              parts.fx.shieldFx.mat.color.setHex(T.ship[0]);
+              parts.fx.crashFx.mat.color.setHex(T.solid[1]);
+            }
+            if (parts.lines) parts.lines.mat.color.setHex(T.mote);
+            if (parts.pylons) parts.pylons.mat.emissive.set(T.tube[2]);
+            const scenery =
+              mid && parts.scenery && status.sky === "ok" ? true : false;
+            if (parts.scenery) parts.scenery.visible = scenery;
+            gridGroup.visible = !!T.grid && !(scenery && parts.clouds);
+            document.body.classList.toggle("art-scenery", scenery);
+          }
+
+          function crash() {
+            if (!parts.fx) return;
+            parts.fx.crashAt = 0;
+            parts.fx.crashFx.sprite.visible = true;
+            parts.fx.crashFx.show(0);
+          }
+
+          function update(dt, dz) {
+            if (parts.rail && dz) {
+              parts.rail.scroll = (parts.rail.scroll + dz) % SEG;
+              parts.rail.mesh.position.z = parts.rail.scroll;
+            }
+            if (parts.clouds && dz) parts.clouds.offset.y += (dz * 5) / 300;
+            if (parts.pylons && dz)
+              for (const p of parts.pylons.list) {
+                p.position.z += dz;
+                if (p.position.z > 34) p.position.z -= 160;
+              }
+            if (parts.fx) {
+              const fx = parts.fx;
+              fx.clock += dt;
+              if (shieldMesh.visible) fx.shieldFx.show(fx.clock * 12);
+              if (fx.crashAt >= 0) {
+                fx.crashAt += dt;
+                const f = fx.crashAt * 30;
+                if (f >= fx.crashFx.frames) {
+                  fx.crashAt = -1;
+                  fx.crashFx.sprite.visible = false;
+                } else fx.crashFx.show(f);
+              }
+            }
+            if (parts.lines) {
+              if (dz) parts.lines.map.offset.y -= (dz * 2) / 110;
+              const want =
+                state === "play"
+                  ? 0.12 + Math.min(1, (speed - 13) / 20) * 0.38
+                  : 0;
+              parts.lines.mat.opacity +=
+                (want - parts.lines.mat.opacity) * Math.min(1, dt * 3);
+            }
+          }
+
+          let started = false;
+          function start() {
+            if (started) return;
+            started = true;
+            const logo = new Image();
+            logo.onload = () => document.body.classList.add("art-logo");
+            logo.src = ASSETS + "ui/ui-logo-neon-rail.png";
+            const pieces = [
+              ["rail", loadRail],
+              ["walls", loadWalls],
+              ["gem", loadGem],
+              ["fx", loadEffects],
+            ];
+            Promise.all(
+              pieces.map(([name, load]) =>
+                track(name, load()).then(() => theme()),
+              ),
+            )
+              .then(() => loadScenery())
+              .then(() => theme());
+          }
+
+          return { theme, crash, update, start };
+        })();
+
         // ---------- layout ----------
         const far = new THREE.Vector3();
         function resize() {
@@ -1719,6 +2135,7 @@
             gridScroll = (gridScroll + dz) % CELL;
             gridGroup.position.z = gridScroll;
           }
+          art.update(dt, dz);
 
           world.rotation.z = theta;
           sky.style.transform = `translate(-50%,-50%) rotate(${-theta}rad)`;
@@ -1736,6 +2153,8 @@
           renderer.render(scene, cam);
         }
         requestAnimationFrame(frame);
+        // load the art once the first frames are on screen
+        setTimeout(() => art.start(), 400);
       })();
     </script>
     <script>

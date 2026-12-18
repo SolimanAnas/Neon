@@ -1,16 +1,20 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v2`;
+const cacheName = `${prefix}v3`;
 const shell = new URL("index.html", scope).href;
 const engine =
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
 const files = [
   "index.html",
   "obstacles.js",
+  "art.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",
 ].map((path) => new URL(path, scope).href);
+// art files load after the game starts, so they are cached the first time
+// they are fetched instead of at install
+const assets = new URL("assets/", scope).href;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -50,6 +54,18 @@ self.addEventListener("fetch", (event) => {
     navigation &&
     (url.pathname === new URL(scope).pathname ||
       url.pathname === new URL(shell).pathname);
+  if (request.url.startsWith(assets)) {
+    event.respondWith(
+      caches.open(cacheName).then(async (cache) => {
+        const hit = await cache.match(request);
+        if (hit) return hit;
+        const response = await fetch(request);
+        if (response.ok) cache.put(request, response.clone());
+        return response;
+      }),
+    );
+    return;
+  }
   if (!appEntry && request.url !== engine && !files.includes(request.url))
     return;
   event.respondWith(

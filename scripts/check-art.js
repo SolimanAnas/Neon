@@ -1,0 +1,93 @@
+// Checks that every art file the game loads exists and that the models
+// parse with the game's own reader and have the shape the game expects.
+const fs = require("fs");
+const path = require("path");
+const { readGLB } = require("../art.js");
+
+const root = path.join(__dirname, "..");
+const files = [
+  "assets/models/rail-segment.glb",
+  "assets/models/pickup-gem.glb",
+  "assets/models/background-structures.glb",
+  "assets/textures/danger-emissive.png",
+  "assets/textures/phase-cyan-emissive.png",
+  "assets/textures/phase-magenta-emissive.png",
+  "assets/textures/gem-emissive.png",
+  "assets/textures/sky-night.webp",
+  "assets/textures/sky-night-low.webp",
+  "assets/textures/sky-night.png",
+  "assets/textures/skyline-ring.png",
+  "assets/textures/cloud-sea.webp",
+  "assets/textures/cloud-sea.png",
+  "assets/fx/fx-shield.png",
+  "assets/fx/fx-crash.png",
+  "assets/fx/fx-speed-lines.png",
+  "assets/ui/ui-logo-neon-rail.png",
+];
+
+let failed = false;
+function fail(message) {
+  failed = true;
+  console.error("FAIL " + message);
+}
+
+for (const file of files)
+  if (!fs.existsSync(path.join(root, file))) fail(file + " is missing");
+
+function range(array, axis) {
+  let min = Infinity,
+    max = -Infinity;
+  for (let i = axis; i < array.length; i += 3) {
+    min = Math.min(min, array[i]);
+    max = Math.max(max, array[i]);
+  }
+  return [min, max];
+}
+
+const expect = {
+  "rail-segment.glb": (glb) => {
+    const p = glb.attributes.POSITION.array;
+    const [z0, z1] = range(p, 2);
+    if (Math.abs(z1) > 0.01 || Math.abs(z0 + 10) > 0.01)
+      fail("rail segment should run from z 0 to -10, got " + z1 + " to " + z0);
+    let rMin = Infinity,
+      rMax = 0;
+    for (let i = 0; i < p.length; i += 3) {
+      const r = Math.hypot(p[i], p[i + 1]);
+      rMin = Math.min(rMin, r);
+      rMax = Math.max(rMax, r);
+    }
+    if (rMin < 0.95 || rMax > 1.05)
+      fail("rail radius should be about 1, got " + rMin + " to " + rMax);
+    for (const key of ["base", "emissive", "normal", "mr"])
+      if (glb.material.maps[key] < 0) fail("rail has no " + key + " map");
+  },
+  "pickup-gem.glb": (glb) => {
+    if (glb.material.maps.emissive < 0) fail("gem has no emissive map");
+  },
+  "background-structures.glb": (glb) => {
+    if (glb.material.maps.emissive < 0) fail("pylons have no emissive map");
+  },
+};
+
+for (const [name, check] of Object.entries(expect)) {
+  const file = path.join(root, "assets/models", name);
+  if (!fs.existsSync(file)) continue;
+  try {
+    const glb = readGLB(fs.readFileSync(file));
+    const count = glb.attributes.POSITION.array.length / 3;
+    for (const [key, a] of Object.entries(glb.attributes))
+      if (a.array.length / a.size !== count)
+        fail(name + " " + key + " has a different vertex count");
+    for (const key of ["POSITION", "NORMAL", "TEXCOORD_0"])
+      if (!glb.attributes[key]) fail(name + " has no " + key);
+    check(glb);
+    const tris = (glb.index ? glb.index.array.length : count) / 3;
+    console.log(`ok   ${name}: ${tris} triangles, ${glb.images.length} images`);
+  } catch (error) {
+    fail(name + ": " + error.message);
+  }
+}
+
+if (failed) process.exit(1);
+console.log("All art files are in place.");
