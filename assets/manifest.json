@@ -1,0 +1,918 @@
+[
+  {
+    "file": "fx/fx-crash.png",
+    "type": "png",
+    "bytes": 174100,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      768
+    ]
+  },
+  {
+    "file": "fx/fx-shield.png",
+    "type": "png",
+    "bytes": 221200,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      512
+    ]
+  },
+  {
+    "file": "fx/fx-speed-lines.png",
+    "type": "png",
+    "bytes": 4438,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "models/background-structures.glb",
+    "type": "glb",
+    "bytes": 73552,
+    "triangles": 644
+  },
+  {
+    "file": "models/obstacle-bar.glb",
+    "type": "glb",
+    "bytes": 50836,
+    "triangles": 408,
+    "mount": [
+      -0.0,
+      -0.0,
+      0.0
+    ],
+    "gapDegrees": 90
+  },
+  {
+    "file": "models/obstacle-cross-blade.glb",
+    "type": "glb",
+    "bytes": 48216,
+    "triangles": 380,
+    "mount": [
+      -0.0,
+      -1.94,
+      0.0
+    ],
+    "gapDegrees": 90
+  },
+  {
+    "file": "models/obstacle-danger-wall.glb",
+    "type": "glb",
+    "bytes": 101688,
+    "triangles": 924,
+    "mount": [
+      0,
+      0,
+      0
+    ],
+    "gapDegrees": 90
+  },
+  {
+    "file": "models/obstacle-fan.glb",
+    "type": "glb",
+    "bytes": 68528,
+    "triangles": 592,
+    "mount": [
+      -0.0,
+      -1.27,
+      0.0
+    ],
+    "gapDegrees": 90
+  },
+  {
+    "file": "models/obstacle-gate.glb",
+    "type": "glb",
+    "bytes": 100452,
+    "triangles": 924,
+    "mount": [
+      0,
+      0,
+      0
+    ],
+    "gapDegrees": 90
+  },
+  {
+    "file": "models/obstacle-phase-wall-cyan.glb",
+    "type": "glb",
+    "bytes": 96048,
+    "triangles": 388,
+    "mount": [
+      0,
+      0,
+      0
+    ],
+    "gapDegrees": 90
+  },
+  {
+    "file": "models/obstacle-phase-wall-magenta.glb",
+    "type": "glb",
+    "bytes": 94304,
+    "triangles": 388,
+    "mount": [
+      0,
+      0,
+      0
+    ],
+    "gapDegrees": 90
+  },
+  {
+    "file": "models/obstacle-pillar.glb",
+    "type": "glb",
+    "bytes": 47020,
+    "triangles": 368,
+    "mount": [
+      0,
+      0,
+      0
+    ],
+    "gapDegrees": 180
+  },
+  {
+    "file": "models/pickup-gem.glb",
+    "type": "glb",
+    "bytes": 12724,
+    "triangles": 8
+  },
+  {
+    "file": "models/rail-segment-curve.glb",
+    "type": "glb",
+    "bytes": 224076,
+    "triangles": 1792
+  },
+  {
+    "file": "models/rail-segment.glb",
+    "type": "glb",
+    "bytes": 224028,
+    "triangles": 1792
+  },
+  {
+    "file": "previews/app-icon.png",
+    "type": "png",
+    "bytes": 175540,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/background-structures.png",
+    "type": "png",
+    "bytes": 404988,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/carbon-base.png",
+    "type": "png",
+    "bytes": 6791,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/carbon-emissive.png",
+    "type": "png",
+    "bytes": 5454,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/carbon-mr.png",
+    "type": "png",
+    "bytes": 6612,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/carbon-normal.png",
+    "type": "png",
+    "bytes": 8283,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/cloud-sea.png",
+    "type": "png",
+    "bytes": 831856,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/danger-base.png",
+    "type": "png",
+    "bytes": 6791,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/danger-emissive.png",
+    "type": "png",
+    "bytes": 6654,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/danger-mr.png",
+    "type": "png",
+    "bytes": 6612,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/danger-normal.png",
+    "type": "png",
+    "bytes": 8283,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/feature-graphic.png",
+    "type": "png",
+    "bytes": 763794,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/fx-crash.png",
+    "type": "png",
+    "bytes": 214739,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/fx-shield.png",
+    "type": "png",
+    "bytes": 267359,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/fx-speed-lines.png",
+    "type": "png",
+    "bytes": 7792,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/gem-base.png",
+    "type": "png",
+    "bytes": 6791,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/gem-emissive.png",
+    "type": "png",
+    "bytes": 5606,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/gem-mr.png",
+    "type": "png",
+    "bytes": 6612,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/gem-normal.png",
+    "type": "png",
+    "bytes": 8283,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/obstacle-bar.png",
+    "type": "png",
+    "bytes": 194288,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/obstacle-cross-blade.png",
+    "type": "png",
+    "bytes": 280103,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/obstacle-danger-wall.png",
+    "type": "png",
+    "bytes": 579475,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/obstacle-fan.png",
+    "type": "png",
+    "bytes": 222586,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/obstacle-gate.png",
+    "type": "png",
+    "bytes": 454616,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/obstacle-phase-wall-cyan.png",
+    "type": "png",
+    "bytes": 621272,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/obstacle-phase-wall-magenta.png",
+    "type": "png",
+    "bytes": 627277,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/obstacle-pillar.png",
+    "type": "png",
+    "bytes": 194807,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/phase-cyan-base.png",
+    "type": "png",
+    "bytes": 6853,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/phase-cyan-emissive.png",
+    "type": "png",
+    "bytes": 79158,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/phase-cyan-mr.png",
+    "type": "png",
+    "bytes": 6612,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/phase-cyan-normal.png",
+    "type": "png",
+    "bytes": 8283,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/phase-magenta-base.png",
+    "type": "png",
+    "bytes": 6853,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/phase-magenta-emissive.png",
+    "type": "png",
+    "bytes": 77638,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/phase-magenta-mr.png",
+    "type": "png",
+    "bytes": 6612,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/phase-magenta-normal.png",
+    "type": "png",
+    "bytes": 8283,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/pickup-gem.png",
+    "type": "png",
+    "bytes": 300646,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/rail-base.png",
+    "type": "png",
+    "bytes": 13438,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/rail-emissive.png",
+    "type": "png",
+    "bytes": 6314,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/rail-mr.png",
+    "type": "png",
+    "bytes": 13792,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/rail-normal.png",
+    "type": "png",
+    "bytes": 16721,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/rail-segment-curve.png",
+    "type": "png",
+    "bytes": 716944,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/rail-segment.png",
+    "type": "png",
+    "bytes": 732827,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/sky-night.png",
+    "type": "png",
+    "bytes": 207106,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/skyline-ring.png",
+    "type": "png",
+    "bytes": 75715,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/ui-icons.png",
+    "type": "png",
+    "bytes": 24932,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/ui-logo-neon-rail.png",
+    "type": "png",
+    "bytes": 59518,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "textures/carbon-base.png",
+    "type": "png",
+    "bytes": 2522,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/carbon-emissive.png",
+    "type": "png",
+    "bytes": 1948,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/carbon-mr.png",
+    "type": "png",
+    "bytes": 2400,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/carbon-normal.png",
+    "type": "png",
+    "bytes": 3067,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/cloud-sea.png",
+    "type": "png",
+    "bytes": 2359882,
+    "triangles": 0,
+    "dimensions": [
+      2048,
+      2048
+    ]
+  },
+  {
+    "file": "textures/danger-base.png",
+    "type": "png",
+    "bytes": 2522,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/danger-emissive.png",
+    "type": "png",
+    "bytes": 3175,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/danger-mr.png",
+    "type": "png",
+    "bytes": 2400,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/danger-normal.png",
+    "type": "png",
+    "bytes": 3067,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/gem-base.png",
+    "type": "png",
+    "bytes": 2522,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/gem-emissive.png",
+    "type": "png",
+    "bytes": 2116,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/gem-mr.png",
+    "type": "png",
+    "bytes": 2400,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/gem-normal.png",
+    "type": "png",
+    "bytes": 3067,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/phase-cyan-base.png",
+    "type": "png",
+    "bytes": 2922,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/phase-cyan-emissive.png",
+    "type": "png",
+    "bytes": 48583,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/phase-cyan-mr.png",
+    "type": "png",
+    "bytes": 2400,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/phase-cyan-normal.png",
+    "type": "png",
+    "bytes": 3067,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/phase-magenta-base.png",
+    "type": "png",
+    "bytes": 2922,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/phase-magenta-emissive.png",
+    "type": "png",
+    "bytes": 46835,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/phase-magenta-mr.png",
+    "type": "png",
+    "bytes": 2400,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/phase-magenta-normal.png",
+    "type": "png",
+    "bytes": 3067,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "textures/rail-base.png",
+    "type": "png",
+    "bytes": 13438,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "textures/rail-emissive.png",
+    "type": "png",
+    "bytes": 6314,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "textures/rail-mr.png",
+    "type": "png",
+    "bytes": 13792,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "textures/rail-normal.png",
+    "type": "png",
+    "bytes": 16721,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "textures/sky-night.png",
+    "type": "png",
+    "bytes": 1431567,
+    "triangles": 0,
+    "dimensions": [
+      4096,
+      2048
+    ]
+  },
+  {
+    "file": "textures/skyline-ring.png",
+    "type": "png",
+    "bytes": 66612,
+    "triangles": 0,
+    "dimensions": [
+      4096,
+      512
+    ]
+  },
+  {
+    "file": "ui/app-icon.png",
+    "type": "png",
+    "bytes": 154863,
+    "triangles": 0,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "file": "ui/feature-graphic.png",
+    "type": "png",
+    "bytes": 744220,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      500
+    ]
+  },
+  {
+    "file": "ui/ui-icons.svg",
+    "type": "svg",
+    "bytes": 1011,
+    "triangles": 0
+  },
+  {
+    "file": "ui/ui-logo-neon-rail.png",
+    "type": "png",
+    "bytes": 83260,
+    "triangles": 0,
+    "dimensions": [
+      2048,
+      512
+    ]
+  }
+]
