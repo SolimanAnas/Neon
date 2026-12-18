@@ -578,7 +578,8 @@
         margin-top: 12px;
       }
       /* Keep the game world legible behind controls, not through the menus. */
-      body:not(.in-run) :is(#score, #gems, #flightActions, .side, #hint) {
+      body:not(.in-run)
+        :is(#score, #gems, #flightActions, #pauseRun, .side, #hint) {
         visibility: hidden;
       }
       body.in-run::after {
@@ -605,6 +606,33 @@
       }
       #score #time {
         font-size: clamp(30px, 6vw, 48px);
+      }
+      .ui-control-icon {
+        width: 22px;
+        height: 22px;
+        vertical-align: middle;
+        pointer-events: none;
+      }
+      #pauseRun {
+        position: fixed;
+        top: calc(48px + env(safe-area-inset-top));
+        left: calc(12px + env(safe-area-inset-left));
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 1px solid #bedaff6b;
+        border-radius: 14px;
+        color: var(--ink);
+        background: #091427e8;
+        z-index: 2;
+        touch-action: manipulation;
+        cursor: pointer;
+      }
+      #pauseRun:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
       }
       #flightActions {
         position: fixed;
@@ -747,6 +775,16 @@
     </div>
     <canvas id="c"></canvas>
     <div id="touch"></div>
+    <button
+      id="pauseRun"
+      type="button"
+      aria-label="Pause"
+      aria-keyshortcuts="Escape"
+    >
+      <svg class="ui-control-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <use href="./assets/ui/ui-icons.svg#pause"></use>
+      </svg>
+    </button>
     <div class="hud" id="gems">
       <i class="pip"></i><i class="pip"></i><i class="pip"></i
       ><i class="pip"></i><i class="pip"></i><span id="shieldIcon">SHIELD</span>
@@ -787,6 +825,17 @@
         <p id="startup-error" role="alert" hidden></p>
         <div class="btns">
           <button class="big" id="play">Play</button>
+          <button
+            class="big ghost round"
+            id="sound"
+            type="button"
+            aria-label="Sound"
+            aria-pressed="true"
+          >
+            <svg class="ui-control-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="./assets/ui/ui-icons.svg#sound-on"></use>
+            </svg>
+          </button>
           <button class="big ghost round" id="fs" aria-label="Full screen">
             ⛶
           </button>
@@ -1581,6 +1630,10 @@
           canopyMat.color.setHex(T.ship[p]).multiplyScalar(0.34);
           glow.material.color.setHex(T.ship[p]);
           shipMat.emissive.setHex(T.ship[p]);
+          for (const model of Object.values(shipModels)) {
+            if (model.userData.hull)
+              model.userData.hull.emissive.setHex(T.ship[p]);
+          }
           shipEdges.color
             .setHex(T.ship[p])
             .lerp(new THREE.Color(0xffffff), 0.55);
@@ -1748,8 +1801,32 @@
         showBest();
 
         // ---------- audio ----------
-        let ac = null;
+        let ac = null,
+          soundOn = true;
+        const soundButton = $("sound");
+        try {
+          soundOn = localStorage.getItem("neonrail-sound") !== "off";
+        } catch {}
+        function syncSound() {
+          soundButton.setAttribute("aria-pressed", String(soundOn));
+          soundButton.title = soundOn ? "Sound on" : "Sound off";
+          soundButton
+            .querySelector("use")
+            .setAttribute(
+              "href",
+              "./assets/ui/ui-icons.svg#sound-" + (soundOn ? "on" : "off"),
+            );
+        }
+        syncSound();
+        soundButton.addEventListener("click", () => {
+          soundOn = !soundOn;
+          syncSound();
+          try {
+            localStorage.setItem("neonrail-sound", soundOn ? "on" : "off");
+          } catch {}
+        });
         function au() {
+          if (!soundOn) return;
           if (!ac) {
             try {
               ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -1760,7 +1837,7 @@
           if (ac && ac.state === "suspended") ac.resume().catch(() => {});
         }
         function tone(f, d, type, v, f2) {
-          if (!ac) return;
+          if (!soundOn || !ac) return;
           try {
             const now = ac.currentTime,
               o = ac.createOscillator(),
@@ -1823,7 +1900,10 @@
         }
         addEventListener("keydown", (e) => {
           const k = e.key;
-          if (k === "ArrowLeft" || k === "a" || k === "A") keyL = true;
+          if (k === "Escape" && !e.repeat) {
+            if (state === "play") pauseRun();
+            else if (state === "pause") resume();
+          } else if (k === "ArrowLeft" || k === "a" || k === "A") keyL = true;
           else if (k === "ArrowRight" || k === "d" || k === "D") keyR = true;
           else if (k === "b" || k === "B") {
             if (!e.repeat) boost();
@@ -1986,18 +2066,26 @@
               }).catch(() => {});
           } catch (e) {}
         });
+        function pauseRun() {
+          if (state !== "play") return;
+          state = "pause";
+          resetInput();
+          document.body.classList.remove("in-run");
+          $("pause").classList.remove("hide");
+          $("resume").focus({ preventScroll: true });
+        }
         function resume() {
+          if (state !== "pause") return;
           $("pause").classList.add("hide");
           state = "play";
           last = performance.now();
+          document.body.classList.add("in-run");
+          $("pauseRun").focus({ preventScroll: true });
         }
+        $("pauseRun").addEventListener("click", pauseRun);
         $("resume").addEventListener("click", resume);
         document.addEventListener("visibilitychange", () => {
-          if (document.hidden && state === "play") {
-            state = "pause";
-            resetInput();
-            $("pause").classList.remove("hide");
-          }
+          if (document.hidden) pauseRun();
         });
 
         // ---------- art pack ----------
@@ -2060,6 +2148,29 @@
                 )
               : null;
           };
+
+          async function loadShip(key) {
+            const m = await model("models/ship-" + key + ".glb");
+            const map = embedded(m, "emissive", { grey: true });
+            if (!map) {
+              m.geometry.dispose();
+              throw new Error("Missing ship emission");
+            }
+            const hull = new THREE.MeshStandardMaterial({
+              color: 0x5374b0,
+              metalness: 0.35,
+              roughness: 0.58,
+              emissive: new THREE.Color(THEMES[themeKey].ship[phase]),
+              emissiveIntensity: 1.35,
+              emissiveMap: map,
+            });
+            const group = shipModels[key];
+            // Keep the same picker group and its visibility and transform.
+            for (const child of group.children) child.geometry.dispose();
+            group.clear();
+            group.userData.hull = hull;
+            group.add(new THREE.Mesh(m.geometry, hull));
+          }
 
           // Rail: 10 m segments tiled along the track and scrolled.
           const SEG = 10,
@@ -2484,6 +2595,7 @@
             const logo = new Image();
             logo.onload = () => document.body.classList.add("art-logo");
             logo.src = ASSETS + "ui/ui-logo-neon-rail.png";
+            for (const key of shipKeys) track("ship-" + key, loadShip(key));
             const pieces = [
               ["rail", loadRail],
               ["walls", loadWalls],

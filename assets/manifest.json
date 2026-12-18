@@ -259,8 +259,45 @@
   {
     "file": "models/rail-segment.glb",
     "type": "glb",
-    "bytes": 574996,
-    "triangles": 1792
+    "bytes": 406520,
+    "triangles": 1408,
+    "dimensions": [1024, 1024],
+    "embedded": {
+      "emissive": [1024, 1024],
+      "albedo": [1024, 1024],
+      "metallic-roughness": [1024, 1024],
+      "normal": [1024, 1024]
+    }
+  },
+  {
+    "file": "models/ship-arrow.glb",
+    "type": "glb",
+    "bytes": 25284,
+    "triangles": 296,
+    "dimensions": [512, 512],
+    "embedded": {
+      "emissive": [512, 512]
+    }
+  },
+  {
+    "file": "models/ship-interceptor.glb",
+    "type": "glb",
+    "bytes": 28612,
+    "triangles": 336,
+    "dimensions": [512, 512],
+    "embedded": {
+      "emissive": [512, 512]
+    }
+  },
+  {
+    "file": "models/ship-twin.glb",
+    "type": "glb",
+    "bytes": 25284,
+    "triangles": 296,
+    "dimensions": [512, 512],
+    "embedded": {
+      "emissive": [512, 512]
+    }
   },
   {
     "file": "previews/app-icon.png",
@@ -452,6 +489,13 @@
     "dimensions": [512, 512]
   },
   {
+    "file": "textures/cloud-deck.webp",
+    "type": "webp",
+    "bytes": 74298,
+    "triangles": 0,
+    "dimensions": [768, 768]
+  },
+  {
     "file": "textures/cloud-sea.png",
     "type": "png",
     "bytes": 2359882,
@@ -545,28 +589,28 @@
   {
     "file": "textures/sky-night-low.webp",
     "type": "webp",
-    "bytes": 76678,
+    "bytes": 91122,
     "triangles": 0,
     "dimensions": [2048, 1024]
   },
   {
     "file": "textures/sky-night.png",
     "type": "png",
-    "bytes": 1431567,
+    "bytes": 479874,
     "triangles": 0,
     "dimensions": [4096, 2048]
   },
   {
     "file": "textures/sky-night.webp",
     "type": "webp",
-    "bytes": 182676,
+    "bytes": 242242,
     "triangles": 0,
     "dimensions": [4096, 2048]
   },
   {
     "file": "textures/skyline-ring.png",
     "type": "png",
-    "bytes": 66612,
+    "bytes": 188584,
     "triangles": 0,
     "dimensions": [4096, 512]
   },
@@ -587,8 +631,9 @@
   {
     "file": "ui/ui-icons.svg",
     "type": "svg",
-    "bytes": 1011,
-    "triangles": 0
+    "bytes": 2317,
+    "triangles": 0,
+    "dimensions": [192, 24]
   },
   {
     "file": "ui/ui-logo-neon-rail.png",
