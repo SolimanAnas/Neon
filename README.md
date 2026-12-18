@@ -11,7 +11,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 
 ## Features
 
-- [x] Five themes: Midnight (default), Aurora, Frost, Acid and Sunset, picked with an animated toggle on the start screen
+- [x] Five themes: Midnight (default), Frost, Aurora, Acid and Sunset, picked with an animated toggle on the start screen
 - [x] Arrow, Interceptor and Twin-fin ships, with the same handling and collision size; your selection stays on the device
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
@@ -61,7 +61,7 @@ Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build st
 
 ### Scene presentation
 
-The five themes tint the same cloud deck and skyline independently. The skyline banks gently while the rail and obstacles still rotate with steering. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
+The five themes tint the same cloud deck and skyline independently. The skyline banks gently while the rail and obstacles still rotate with steering. Sunset’s sky and sun follow the skyline, and its towers use a separate dusk haze so the windows remain visible. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
 
 Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. Touch both sides at once to trigger it, then lift one finger to steer, or use B or Space. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. Unlocks count gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
 
