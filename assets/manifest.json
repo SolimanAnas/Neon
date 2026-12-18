@@ -4,30 +4,21 @@
     "type": "png",
     "bytes": 174100,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      768
-    ]
+    "dimensions": [1024, 768]
   },
   {
     "file": "fx/fx-shield.png",
     "type": "png",
     "bytes": 221200,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      512
-    ]
+    "dimensions": [1024, 512]
   },
   {
     "file": "fx/fx-speed-lines.png",
     "type": "png",
     "bytes": 4438,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "models/background-structures.glb",
@@ -40,18 +31,11 @@
     "type": "glb",
     "bytes": 45572,
     "triangles": 408,
-    "mount": [
-      -0.0,
-      -0.0,
-      0.0
-    ],
+    "mount": [-0.0, -0.0, 0.0],
     "gapDegrees": 263.25,
     "gapCenterDegrees": 90.0,
     "gapCenterDegreesGame": 0.0,
-    "playerBandMeters": [
-      1.0,
-      1.6
-    ],
+    "playerBandMeters": [1.0, 1.6],
     "gapAngleConventions": {
       "gapCenterDegrees": "CCW from +X facing down \u2212Z",
       "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
@@ -70,18 +54,11 @@
     "type": "glb",
     "bytes": 43104,
     "triangles": 380,
-    "mount": [
-      -0.0,
-      -1.94,
-      0.0
-    ],
+    "mount": [-0.0, -1.94, 0.0],
     "gapDegrees": 243.25,
     "gapCenterDegrees": 90.0,
     "gapCenterDegreesGame": 0.0,
-    "playerBandMeters": [
-      1.0,
-      1.6
-    ],
+    "playerBandMeters": [1.0, 1.6],
     "gapAngleConventions": {
       "gapCenterDegrees": "CCW from +X facing down \u2212Z",
       "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
@@ -94,21 +71,9 @@
         "gapCenterDegreesGame": 0.0
       }
     ],
-    "spinPivot": [
-      0,
-      0,
-      0
-    ],
-    "spinAxis": [
-      0,
-      0,
-      1
-    ],
-    "spinPivotRailSpace": [
-      -0.0,
-      -1.94,
-      0.0
-    ],
+    "spinPivot": [0, 0, 0],
+    "spinAxis": [0, 0, 1],
+    "spinPivotRailSpace": [-0.0, -1.94, 0.0],
     "minSampledSpinningGapDegrees": 124.5,
     "spinSweepStepDegrees": 3,
     "spinSweepGapMeasurementStepDegrees": 0.75
@@ -118,18 +83,11 @@
     "type": "glb",
     "bytes": 95936,
     "triangles": 924,
-    "mount": [
-      0,
-      0,
-      0
-    ],
+    "mount": [0, 0, 0],
     "gapDegrees": 87.5,
     "gapCenterDegrees": 90.0,
     "gapCenterDegreesGame": 0.0,
-    "playerBandMeters": [
-      1.0,
-      1.6
-    ],
+    "playerBandMeters": [1.0, 1.6],
     "gapAngleConventions": {
       "gapCenterDegrees": "CCW from +X facing down \u2212Z",
       "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
@@ -148,18 +106,11 @@
     "type": "glb",
     "bytes": 63268,
     "triangles": 592,
-    "mount": [
-      -0.0,
-      -1.27,
-      0.0
-    ],
+    "mount": [-0.0, -1.27, 0.0],
     "gapDegrees": 267.25,
     "gapCenterDegrees": 90.0,
     "gapCenterDegreesGame": 0.0,
-    "playerBandMeters": [
-      1.0,
-      1.6
-    ],
+    "playerBandMeters": [1.0, 1.6],
     "gapAngleConventions": {
       "gapCenterDegrees": "CCW from +X facing down \u2212Z",
       "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
@@ -178,18 +129,11 @@
     "type": "glb",
     "bytes": 59116,
     "triangles": 548,
-    "mount": [
-      0,
-      0,
-      0
-    ],
+    "mount": [0, 0, 0],
     "gapDegrees": 83.75,
     "gapCenterDegrees": 94.0,
     "gapCenterDegreesGame": 356.0,
-    "playerBandMeters": [
-      1.0,
-      1.6
-    ],
+    "playerBandMeters": [1.0, 1.6],
     "gapAngleConventions": {
       "gapCenterDegrees": "CCW from +X facing down \u2212Z",
       "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
@@ -213,18 +157,11 @@
     "type": "glb",
     "bytes": 95128,
     "triangles": 924,
-    "mount": [
-      0,
-      0,
-      0
-    ],
+    "mount": [0, 0, 0],
     "gapDegrees": 87.5,
     "gapCenterDegrees": 90.0,
     "gapCenterDegreesGame": 0.0,
-    "playerBandMeters": [
-      1.0,
-      1.6
-    ],
+    "playerBandMeters": [1.0, 1.6],
     "gapAngleConventions": {
       "gapCenterDegrees": "CCW from +X facing down \u2212Z",
       "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
@@ -243,18 +180,11 @@
     "type": "glb",
     "bytes": 75520,
     "triangles": 388,
-    "mount": [
-      0,
-      0,
-      0
-    ],
+    "mount": [0, 0, 0],
     "gapDegrees": 109.75,
     "gapCenterDegrees": 90.0,
     "gapCenterDegreesGame": 0.0,
-    "playerBandMeters": [
-      1.0,
-      1.6
-    ],
+    "playerBandMeters": [1.0, 1.6],
     "gapAngleConventions": {
       "gapCenterDegrees": "CCW from +X facing down \u2212Z",
       "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
@@ -273,18 +203,11 @@
     "type": "glb",
     "bytes": 75860,
     "triangles": 388,
-    "mount": [
-      0,
-      0,
-      0
-    ],
+    "mount": [0, 0, 0],
     "gapDegrees": 109.75,
     "gapCenterDegrees": 90.0,
     "gapCenterDegreesGame": 0.0,
-    "playerBandMeters": [
-      1.0,
-      1.6
-    ],
+    "playerBandMeters": [1.0, 1.6],
     "gapAngleConventions": {
       "gapCenterDegrees": "CCW from +X facing down \u2212Z",
       "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
@@ -303,18 +226,11 @@
     "type": "glb",
     "bytes": 41760,
     "triangles": 368,
-    "mount": [
-      0,
-      0,
-      0
-    ],
+    "mount": [0, 0, 0],
     "gapDegrees": 262.0,
     "gapCenterDegrees": 180.0,
     "gapCenterDegreesGame": 270.0,
-    "playerBandMeters": [
-      1.0,
-      1.6
-    ],
+    "playerBandMeters": [1.0, 1.6],
     "gapAngleConventions": {
       "gapCenterDegrees": "CCW from +X facing down \u2212Z",
       "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
@@ -351,460 +267,322 @@
     "type": "png",
     "bytes": 175540,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/background-structures.png",
     "type": "png",
     "bytes": 533518,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/cloud-sea.png",
     "type": "png",
     "bytes": 831856,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/feature-graphic.png",
     "type": "png",
     "bytes": 419104,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/fx-crash.png",
     "type": "png",
     "bytes": 214739,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/fx-shield.png",
     "type": "png",
     "bytes": 267359,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/fx-speed-lines.png",
     "type": "png",
     "bytes": 7792,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/obstacle-bar.png",
     "type": "png",
     "bytes": 237791,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/obstacle-contact-10-percent.png",
     "type": "png",
     "bytes": 91947,
     "triangles": 0,
-    "dimensions": [
-      864,
-      670
-    ]
+    "dimensions": [864, 670]
   },
   {
     "file": "previews/obstacle-contact-grayscale.png",
     "type": "png",
     "bytes": 38334,
     "triangles": 0,
-    "dimensions": [
-      864,
-      670
-    ]
+    "dimensions": [864, 670]
   },
   {
     "file": "previews/obstacle-cross-blade.png",
     "type": "png",
     "bytes": 238701,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/obstacle-danger-wall.png",
     "type": "png",
     "bytes": 215735,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/obstacle-fan.png",
     "type": "png",
     "bytes": 241062,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/obstacle-gate-double.png",
     "type": "png",
     "bytes": 210749,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/obstacle-gate.png",
     "type": "png",
     "bytes": 210330,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/obstacle-phase-wall-cyan.png",
     "type": "png",
     "bytes": 257713,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/obstacle-phase-wall-magenta.png",
     "type": "png",
     "bytes": 249148,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/obstacle-pillar.png",
     "type": "png",
     "bytes": 237206,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/pickup-gem.png",
     "type": "png",
     "bytes": 517738,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/rail-segment-curve.png",
     "type": "png",
     "bytes": 495079,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/rail-segment.png",
     "type": "png",
     "bytes": 495686,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/sky-night.png",
     "type": "png",
     "bytes": 207106,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/skyline-ring.png",
     "type": "png",
     "bytes": 75715,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/ui-icons.png",
     "type": "png",
     "bytes": 24932,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "previews/ui-logo-neon-rail.png",
     "type": "png",
     "bytes": 59518,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "textures/carbon-base.png",
     "type": "png",
     "bytes": 3138,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "textures/carbon-emissive.png",
     "type": "png",
     "bytes": 1948,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "textures/cloud-sea.png",
     "type": "png",
     "bytes": 2359882,
     "triangles": 0,
-    "dimensions": [
-      2048,
-      2048
-    ]
+    "dimensions": [2048, 2048]
   },
   {
     "file": "textures/cloud-sea.webp",
     "type": "webp",
     "bytes": 276022,
     "triangles": 0,
-    "dimensions": [
-      2048,
-      2048
-    ]
+    "dimensions": [2048, 2048]
   },
   {
     "file": "textures/danger-base.png",
     "type": "png",
     "bytes": 3138,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "textures/danger-emissive.png",
     "type": "png",
     "bytes": 3175,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "textures/gem-emissive.png",
     "type": "png",
     "bytes": 2116,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "textures/phase-cyan-base.png",
     "type": "png",
     "bytes": 3275,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "textures/phase-cyan-emissive.png",
     "type": "png",
     "bytes": 48583,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "textures/phase-magenta-base.png",
     "type": "png",
     "bytes": 3275,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "textures/phase-magenta-emissive.png",
     "type": "png",
     "bytes": 46835,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "textures/rail-base.png",
     "type": "png",
     "bytes": 95248,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "textures/rail-emissive.png",
     "type": "png",
     "bytes": 6314,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "textures/rail-mr.png",
     "type": "png",
     "bytes": 83707,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "textures/rail-normal.png",
     "type": "png",
     "bytes": 129924,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
+    "dimensions": [1024, 1024]
   },
   {
     "file": "textures/sky-night-low.webp",
     "type": "webp",
     "bytes": 76678,
     "triangles": 0,
-    "dimensions": [
-      2048,
-      1024
-    ]
+    "dimensions": [2048, 1024]
   },
   {
     "file": "textures/sky-night.png",
     "type": "png",
     "bytes": 1431567,
     "triangles": 0,
-    "dimensions": [
-      4096,
-      2048
-    ]
+    "dimensions": [4096, 2048]
   },
   {
     "file": "textures/sky-night.webp",
     "type": "webp",
     "bytes": 182676,
     "triangles": 0,
-    "dimensions": [
-      4096,
-      2048
-    ]
+    "dimensions": [4096, 2048]
   },
   {
     "file": "textures/skyline-ring.png",
     "type": "png",
     "bytes": 66612,
     "triangles": 0,
-    "dimensions": [
-      4096,
-      512
-    ]
+    "dimensions": [4096, 512]
   },
   {
     "file": "ui/app-icon.png",
     "type": "png",
     "bytes": 154863,
     "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
+    "dimensions": [512, 512]
   },
   {
     "file": "ui/feature-graphic.png",
     "type": "png",
     "bytes": 412786,
     "triangles": 0,
-    "dimensions": [
-      1024,
-      500
-    ]
+    "dimensions": [1024, 500]
   },
   {
     "file": "ui/ui-icons.svg",
@@ -817,9 +595,6 @@
     "type": "png",
     "bytes": 83260,
     "triangles": 0,
-    "dimensions": [
-      2048,
-      512
-    ]
+    "dimensions": [2048, 512]
   }
 ]

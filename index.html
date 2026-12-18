@@ -458,19 +458,15 @@
       }
       .ship-choice {
         display: grid;
-        justify-items: center;
-        align-content: center;
-        gap: 3px;
-        min-width: 82px;
-        min-height: 55px;
-        padding: 4px 7px;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
         border: 1px solid #ffffff30;
         border-radius: 10px;
         background: #ffffff08;
         color: var(--ink);
         cursor: pointer;
-        font: inherit;
-        font-size: 12px;
       }
       .ship-choice[aria-checked="true"] {
         border-color: var(--a);
@@ -495,6 +491,15 @@
       }
       #themeName.swap {
         opacity: 0;
+      }
+      #shipName {
+        height: 1.4em;
+        margin-top: 6px;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--ink);
+        opacity: 0.7;
       }
       button.round {
         width: 48px;
@@ -607,6 +612,7 @@
         </div>
         <div id="themeName"></div>
         <div id="ships" role="radiogroup" aria-label="Ship"></div>
+        <div id="shipName" aria-hidden="true"></div>
         <p class="keys">
           <b>◀ ▶</b> steer · <b>SHIFT</b> match colour · <b>5 ◆</b> shield
         </p>
@@ -853,6 +859,7 @@
           $("play").disabled = true;
           $("themes").style.display = "none";
           $("ships").style.display = "none";
+          $("shipName").style.display = "none";
           $("fs").disabled = true;
         }
         if (
@@ -1503,7 +1510,9 @@
             polygon.setAttribute("fill", "currentColor");
             icon.appendChild(polygon);
           }
-          button.append(icon, label);
+          button.setAttribute("aria-label", label);
+          button.title = label;
+          button.append(icon);
           button.addEventListener("click", () => pickShip(key));
           $("ships").appendChild(button);
           shipOptions[key] = button;
@@ -1515,6 +1524,7 @@
             shipOptions[key].setAttribute("aria-checked", String(selected));
             shipOptions[key].tabIndex = selected ? 0 : -1;
           }
+          $("shipName").textContent = SHIPS[shipKey].label;
         }
         function pickShip(key) {
           if (key === shipKey) return;
