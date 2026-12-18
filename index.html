@@ -117,19 +117,25 @@
         --ink: #fff4e6;
         --bg: #1c0b26;
         --panel: #1c0b26cc;
-        --sky: linear-gradient(
-          to bottom,
-          #0d0622 0%,
-          #1d0c40 30%,
-          #4a1863 42%,
-          #a3306f 46.5%,
-          #ff6b5a 49%,
-          #ffb562 50%,
-          #5a1c48 50%,
-          #2e1036 51.5%,
-          #1c0b26 60%,
-          #120719 100%
-        );
+        --sky:
+          radial-gradient(
+            ellipse 45vmax 22vmax at 50% 49.6%,
+            #ffa15a 0%,
+            #ee675c 16%,
+            #9e4263 42%,
+            #592b5b80 72%,
+            #592b5b00 100%
+          ),
+          linear-gradient(
+            to bottom,
+            #100922 0%,
+            #1d1232 38%,
+            #4c284f 47%,
+            #613452 50%,
+            #3b2347 56%,
+            #1c0b26 72%,
+            #120719 100%
+          );
       }
       * {
         box-sizing: border-box;
@@ -2834,7 +2840,7 @@
         $("tomenu").addEventListener("click", askExit);
         // theme toggle: one swatch per theme, a knob that slides to the
         // chosen one, and a short fade while the scene switches colours
-        const keys = Object.keys(THEMES);
+        const keys = ["mid", "frost", "aurora", "acid", "sun"];
         for (const k of keys) {
           const T = THEMES[k];
           const b = document.createElement("button");
@@ -3401,7 +3407,20 @@
                       }),
                     );
                     ring.position.y = 8;
-                    parts.skyline = ring.material;
+                    const dusk = ring.material.clone();
+                    // Recolor the lit windows without losing the alpha silhouette.
+                    dusk.onBeforeCompile = (shader) => {
+                      shader.fragmentShader = shader.fragmentShader.replace(
+                        "#include <map_fragment>",
+                        `${THREE.ShaderChunk.map_fragment}
+                         float light = dot(diffuseColor.rgb, vec3(.24, .63, .13));
+                         diffuseColor.rgb = mix(
+                           vec3(.065, .047, .105), vec3(.72, .38, .20),
+                           smoothstep(.04, .87, light)
+                         );`,
+                      );
+                    };
+                    parts.skyline = { ring, night: ring.material, dusk };
                     ring.renderOrder = -1;
                     group.add(ring);
                   },
@@ -3448,6 +3467,26 @@
                     emissiveMap: embedded(m, "emissive", { grey: true }),
                     side: THREE.DoubleSide,
                   });
+                  // Sunset's orange gameplay fog is useful for gates, but
+                  // buildings need a separate dusk haze to keep their detail.
+                  const dusk = mat.clone();
+                  dusk.color.setHex(0x52425d);
+                  dusk.emissive.setHex(0xffab66);
+                  dusk.emissiveIntensity = 0.53;
+                  dusk.onBeforeCompile = (shader) => {
+                    shader.uniforms.duskFog = { value: color(0x282039) };
+                    shader.fragmentShader = shader.fragmentShader
+                      .replace(
+                        "#include <fog_pars_fragment>",
+                        "uniform vec3 duskFog;\n" + THREE.ShaderChunk.fog_pars_fragment,
+                      )
+                      .replace(
+                        "#include <fog_fragment>",
+                        THREE.ShaderChunk.fog_fragment
+                          .replace("fogColor", "duskFog")
+                          .replace("fogNear, fogFar", "30.0, 150.0"),
+                      );
+                  };
                   const list = [];
                   [
                     [-17, -10],
@@ -3462,7 +3501,7 @@
                     group.add(p);
                     list.push(p);
                   });
-                  parts.pylons = { list, mat };
+                  parts.pylons = { list, mat, dusk };
                 }),
               ),
             );
@@ -3499,7 +3538,12 @@
               parts.fx.crashFx.mat.color.setHex(T.solid[1]);
             }
             if (parts.lines) parts.lines.mat.color.setHex(T.mote);
-            if (parts.pylons) parts.pylons.mat.emissive.set(T.tube[2]);
+            const sunset = themeKey === "sun";
+            if (parts.pylons) {
+              const { list, mat, dusk } = parts.pylons;
+              mat.emissive.set(T.tube[2]);
+              for (const tower of list) tower.material = sunset ? dusk : mat;
+            }
             if (parts.haze) parts.haze.uniforms.tint.value.set(T.tube[2]);
             if (parts.orbit) {
               const uniforms = parts.orbit.material.uniforms;
@@ -3511,7 +3555,11 @@
               parts.sky.visible = themeKey !== "sun";
             }
             if (parts.clouds) parts.clouds.mat.color.setHex(tint[1]);
-            if (parts.skyline) parts.skyline.color.setHex(tint[2]);
+            if (parts.skyline) {
+              const { ring, night, dusk } = parts.skyline;
+              night.color.setHex(tint[2]);
+              ring.material = sunset ? dusk : night;
+            }
             const scenery = Boolean(parts.scenery && status.sky === "ok");
             if (parts.scenery) parts.scenery.visible = scenery;
             gridGroup.visible = !!T.grid && !(scenery && parts.clouds);
@@ -3807,7 +3855,9 @@
           horizon.rotation.z = Math.sin(theta) * 0.085;
 
           world.rotation.z = theta;
-          sky.style.transform = `translate(-50%,-50%) rotate(${-theta}rad)`;
+          // The Sunset sun and glow belong to the distant city, not the rail.
+          const skyRoll = themeKey === "sun" ? horizon.rotation.z : theta;
+          sky.style.transform = `translate(-50%,-50%) rotate(${-skyRoll}rad)`;
           ship.rotation.z = -omega * 0.12;
           if (jets) {
             const plume = jets.material.uniforms;
