@@ -10,11 +10,15 @@
  *    rules at 60 fps without ever switching colour or using a shield, and
  *    must survive every run.
  *
- * Usage: node scripts/check-gaps.js [runs] [seconds]
+ * Usage: node scripts/check-gaps.js [runs] [seconds] [starter|cruise|velocity|rush|overdrive|redline]
  */
 "use strict";
 const path = require("path");
 const O = require(path.join(__dirname, "..", "obstacles.js"));
+const L = require(path.join(__dirname, "..", "levels.js"));
+const level = process.argv[4] || L.defaultLevel;
+if (!L.valid(level)) throw new Error("Invalid difficulty: " + level);
+const profile = L.get(level);
 
 const RUNS = Number(process.argv[2]) || 400;
 const SECONDS = Number(process.argv[3]) || 150;
@@ -68,14 +72,14 @@ function playRun(seed) {
   const gen = O.createGenerator(mulberry32(seed));
   const log = [];
   let t = 0,
-    speed = 13,
+    speed = profile.start,
     theta = 0,
     omega = 0,
     distAcc = 0,
-    nextGap = speed * 1.4;
+    nextGap = speed * (profile.spacing - 0.05);
   const obs = [];
   function spawn(z, secs) {
-    const ob = gen.next(t, secs);
+    const ob = gen.next(t * profile.pattern, secs);
     const extra = ob.extraSecs * speed;
     obs.push({
       z: z - extra,
@@ -90,11 +94,11 @@ function playRun(seed) {
   }
   gen.reset(0);
   const e1 = spawn(-40, 2);
-  distAcc = -spawn(-64 - e1, 1.8);
+  distAcc = -spawn(-40 - L.openingDistance(profile) - e1, 1.8);
 
   while (t < SECONDS) {
     t += DT;
-    speed = 13 + Math.min(t, 100) * 0.24;
+    speed = L.speed(profile, t);
 
     // bot: steer for the nearest obstacle still ahead
     let steer = 0;
@@ -121,7 +125,7 @@ function playRun(seed) {
     distAcc += dz;
     if (distAcc >= nextGap) {
       distAcc = -spawn(SPAWN_Z, nextGap / speed);
-      const interval = Math.max(0.62, 1.45 - t * 0.011);
+      const interval = L.interval(profile, t);
       nextGap = interval * speed;
     }
     for (let i = obs.length - 1; i >= 0; i--) {
@@ -192,7 +196,9 @@ for (let run = 0; run < RUNS; run++) {
 }
 
 const deg = (r) => ((r * 180) / Math.PI).toFixed(1) + "°";
-console.log(`Runs: ${RUNS} x ${SECONDS}s of play, ${obstacles} obstacles`);
+console.log(
+  `${profile.label}: ${RUNS} x ${SECONDS}s of play, ${obstacles} obstacles`,
+);
 console.log(
   "Types: " +
     Object.entries(types)

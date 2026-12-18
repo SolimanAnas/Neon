@@ -69,3 +69,7 @@ Boost gives a short burst of speed, then recharges automatically. The two-tone b
 Arrow, Interceptor and Twin-fin load independently and retain their built-in silhouettes if art is unavailable. Changing hulls does not change steering or collision. Use Pause in the top left or press Escape. Sound on the menu is remembered after reloading.
 
 The steel rail, night sky and skyline use the v2 artwork. The existing cloud deck, camera, armored wall cues and Boost remain in place.
+
+Choose from six numbered levels on the home screen: Starter, Cruise, Velocity, Rush, Overdrive, and Redline. Velocity is the original pace and keeps existing best times. Each other level has its own record.
+
+Starter and Cruise start unlocked. Clear obstacles to earn one point each in a run. Score 10 in Cruise, 14 in Velocity, 18 in Rush, and 22 in Overdrive to unlock the next level. Point records and unlocks are saved on the device.

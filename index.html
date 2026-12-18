@@ -256,6 +256,12 @@
         line-height: 1;
         font-variant-numeric: tabular-nums;
       }
+      #runPoints {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--a);
+        letter-spacing: 0.05em;
+      }
       #bestl {
         font-size: 14px;
         opacity: 0.85;
@@ -756,6 +762,191 @@
           margin-top: 7px;
         }
       }
+      .run-level {
+        display: grid;
+        gap: 4px;
+        justify-items: center;
+        margin: 6px auto 12px;
+      }
+      #menu .menu-toggle {
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        border-radius: 13px;
+        color: var(--ink);
+        background: #0b172bea;
+        border: 1px solid #8fb0d07d;
+        padding: 0;
+      }
+      #menu .menu-toggle[aria-pressed="true"] {
+        border-color: var(--a);
+        color: var(--a);
+      }
+      #menu .menu-toggle svg {
+        width: 22px;
+        height: 22px;
+        pointer-events: none;
+      }
+      #menuFeedback {
+        margin: 2px auto;
+        color: #bed9f2;
+        font-size: 12px;
+      }
+      #menuFeedback:empty,
+      #menu .menu-toggle svg [hidden] {
+        display: none;
+      }
+      #levelPicker[hidden] {
+        display: none;
+      }
+      .level-caption {
+        color: #c2d8ee;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .level-choices {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 3px;
+        border: 1px solid #88b3da52;
+        border-radius: 15px;
+        padding: 3px;
+        background: #081429ed;
+      }
+      .level-choices button {
+        appearance: none;
+        min-height: 44px;
+        min-width: 82px;
+        display: grid;
+        place-content: center;
+        gap: 0;
+        padding: 2px 6px;
+        border: 1px solid transparent;
+        border-radius: 11px;
+        background: transparent;
+        font:
+          700 13px "Chakra Petch",
+          system-ui,
+          sans-serif;
+        color: #d1e6fd;
+        letter-spacing: 0.025em;
+        cursor: pointer;
+      }
+      .level-choices button > span {
+        font-size: 9px;
+        line-height: 1.25;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #abc4dc;
+      }
+      .level-choices button > b {
+        line-height: 1.25;
+      }
+      .level-choices button[data-level="redline"] > b {
+        color: #ff9cb3;
+      }
+      .level-choices button[aria-checked="true"] {
+        border-color: var(--a);
+        background: color-mix(in srgb, var(--a) 25%, #091426);
+        color: #fff;
+      }
+      .level-choices button:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+      .level-choices button[aria-disabled="true"] {
+        color: #a6bed4;
+      }
+      .level-choices button[aria-disabled="true"] > span::after {
+        content: "";
+        display: inline-block;
+        margin-inline-start: 4px;
+        width: 9px;
+        height: 9px;
+        background: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.7'%3E%3Crect x='3.5' y='7' width='9' height='7' rx='1'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 0 1 5 0v2'/%3E%3C/svg%3E")
+          center/contain no-repeat;
+      }
+      #levelHint {
+        color: #b3cbe5;
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.25;
+      }
+      @media (max-height: 440px) and (orientation: landscape) {
+        #menu #logo {
+          margin-top: -18px;
+        }
+        #menu .run-level {
+          margin-block: 1px 7px;
+          gap: 2px;
+        }
+        #menu .keys {
+          margin-top: 3px;
+          font-size: 11px;
+        }
+        #menu .themes,
+        #menu #ships {
+          margin-top: 4px;
+        }
+      }
+      @media (max-height: 470px) and (min-width: 520px) and (orientation: landscape) {
+        #menu .card {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          grid-template-areas:
+            "logo logo"
+            "error error"
+            "difficulty themes"
+            "difficulty themeName"
+            "actions ships"
+            "actions shipName"
+            "feedback feedback"
+            "keys keys";
+          align-items: center;
+          column-gap: 8px;
+        }
+        #menu #logo {
+          grid-area: logo;
+          margin: -12px auto -8px;
+        }
+        #menu #startup-error {
+          grid-area: error;
+        }
+        #menu .run-level {
+          grid-area: difficulty;
+        }
+        #menu .btns {
+          grid-area: actions;
+        }
+        #menu #themes {
+          grid-area: themes;
+          justify-self: center;
+        }
+        #menu #themeName {
+          grid-area: themeName;
+        }
+        #menu #ships {
+          grid-area: ships;
+        }
+        #menu #menuFeedback {
+          grid-area: feedback;
+        }
+        #menu #shipName {
+          grid-area: shipName;
+        }
+        #menu .keys {
+          grid-area: keys;
+          margin: 6px 0 0;
+        }
+        body.art-logo #menu #logo {
+          --logo-w: min(55vw, 350px);
+          margin: -12px auto -8px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -792,6 +983,7 @@
     <div class="hud" id="score">
       <div id="time">0.00</div>
       <div id="bestl">BEST 0.00</div>
+      <div id="runPoints">0 PTS</div>
     </div>
     <div class="hud side" id="sl">&#x2039;</div>
     <div class="hud side" id="sr">&#x203a;</div>
@@ -823,23 +1015,126 @@
       <div class="card">
         <h1 id="logo">NEON <span>RAIL</span></h1>
         <p id="startup-error" role="alert" hidden></p>
+        <div class="run-level" id="levelPicker">
+          <span class="level-caption" id="levelLabel">Select level</span>
+          <div
+            class="level-choices"
+            role="radiogroup"
+            aria-labelledby="levelLabel"
+            aria-describedby="levelHint"
+          >
+            <button
+              type="button"
+              role="radio"
+              data-level="starter"
+              aria-checked="false"
+              tabindex="-1"
+            >
+              <span>Level 1</span><b>Starter</b>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              data-level="cruise"
+              aria-checked="false"
+              tabindex="-1"
+            >
+              <span>Level 2</span><b>Cruise</b>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              data-level="velocity"
+              aria-checked="true"
+              tabindex="0"
+            >
+              <span>Level 3</span><b>Velocity</b>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              data-level="rush"
+              aria-checked="false"
+              tabindex="-1"
+            >
+              <span>Level 4</span><b>Rush</b>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              data-level="overdrive"
+              aria-checked="false"
+              tabindex="-1"
+            >
+              <span>Level 5</span><b>Overdrive</b>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              data-level="redline"
+              aria-checked="false"
+              tabindex="-1"
+            >
+              <span>Level 6</span><b>Redline</b>
+            </button>
+          </div>
+          <p id="levelHint" role="status">The original Neon Rail pace.</p>
+        </div>
         <div class="btns">
           <button class="big" id="play">Play</button>
           <button
-            class="big ghost round"
+            class="big ghost menu-toggle"
             id="sound"
             type="button"
             aria-label="Sound"
             aria-pressed="true"
           >
-            <svg class="ui-control-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <use href="./assets/ui/ui-icons.svg#sound-on"></use>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 9h4l5-4v14l-5-4H4Z" />
+              <path
+                id="soundWave"
+                d="M16 8a6 6 0 0 1 0 8m2.5-10a9 9 0 0 1 0 12"
+              />
+              <path id="soundOff" d="m17 9 5 6m0-6-5 6" hidden />
             </svg>
           </button>
-          <button class="big ghost round" id="fs" aria-label="Full screen">
-            ⛶
+          <button
+            class="big ghost menu-toggle"
+            id="fs"
+            type="button"
+            aria-label="Full screen"
+            aria-pressed="false"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                id="expandScreen"
+                d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"
+              />
+              <path
+                id="shrinkScreen"
+                d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"
+                hidden
+              />
+            </svg>
           </button>
         </div>
+        <p id="menuFeedback" role="status"></p>
         <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
           <span class="knob" id="knob"></span>
         </div>
@@ -866,6 +1161,7 @@
         <div id="final">0.00s</div>
         <div id="newbest"></div>
         <p class="sub" id="overbest">Best 0.00s</p>
+        <p id="overPoints" class="sub"></p>
         <div class="btns">
           <button class="big" id="again" disabled>Run again</button
           ><button class="big ghost" id="tomenu">Menu</button>
@@ -886,6 +1182,7 @@
       crossorigin="anonymous"
     ></script>
     <script src="obstacles.js"></script>
+    <script src="levels.js"></script>
     <script src="art.js"></script>
     <script>
       (() => {
@@ -1066,14 +1363,38 @@
           if (Object.prototype.hasOwnProperty.call(THEMES, s)) themeKey = s;
         } catch (e) {}
 
-        // ---------- saved best ----------
-        let best = 0;
+        // ---------- run profile and scores ----------
+        const levelRules = window.NeonRailLevels;
+        let levelKey = levelRules?.defaultLevel || "starter";
+        let levelPoints = {};
         try {
-          best = +localStorage.getItem("neonrail-best") || 0;
-        } catch (e) {}
+          const saved = JSON.parse(
+            localStorage.getItem("neonrail-level-points") || "{}",
+          );
+          if (saved && levelRules) {
+            for (const key of levelRules.order) {
+              if (Number.isSafeInteger(saved[key]) && saved[key] >= 0)
+                levelPoints[key] = saved[key];
+            }
+          }
+          const savedLevel = localStorage.getItem("neonrail-level");
+          if (levelRules?.unlocked(savedLevel, levelPoints))
+            levelKey = savedLevel;
+        } catch {}
+        function readBest() {
+          try {
+            const value = Number(
+              localStorage.getItem(levelRules.bestKey(levelKey)),
+            );
+            return Number.isFinite(value) && value > 0 ? value : 0;
+          } catch {
+            return 0;
+          }
+        }
+        let best = readBest();
         function save() {
           try {
-            localStorage.setItem("neonrail-best", String(best));
+            localStorage.setItem(levelRules.bestKey(levelKey), String(best));
             localStorage.setItem("neonrail-theme", themeKey);
             localStorage.setItem("neonrail-ship", shipKey);
           } catch (e) {}
@@ -1097,6 +1418,7 @@
           const message = $("startup-error");
           message.textContent = text;
           message.hidden = false;
+          $("levelPicker").hidden = true;
           $("play").disabled = true;
           $("themes").style.display = "none";
           $("ships").style.display = "none";
@@ -1105,7 +1427,8 @@
         }
         if (
           typeof THREE === "undefined" ||
-          typeof window.NeonRailObstacles?.createGenerator !== "function"
+          typeof window.NeonRailObstacles?.createGenerator !== "function" ||
+          !levelRules
         ) {
           showStartupError(
             "The game couldn't load. Check your connection and reload.",
@@ -1526,6 +1849,30 @@
         const gemLine = new THREE.LineBasicMaterial({ color: 0xffffff });
 
         // ---------- game state ----------
+        let runProfile = levelRules.get(levelKey);
+        let points = 0,
+          unlockedThisRun = null;
+
+        function awardPoint(obstacle) {
+          if (obstacle.counted) return;
+          obstacle.counted = true;
+          points++;
+          $("runPoints").textContent = points + " PTS";
+          if (points <= (levelPoints[levelKey] || 0)) return;
+          const next = levelRules.order[levelRules.order.indexOf(levelKey) + 1];
+          const wasOpen = next && levelRules.unlocked(next, levelPoints);
+          levelPoints[levelKey] = points;
+          try {
+            localStorage.setItem(
+              "neonrail-level-points",
+              JSON.stringify(levelPoints),
+            );
+          } catch {}
+          if (next && !wasOpen && levelRules.unlocked(next, levelPoints)) {
+            unlockedThisRun = levelRules.get(next).label;
+            hint(unlockedThisRun + " unlocked!", 2.4);
+          }
+        }
         const DEPTH = 0.4,
           SPAWN_Z = -86;
         let state = "menu",
@@ -1694,7 +2041,7 @@
         // the next spawn waits for the same distance.
         const gen = window.NeonRailObstacles.createGenerator();
         function spawn(z, secs) {
-          const ob = gen.next(t, secs);
+          const ob = gen.next(t * runProfile.pattern, secs);
           const parts = ob.parts;
           const extra = ob.extraSecs * speed;
           addObstacle(z - extra, parts, ob.spin, ob.rot);
@@ -1721,9 +2068,13 @@
           au();
           clearWorld();
           t = 0;
+          points = 0;
+          unlockedThisRun = null;
+          $("runPoints").textContent = "0 PTS";
           boostEnds = boostReady = boostPower = 0;
           renderBoost();
-          speed = 13;
+          runProfile = levelRules.get(levelKey);
+          speed = runProfile.start;
           theta = 0;
           omega = 0;
           gems = 0;
@@ -1731,7 +2082,7 @@
           inv = 0;
           shake = 0;
           distAcc = 0;
-          nextGap = speed * 1.4;
+          nextGap = speed * (runProfile.spacing - 0.05);
           phaseHinted = false;
           hintTimer = 0;
           $("hint").classList.remove("show");
@@ -1744,7 +2095,10 @@
           state = "play";
           gen.reset(0);
           const e1 = spawn(-40, 2);
-          distAcc = -spawn(-64 - e1, 1.8);
+          distAcc = -spawn(
+            -40 - levelRules.openingDistance(runProfile) - e1,
+            1.8,
+          );
           addGem(-52, rnd(-1, 1));
           last = performance.now();
         }
@@ -1754,6 +2108,7 @@
           state = "menu";
           $("over").classList.add("hide");
           $("menu").classList.remove("hide");
+          renderLevel();
         }
 
         function crash() {
@@ -1776,8 +2131,13 @@
             save();
           }
           $("final").textContent = t.toFixed(2) + "s";
-          $("newbest").textContent = isBest && t > 1 ? "New best!" : "";
-          $("overbest").textContent = "Best " + best.toFixed(2) + "s";
+          $("newbest").textContent = unlockedThisRun
+            ? unlockedThisRun + " unlocked!"
+            : isBest && t > 1
+              ? "New best!"
+              : "";
+          $("overPoints").textContent =
+            points === 1 ? "1 point" : points + " points";
           showBest();
           $("again").disabled = true;
           setTimeout(() => {
@@ -1797,8 +2157,93 @@
         }
         function showBest() {
           $("bestl").textContent = "BEST " + best.toFixed(2);
+          $("overbest").textContent =
+            "Best " + best.toFixed(2) + " · " + levelRules.get(levelKey).label;
         }
-        showBest();
+        const levelButtons = Array.from(
+          $("levelPicker").querySelectorAll("[data-level]"),
+        );
+        function renderLevel() {
+          for (const button of levelButtons) {
+            const active = button.dataset.level === levelKey;
+            button.tabIndex = active ? 0 : -1;
+            const key = button.dataset.level;
+            const open = levelRules.unlocked(key, levelPoints);
+            button.setAttribute("aria-checked", String(active));
+            button.setAttribute("aria-disabled", String(!open));
+            const req = levelRules.requirement(key);
+            const name =
+              "Level " +
+              (levelRules.order.indexOf(key) + 1) +
+              ": " +
+              levelRules.get(key).label;
+            button.setAttribute("aria-label", open ? name : name + ", locked");
+            button.title = !open && req ? lockHint(req) : "";
+          }
+          const next = levelRules.order[levelRules.order.indexOf(levelKey) + 1];
+          const req = levelRules.requirement(next);
+          $("levelHint").textContent =
+            req && !levelRules.unlocked(next, levelPoints)
+              ? req.points +
+                " pts in one run unlocks " +
+                levelRules.get(next).label +
+                "."
+              : levelRules.get(levelKey).hint;
+          showBest();
+        }
+        function lockHint(req) {
+          const earned = levelPoints[req.previous] || 0;
+          return (
+            "Score " +
+            req.points +
+            " pts in one " +
+            levelRules.get(req.previous).label +
+            " run. Best: " +
+            earned +
+            " pts."
+          );
+        }
+        function selectLevel(button) {
+          if (state !== "menu" || !levelRules.valid(button.dataset.level))
+            return;
+          if (!levelRules.unlocked(button.dataset.level, levelPoints)) {
+            $("levelHint").textContent = lockHint(
+              levelRules.requirement(button.dataset.level),
+            );
+            return;
+          }
+          levelKey = button.dataset.level;
+          best = readBest();
+          try {
+            localStorage.setItem("neonrail-level", levelKey);
+          } catch {}
+          renderLevel();
+        }
+        levelButtons.forEach((button, i) => {
+          button.addEventListener("click", () => selectLevel(button));
+          button.addEventListener("keydown", (event) => {
+            const directions = {
+              ArrowLeft: -1,
+              ArrowUp: -1,
+              ArrowRight: 1,
+              ArrowDown: 1,
+            };
+            const step = directions[event.key];
+            if (!step && event.key !== "Home" && event.key !== "End") return;
+            event.preventDefault();
+            event.stopPropagation();
+            const n = levelButtons.length;
+            const next =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? n - 1
+                  : (i + step + n) % n;
+            selectLevel(levelButtons[next]);
+            levelButtons[next].focus();
+          });
+        });
+        renderLevel();
 
         // ---------- audio ----------
         let ac = null,
@@ -1808,22 +2253,24 @@
           soundOn = localStorage.getItem("neonrail-sound") !== "off";
         } catch {}
         function syncSound() {
+          const state = soundOn ? "Sound on" : "Sound off";
           soundButton.setAttribute("aria-pressed", String(soundOn));
-          soundButton.title = soundOn ? "Sound on" : "Sound off";
-          soundButton
-            .querySelector("use")
-            .setAttribute(
-              "href",
-              "./assets/ui/ui-icons.svg#sound-" + (soundOn ? "on" : "off"),
-            );
+          soundButton.title = state;
+          $("soundWave").toggleAttribute("hidden", !soundOn);
+          $("soundOff").toggleAttribute("hidden", soundOn);
         }
         syncSound();
         soundButton.addEventListener("click", () => {
           soundOn = !soundOn;
           syncSound();
+          $("menuFeedback").textContent = soundOn ? "Sound on" : "Sound off";
           try {
             localStorage.setItem("neonrail-sound", soundOn ? "on" : "off");
           } catch {}
+          if (soundOn) {
+            au();
+            tone(520, 0.1, "sine", 0.07, 710);
+          }
         });
         function au() {
           if (!soundOn) return;
@@ -2052,20 +2499,45 @@
           pickShip(next);
           shipOptions[next].focus();
         });
-        $("fs").addEventListener("click", () => {
-          const el = document.documentElement;
-          const req = el.requestFullscreen || el.webkitRequestFullscreen;
-          if (!req) return;
+        const fullscreenButton = $("fs");
+        const inFullscreen = () =>
+          Boolean(
+            document.fullscreenElement || document.webkitFullscreenElement,
+          );
+        function syncFullscreen() {
+          const active = inFullscreen();
+          fullscreenButton.setAttribute("aria-pressed", String(active));
+          fullscreenButton.setAttribute(
+            "aria-label",
+            active ? "Exit full screen" : "Full screen",
+          );
+          fullscreenButton.title = active ? "Exit full screen" : "Full screen";
+          $("expandScreen").toggleAttribute("hidden", active);
+          $("shrinkScreen").toggleAttribute("hidden", !active);
+        }
+        fullscreenButton.addEventListener("click", async () => {
+          const root = document.documentElement;
+          const active = inFullscreen();
+          const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          const action = active ? exit : enter;
+          if (!action) {
+            $("menuFeedback").textContent =
+              "Full screen isn’t available in this browser.";
+            return;
+          }
           try {
-            const p = req.call(el);
-            if (p && p.then)
-              p.then(() => {
-                try {
-                  screen.orientation.lock("landscape").catch(() => {});
-                } catch (e) {}
-              }).catch(() => {});
-          } catch (e) {}
+            await action.call(active ? document : root);
+            $("menuFeedback").textContent = "";
+          } catch {
+            $("menuFeedback").textContent =
+              "This browser didn’t allow full screen.";
+          }
+          syncFullscreen();
         });
+        document.addEventListener("fullscreenchange", syncFullscreen);
+        document.addEventListener("webkitfullscreenchange", syncFullscreen);
+        syncFullscreen();
         function pauseRun() {
           if (state !== "play") return;
           state = "pause";
@@ -2668,7 +3140,7 @@
 
           if (state === "play") {
             t += dt;
-            speed = 13 + Math.min(t, 100) * 0.24;
+            speed = levelRules.speed(runProfile, t);
             const target = steer() * 3.3;
             boostPower +=
               ((t < boostEnds ? 1 : 0) - boostPower) * Math.min(1, dt * 15);
@@ -2687,7 +3159,7 @@
             distAcc += dz;
             if (distAcc >= nextGap) {
               distAcc = -spawn(SPAWN_Z, nextGap / speed);
-              const interval = Math.max(0.62, 1.45 - t * 0.011);
+              const interval = levelRules.interval(runProfile, t);
               nextGap = interval * speed;
               if (Math.random() < 0.5)
                 addGem(SPAWN_Z - nextGap / 2, theta + rnd(-1.4, 1.4));
@@ -2726,6 +3198,7 @@
                 }
                 if (state !== "play") break;
               }
+              if (o.z > hitDepth && state === "play") awardPoint(o);
               if (o.z > 7) {
                 world.remove(o.g);
                 obs.splice(i, 1);
