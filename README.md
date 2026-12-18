@@ -10,8 +10,9 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 
 ## Features
 
-- [x] Midnight neon theme (default) and an optional sunset theme
+- [x] Five themes: Midnight (default), Aurora, Frost, Acid and Sunset, picked with an animated toggle on the start screen
 - [x] Cyan and magenta colour-shift walls, gates, blades and spinners
+- [x] Every obstacle leaves an open arc of at least 60° that you can reach in time without switching colour
 - [x] Gem shield
 - [x] Speed and spawn rate rise over time
 - [x] Best time saved on the device
@@ -24,6 +25,16 @@ Open `index.html` in a browser, or serve the folder:
 ```bash
 npx serve .
 ```
+
+## Obstacle check
+
+Obstacle layouts come from `obstacles.js`. To confirm that no obstacle closes the rail, run:
+
+```bash
+node scripts/check-gaps.js [runs] [seconds]
+```
+
+It checks every generated obstacle for a 60° opening, then has a bot play the game's real movement and collision rules without switching colour or using a shield. It exits with an error if any obstacle is too narrow or the bot crashes.
 
 Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build step.
 
