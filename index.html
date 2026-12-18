@@ -1,0 +1,1300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <title>Neon Rail</title>
+    <meta
+      name="claude:search"
+      content="Neon Rail is a playable 3D endless runner prototype for phones. You glide along the outside of a long rail through a midnight neon world, steering around it to dodge walls, switching between cyan and magenta to pass through matching coloured walls, and collecting gems that build a shield. An optional sunset theme is in the menu. A neon tube runner or reflex arcade game."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --a: #22e5ff;
+        --b: #ff2bd6;
+        --bad: #ff3d5e;
+        --ink: #eef4ff;
+        --bg: #02030a;
+        --panel: #04061acc;
+      }
+      body.t-sun {
+        --a: #ffc23d;
+        --b: #2ee6c8;
+        --bad: #ff4f6d;
+        --ink: #fff4e6;
+        --bg: #1c0b26;
+        --panel: #1c0b26cc;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.4 "Chakra Petch",
+          system-ui,
+          sans-serif;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #sky {
+        position: fixed;
+        left: 50%;
+        top: 46%;
+        width: 300vmax;
+        height: 300vmax;
+        transform: translate(-50%, -50%);
+        will-change: transform;
+        background: linear-gradient(
+          to bottom,
+          #010208 0%,
+          #03051a 36%,
+          #060a2c 46%,
+          #0b1a6a 49.3%,
+          #3b7bff 49.85%,
+          #bff8ff 50%,
+          #0a0d2e 50.1%,
+          #04061a 51%,
+          #02030c 60%,
+          #010106 100%
+        );
+      }
+      body.t-sun #sky {
+        background: linear-gradient(
+          to bottom,
+          #0d0622 0%,
+          #1d0c40 30%,
+          #4a1863 42%,
+          #a3306f 46.5%,
+          #ff6b5a 49%,
+          #ffb562 50%,
+          #5a1c48 50%,
+          #2e1036 51.5%,
+          #1c0b26 60%,
+          #120719 100%
+        );
+      }
+      #orb {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 30vmin;
+        height: 30vmin;
+        transform: translate(-50%, -72%);
+        border-radius: 50%;
+        border: 3px solid #ff5ae0;
+        box-shadow:
+          0 0 18px #ff2bd6,
+          inset 0 0 18px #ff2bd6aa;
+        -webkit-mask: linear-gradient(to bottom, #000 72%, #0000 72%);
+        mask: linear-gradient(to bottom, #000 72%, #0000 72%);
+      }
+      body.t-sun #orb {
+        width: 26vmin;
+        height: 26vmin;
+        transform: translate(-50%, -62%);
+        border: 0;
+        box-shadow: none;
+        background: radial-gradient(
+          circle at 50% 40%,
+          #fff3c2 0 30%,
+          #ffc85e 55%,
+          #ff8a52 75%,
+          #ff8a5200 77%
+        );
+        -webkit-mask: linear-gradient(
+          to bottom,
+          #000 55%,
+          #0000 55% 58%,
+          #000 58% 66%,
+          #0000 66% 70%,
+          #000 70% 77%,
+          #0000 77% 83%,
+          #000 83%
+        );
+        mask: linear-gradient(
+          to bottom,
+          #000 55%,
+          #0000 55% 58%,
+          #000 58% 66%,
+          #0000 66% 70%,
+          #000 70% 77%,
+          #0000 77% 83%,
+          #000 83%
+        );
+      }
+      #dunes {
+        position: absolute;
+        left: 0;
+        top: calc(50% - 3vmin);
+        width: 100%;
+        height: 8vmin;
+        display: none;
+      }
+      body.t-sun #dunes {
+        display: block;
+      }
+      #stars {
+        position: absolute;
+        left: 50%;
+        top: 30%;
+        width: 2px;
+        height: 2px;
+        border-radius: 50%;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #touch {
+        position: fixed;
+        inset: 0;
+      }
+      .hud {
+        position: fixed;
+        pointer-events: none;
+        text-shadow: 0 2px 8px #000a;
+      }
+      #score {
+        top: calc(10px + env(safe-area-inset-top));
+        right: calc(16px + env(safe-area-inset-right));
+        text-align: right;
+      }
+      #time {
+        font-size: clamp(34px, 7vw, 56px);
+        font-weight: 700;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      #bestl {
+        font-size: 14px;
+        opacity: 0.85;
+      }
+      #gems {
+        top: calc(14px + env(safe-area-inset-top));
+        left: calc(16px + env(safe-area-inset-left));
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .pip {
+        width: 12px;
+        height: 12px;
+        transform: rotate(45deg);
+        border: 2px solid #eaf6ff;
+        border-radius: 2px;
+        opacity: 0.45;
+      }
+      .pip.on {
+        background: #eaf6ff;
+        opacity: 1;
+        box-shadow: 0 0 10px #eaf6ff;
+      }
+      #shieldIcon {
+        margin-left: 8px;
+        font-size: 14px;
+        padding: 2px 8px;
+        border-radius: 99px;
+        border: 2px solid var(--a);
+        color: var(--a);
+        opacity: 0.3;
+      }
+      #shieldIcon.on {
+        opacity: 1;
+        box-shadow: 0 0 12px var(--a);
+      }
+      #shift {
+        position: fixed;
+        left: 50%;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        width: 84px;
+        height: 84px;
+        border-radius: 50%;
+        border: 4px solid var(--a);
+        background: var(--panel);
+        color: var(--ink);
+        font:
+          700 14px "Chakra Petch",
+          sans-serif;
+        letter-spacing: 0.5px;
+        box-shadow: 0 0 22px var(--a);
+        touch-action: none;
+      }
+      #shift.alt {
+        border-color: var(--b);
+        box-shadow: 0 0 22px var(--b);
+      }
+      #shift:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+      }
+      .side {
+        bottom: calc(30px + env(safe-area-inset-bottom));
+        font-size: 30px;
+        opacity: 0.35;
+        transition: opacity 0.6s;
+      }
+      #sl {
+        left: calc(24px + env(safe-area-inset-left));
+      }
+      #sr {
+        right: calc(24px + env(safe-area-inset-right));
+      }
+      #hint {
+        top: 24%;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(90vw, 560px);
+        text-align: center;
+        font-size: 17px;
+        background: var(--panel);
+        border: 1px solid #ffffff33;
+        border-radius: 12px;
+        padding: 10px 14px;
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      #hint.show {
+        opacity: 1;
+      }
+      #flash {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: var(--bad);
+        opacity: 0;
+        transition: opacity 0.35s;
+      }
+      .ov {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        background: radial-gradient(circle at 50% 50%, #02030a88, #02030ae0);
+      }
+      body.t-sun .ov {
+        background: radial-gradient(circle at 50% 50%, #1c0b2688, #1c0b26dd);
+      }
+      .ov.hide {
+        display: none;
+      }
+      .card {
+        width: min(94vw, 640px);
+        text-align: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(38px, 9vw, 64px);
+        line-height: 1.05;
+        font-weight: 700;
+        color: var(--a);
+        text-shadow: 0 0 16px var(--a);
+      }
+      h1 span {
+        color: var(--b);
+        text-shadow: 0 0 16px var(--b);
+      }
+      .sub {
+        margin: 6px 0 14px;
+        opacity: 0.9;
+      }
+      .how {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 8px;
+        margin: 0 0 16px;
+        text-align: left;
+        font-size: 14px;
+      }
+      .how div {
+        background: #ffffff10;
+        border: 1px solid #ffffff1a;
+        border-radius: 10px;
+        padding: 8px 10px;
+      }
+      .how b {
+        display: block;
+        color: var(--a);
+      }
+      .btns {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      button.big {
+        min-height: 48px;
+        padding: 0 26px;
+        border-radius: 99px;
+        border: 0;
+        background: var(--a);
+        color: #03040f;
+        font:
+          700 18px "Chakra Petch",
+          sans-serif;
+        cursor: pointer;
+      }
+      button.ghost {
+        background: transparent;
+        border: 2px solid #ffffff55;
+        color: var(--ink);
+      }
+      button.big:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+      }
+      button.big:disabled {
+        opacity: 0.5;
+      }
+      #final {
+        font-size: clamp(44px, 10vw, 72px);
+        font-weight: 700;
+        line-height: 1;
+        margin: 6px 0;
+      }
+      #newbest {
+        color: var(--b);
+        font-weight: 700;
+        min-height: 1.4em;
+      }
+      .note {
+        font-size: 13px;
+        opacity: 0.7;
+        margin-top: 12px;
+      }
+      #rotate {
+        display: none;
+      }
+      @media (orientation: portrait) {
+        #rotate {
+          display: block;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="sky">
+      <div id="stars"></div>
+      <div id="orb"></div>
+      <svg id="dunes" viewBox="0 0 1000 40" preserveAspectRatio="none">
+        <path
+          d="M0 40V26C60 14 110 12 170 22S280 34 330 24 430 6 500 16 610 32 680 22 800 8 860 18 950 28 1000 22V40Z"
+          fill="#3a1440"
+        />
+        <path
+          d="M0 40V32C90 24 150 28 220 33S360 30 420 28 560 36 640 32 780 26 860 30 960 34 1000 31V40Z"
+          fill="#26102e"
+        />
+      </svg>
+    </div>
+    <canvas id="c"></canvas>
+    <div id="touch"></div>
+    <div class="hud" id="gems">
+      <i class="pip"></i><i class="pip"></i><i class="pip"></i
+      ><i class="pip"></i><i class="pip"></i><span id="shieldIcon">SHIELD</span>
+    </div>
+    <div class="hud" id="score">
+      <div id="time">0.00</div>
+      <div id="bestl">BEST 0.00</div>
+    </div>
+    <div class="hud side" id="sl">◀</div>
+    <div class="hud side" id="sr">▶</div>
+    <div class="hud" id="hint"></div>
+    <button id="shift" aria-label="Switch colour">SHIFT</button>
+    <div id="flash"></div>
+
+    <div class="ov" id="menu">
+      <div class="card">
+        <h1>NEON <span>RAIL</span></h1>
+        <p class="sub">
+          Ride the endless rail through the night. Survive as long as you can.
+        </p>
+        <div class="how">
+          <div>
+            <b>Steer</b>Hold the left or right side of the screen to slide
+            around the rail.
+          </div>
+          <div>
+            <b>Shift colour</b>Tap SHIFT or swipe up. Walls in your colour turn
+            to glass and you pass through.
+          </div>
+          <div>
+            <b>Gems</b>Grab 5 gems to charge a shield that saves you from one
+            crash.
+          </div>
+        </div>
+        <div class="btns">
+          <button class="big" id="play">Play</button>
+          <button class="big ghost" id="fs">Full screen</button>
+          <button class="big ghost" id="theme">Theme: Midnight</button>
+        </div>
+        <p class="note" id="rotate">
+          Turn your phone sideways for the best view.
+        </p>
+        <p class="note">Keyboard: ← → to steer, Space to shift.</p>
+      </div>
+    </div>
+
+    <div class="ov hide" id="over">
+      <div class="card">
+        <div class="sub">You lasted</div>
+        <div id="final">0.00s</div>
+        <div id="newbest"></div>
+        <p class="sub" id="overbest">Best 0.00s</p>
+        <div class="btns">
+          <button class="big" id="again" disabled>Run again</button
+          ><button class="big ghost" id="tomenu">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ov hide" id="pause">
+      <div class="card">
+        <h1>Paused</h1>
+        <p class="sub">Tap to keep going.</p>
+        <button class="big" id="resume">Continue</button>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      {
+        const $ = (id) => document.getElementById(id);
+        const TAU = Math.PI * 2;
+        const R = 1;
+        const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+        const rnd = (a, b) => a + Math.random() * (b - a);
+
+        // ---------- themes ----------
+        const THEMES = {
+          mid: {
+            label: "Midnight",
+            names: ["cyan", "magenta"],
+            fog: 0x060a24,
+            fogNear: 12,
+            fogFar: 76,
+            tube: ["#04061a", "#0a0f33", "#2f7dff", "#ff2bd655"],
+            solid: [0xc4123f, 0xff9db0],
+            a: [0x0bbad6, 0xc8fbff],
+            b: [0xd61aa8, 0xffc2f2],
+            ship: [0x22e5ff, 0xff2bd6],
+            mote: 0x9fd8ff,
+            grid: 0x2433a8,
+            hemi: [0x9fb6ff, 0x07081a],
+            dir: 0x7a8cff,
+            sub: "Ride the endless rail through the night. Survive as long as you can.",
+          },
+          sun: {
+            label: "Sunset",
+            names: ["gold", "teal"],
+            fog: 0xff7a5c,
+            fogNear: 16,
+            fogFar: 80,
+            tube: ["#2a1338", "#3a1a46", "#ffb347", "#ffffff22"],
+            solid: [0xd63a5a, 0xffc4cf],
+            a: [0xe0a020, 0xfff0b0],
+            b: [0x1fbfa6, 0xc4fff5],
+            ship: [0xffc23d, 0x2ee6c8],
+            mote: 0xffd9a8,
+            grid: null,
+            hemi: [0xffe0bf, 0x2a0f3a],
+            dir: 0xffb070,
+            sub: "Ride the endless rail into the desert sunset. Survive as long as you can.",
+          },
+        };
+        let themeKey = "mid";
+        try {
+          const s = localStorage.getItem("neonrail-theme");
+          if (THEMES[s]) themeKey = s;
+        } catch (e) {}
+
+        // ---------- saved best ----------
+        let best = 0;
+        try {
+          best = +localStorage.getItem("neonrail-best") || 0;
+        } catch (e) {}
+        const hot = window.claude && window.claude.hot;
+        function save() {
+          try {
+            localStorage.setItem("neonrail-best", String(best));
+            localStorage.setItem("neonrail-theme", themeKey);
+          } catch (e) {}
+        }
+
+        // ---------- stars ----------
+        {
+          const s = [];
+          for (let i = 0; i < 120; i++) {
+            const x = (Math.random() - 0.5) * 140,
+              y = -Math.random() * 45;
+            s.push(
+              `${x}vmax ${y}vmax 0 ${Math.random() < 0.15 ? 1 : 0}px rgba(230,240,255,${rnd(0.3, 0.9).toFixed(2)})`,
+            );
+          }
+          $("stars").style.boxShadow = s.join(",");
+        }
+
+        // ---------- three.js scene ----------
+        const renderer = new THREE.WebGLRenderer({
+          canvas: $("c"),
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance",
+        });
+        renderer.setClearColor(0x000000, 0);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.Fog(0x060a24, 12, 76);
+        const cam = new THREE.PerspectiveCamera(70, 1, 0.05, 140);
+        const CAM_POS = new THREE.Vector3(0, R + 0.62, 2.3);
+        cam.position.copy(CAM_POS);
+        cam.lookAt(0, R + 0.15, -6);
+        const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 0.95);
+        scene.add(hemi);
+        const sunLight = new THREE.DirectionalLight(0xffffff, 0.7);
+        sunLight.position.set(0, 3, -6);
+        scene.add(sunLight);
+
+        const world = new THREE.Group();
+        scene.add(world);
+
+        // rail texture with forward-pointing chevrons
+        const LEN = 170;
+        const tc = document.createElement("canvas");
+        tc.width = 64;
+        tc.height = 128;
+        function drawTube(c) {
+          const x = tc.getContext("2d");
+          const g = x.createLinearGradient(0, 0, 64, 0);
+          g.addColorStop(0, c[0]);
+          g.addColorStop(0.5, c[1]);
+          g.addColorStop(1, c[0]);
+          x.fillStyle = g;
+          x.fillRect(0, 0, 64, 128);
+          x.strokeStyle = c[2];
+          x.lineWidth = 6;
+          x.lineCap = "round";
+          x.lineJoin = "round";
+          x.beginPath();
+          x.moveTo(14, 44);
+          x.lineTo(32, 72);
+          x.lineTo(50, 44);
+          x.stroke();
+          x.fillStyle = c[3];
+          x.fillRect(0, 0, 2, 128);
+        }
+        const tex = new THREE.CanvasTexture(tc);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        const REP_Y = LEN / 2.4;
+        tex.repeat.set(9, REP_Y);
+        tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        const tube = new THREE.Mesh(
+          new THREE.CylinderGeometry(R, R, LEN, 48, 1, true),
+          new THREE.MeshBasicMaterial({ map: tex }),
+        );
+        tube.rotation.x = Math.PI / 2;
+        tube.position.z = -LEN / 2 + 8;
+        world.add(tube);
+
+        // neon grid far below the rail (midnight theme)
+        const CELL = 4;
+        const gridGroup = new THREE.Group();
+        {
+          const pts = [];
+          for (let x = -64; x <= 64; x += CELL) pts.push(x, 0, -124, x, 0, 16);
+          for (let z = -124; z <= 16; z += CELL) pts.push(-64, 0, z, 64, 0, z);
+          const gg = new THREE.BufferGeometry();
+          gg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+          const gridMat = new THREE.LineBasicMaterial({ color: 0x2433a8 });
+          const lines = new THREE.LineSegments(gg, gridMat);
+          lines.position.y = -5;
+          const top = lines.clone();
+          top.position.y = 5;
+          gridGroup.add(lines, top);
+          gridGroup.userData.mat = gridMat;
+        }
+        world.add(gridGroup);
+        let gridScroll = 0;
+
+        // drifting motes for a sense of speed
+        const MOTES = 220;
+        const motePos = new Float32Array(MOTES * 3);
+        function placeMote(i, z) {
+          const a = Math.random() * TAU,
+            r = rnd(1.6, 9);
+          motePos[i * 3] = Math.sin(a) * r;
+          motePos[i * 3 + 1] = Math.cos(a) * r;
+          motePos[i * 3 + 2] = z;
+        }
+        for (let i = 0; i < MOTES; i++) placeMote(i, rnd(-90, 4));
+        const moteGeo = new THREE.BufferGeometry();
+        moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+        const moteMat = new THREE.PointsMaterial({
+          color: 0xffffff,
+          size: 0.06,
+          transparent: true,
+          opacity: 0.8,
+        });
+        world.add(new THREE.Points(moteGeo, moteMat));
+
+        // player glider
+        const ship = new THREE.Group();
+        ship.position.set(0, R + 0.1, 0);
+        scene.add(ship);
+        const shipGeo = new THREE.ConeGeometry(0.13, 0.46, 3);
+        shipGeo.rotateX(-Math.PI / 2);
+        shipGeo.scale(1, 0.4, 1);
+        const shipMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        ship.add(new THREE.Mesh(shipGeo, shipMat));
+        ship.add(
+          new THREE.LineSegments(
+            new THREE.EdgesGeometry(shipGeo),
+            new THREE.LineBasicMaterial({ color: 0xffffff }),
+          ),
+        );
+        const glow = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.5, 0.9),
+          new THREE.MeshBasicMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.25,
+            depthWrite: false,
+          }),
+        );
+        glow.rotation.x = -Math.PI / 2;
+        glow.position.set(0, -0.08, 0.15);
+        ship.add(glow);
+        const shieldMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.3, 14, 10),
+          new THREE.MeshBasicMaterial({
+            color: 0xffffff,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.55,
+          }),
+        );
+        shieldMesh.visible = false;
+        ship.add(shieldMesh);
+
+        // obstacle materials, shared so a colour shift updates all walls at once
+        function mk() {
+          return {
+            m: new THREE.MeshLambertMaterial({
+              color: 0xffffff,
+              emissive: 0xffffff,
+              emissiveIntensity: 0.35,
+              transparent: true,
+            }),
+            l: new THREE.LineBasicMaterial({
+              color: 0xffffff,
+              transparent: true,
+            }),
+          };
+        }
+        const MATS = { solid: mk(), a: mk(), b: mk() };
+
+        const geoCache = {};
+        function sectorGeo(w, h, d) {
+          const key = w.toFixed(3) + "|" + h + "|" + d;
+          if (geoCache[key]) return geoCache[key];
+          const ro = R + h,
+            ri = R - 0.02;
+          let shape;
+          if (w >= Math.PI - 0.001) {
+            shape = new THREE.Shape();
+            shape.absarc(0, 0, ro, 0, TAU, false);
+            const hole = new THREE.Path();
+            hole.absarc(0, 0, ri, 0, TAU, true);
+            shape.holes.push(hole);
+          } else {
+            shape = new THREE.Shape();
+            const n = Math.max(4, Math.ceil(w * 18));
+            for (let i = 0; i <= n; i++) {
+              const a = -w + (2 * w * i) / n;
+              i
+                ? shape.lineTo(Math.sin(a) * ro, Math.cos(a) * ro)
+                : shape.moveTo(Math.sin(a) * ro, Math.cos(a) * ro);
+            }
+            for (let i = n; i >= 0; i--) {
+              const a = -w + (2 * w * i) / n;
+              shape.lineTo(Math.sin(a) * ri, Math.cos(a) * ri);
+            }
+          }
+          const g = new THREE.ExtrudeGeometry(shape, {
+            depth: d,
+            bevelEnabled: false,
+            curveSegments: 48,
+          });
+          g.translate(0, 0, -d / 2);
+          return (geoCache[key] = { g, e: new THREE.EdgesGeometry(g, 25) });
+        }
+
+        const gemGeo = new THREE.OctahedronGeometry(0.12);
+        const gemMat = new THREE.MeshBasicMaterial({ color: 0xf2f8ff });
+        const gemEdge = new THREE.EdgesGeometry(gemGeo);
+        const gemLine = new THREE.LineBasicMaterial({ color: 0xffffff });
+
+        // ---------- game state ----------
+        const DEPTH = 0.4,
+          SPAWN_Z = -86;
+        let state = "menu",
+          t = 0,
+          speed = 13,
+          theta = 0,
+          omega = 0,
+          phase = 0;
+        let gems = 0,
+          shield = false,
+          inv = 0,
+          distAcc = 0,
+          nextGap = 0,
+          shake = 0;
+        let obs = [],
+          gemList = [],
+          phaseHinted = false,
+          hintTimer = 0;
+        const PHASE_KEY = ["a", "b"];
+
+        function applyTheme() {
+          const T = THEMES[themeKey];
+          document.body.classList.toggle("t-sun", themeKey === "sun");
+          scene.fog.color.setHex(T.fog);
+          scene.fog.near = T.fogNear;
+          scene.fog.far = T.fogFar;
+          hemi.color.setHex(T.hemi[0]);
+          hemi.groundColor.setHex(T.hemi[1]);
+          sunLight.color.setHex(T.dir);
+          drawTube(T.tube);
+          tex.needsUpdate = true;
+          for (const k of ["solid", "a", "b"]) {
+            MATS[k].m.color.setHex(T[k][0]);
+            MATS[k].m.emissive.setHex(T[k][0]);
+            MATS[k].l.color.setHex(T[k][1]);
+          }
+          moteMat.color.setHex(T.mote);
+          gridGroup.visible = !!T.grid;
+          if (T.grid) gridGroup.userData.mat.color.setHex(T.grid);
+          shieldMesh.material.color.setHex(T.ship[0]);
+          $("theme").textContent = "Theme: " + T.label;
+          document.querySelector("#menu .sub").textContent = T.sub;
+          setPhase(phase);
+        }
+
+        function setPhase(p) {
+          phase = p;
+          const T = THEMES[themeKey];
+          shipMat.color.setHex(T.ship[p]);
+          glow.material.color.setHex(T.ship[p]);
+          const first = p === 0;
+          MATS.a.m.opacity = first ? 0.16 : 1;
+          MATS.a.l.opacity = first ? 0.35 : 1;
+          MATS.a.m.depthWrite = !first;
+          MATS.b.m.opacity = first ? 1 : 0.16;
+          MATS.b.l.opacity = first ? 1 : 0.35;
+          MATS.b.m.depthWrite = first;
+          $("shift").classList.toggle("alt", !first);
+        }
+        function shiftPhase() {
+          if (state !== "play") return;
+          setPhase(1 - phase);
+          tone(phase ? 660 : 440, 0.12, "triangle", 0.07, phase ? 990 : 330);
+        }
+
+        function clearWorld() {
+          for (const o of obs) world.remove(o.g);
+          for (const g of gemList) world.remove(g.m);
+          obs = [];
+          gemList = [];
+        }
+
+        function addObstacle(z, parts, spin) {
+          const g = new THREE.Group();
+          g.position.z = z;
+          for (const p of parts) {
+            const { g: geo, e } = sectorGeo(p.w, p.h || 1.25, DEPTH);
+            const M = MATS[p.k];
+            const m = new THREE.Mesh(geo, M.m),
+              l = new THREE.LineSegments(e, M.l);
+            m.rotation.z = l.rotation.z = -p.c;
+            g.add(m, l);
+          }
+          const rot = spin ? Math.random() * TAU : 0;
+          g.rotation.z = -rot;
+          world.add(g);
+          obs.push({ g, z, parts, spin, rot, hit: false });
+        }
+
+        function addGem(z, a) {
+          const m = new THREE.Group();
+          m.add(
+            new THREE.Mesh(gemGeo, gemMat),
+            new THREE.LineSegments(gemEdge, gemLine),
+          );
+          m.position.set(Math.sin(a) * (R + 0.3), Math.cos(a) * (R + 0.3), z);
+          world.add(m);
+          gemList.push({ m, z, a });
+        }
+
+        function spawn(z) {
+          const pool = ["blade", "blade", "pair", "gate"];
+          if (t > 5) pool.push("spinner");
+          if (t > 7) pool.push("wall", "split", "wall");
+          if (t > 22) pool.push("phasegate", "split", "spinner");
+          const type = pool[(Math.random() * pool.length) | 0];
+          const near = () => theta + rnd(-1.3, 1.3);
+          const col = () => (Math.random() < 0.5 ? "a" : "b");
+          let parts = [],
+            spin = 0;
+          if (type === "blade")
+            parts = [{ c: near(), w: rnd(0.32, 0.5), k: "solid" }];
+          else if (type === "pair") {
+            const c = near();
+            parts = [
+              { c, w: 0.36, k: "solid" },
+              { c: c + Math.PI, w: 0.36, k: "solid" },
+            ];
+          } else if (type === "gate") {
+            const gap = near(),
+              gw = Math.max(0.42, rnd(0.6, 0.8) - t * 0.004);
+            parts = [{ c: gap + Math.PI, w: Math.PI - gw, k: "solid", h: 0.9 }];
+          } else if (type === "spinner") {
+            const c = Math.random() * TAU;
+            parts = [0, 1, 2].map((i) => ({
+              c: c + (i * TAU) / 3,
+              w: 0.27,
+              k: "solid",
+            }));
+            spin =
+              (Math.random() < 0.5 ? -1 : 1) *
+              rnd(0.8, 1.2 + Math.min(t, 60) * 0.01);
+          } else if (type === "wall")
+            parts = [{ c: 0, w: Math.PI, k: col(), h: 1.05 }];
+          else if (type === "split") {
+            const c = near(),
+              k = col();
+            parts = [
+              { c, w: Math.PI / 2, k, h: 1.05 },
+              {
+                c: c + Math.PI,
+                w: Math.PI / 2,
+                k: k === "a" ? "b" : "a",
+                h: 1.05,
+              },
+            ];
+          } else if (type === "phasegate") {
+            const gap = near(),
+              gw = 0.75;
+            parts = [
+              { c: gap + Math.PI, w: Math.PI - gw, k: "solid", h: 0.95 },
+              { c: gap, w: gw, k: col(), h: 0.95 },
+            ];
+          }
+          addObstacle(z, parts, spin);
+          if (!phaseHinted && parts.some((p) => p.k !== "solid")) {
+            phaseHinted = true;
+            const n = THEMES[themeKey].names;
+            hint(
+              `${n[0][0].toUpperCase() + n[0].slice(1)} and ${n[1]} walls ahead. Tap SHIFT to match the colour and glide through.`,
+              4,
+            );
+          }
+        }
+
+        function hint(msg, secs) {
+          $("hint").textContent = msg;
+          $("hint").classList.add("show");
+          hintTimer = secs;
+        }
+
+        function start() {
+          au();
+          clearWorld();
+          t = 0;
+          speed = 13;
+          theta = 0;
+          omega = 0;
+          gems = 0;
+          shield = false;
+          inv = 0;
+          shake = 0;
+          distAcc = 0;
+          nextGap = speed * 1.4;
+          phaseHinted = false;
+          hintTimer = 0;
+          $("hint").classList.remove("show");
+          setPhase(0);
+          updateGems();
+          $("menu").classList.add("hide");
+          $("over").classList.add("hide");
+          $("pause").classList.add("hide");
+          $("sl").style.opacity = $("sr").style.opacity = 0.45;
+          state = "play";
+          spawn(-40);
+          spawn(-64);
+          addGem(-52, rnd(-1, 1));
+          last = performance.now();
+        }
+
+        function toMenu() {
+          clearWorld();
+          state = "menu";
+          $("over").classList.add("hide");
+          $("menu").classList.remove("hide");
+        }
+
+        function crash() {
+          state = "dead";
+          shake = 0.35;
+          $("flash").style.transition = "none";
+          $("flash").style.opacity = 0.55;
+          requestAnimationFrame(() => {
+            $("flash").style.transition = "opacity .5s";
+            $("flash").style.opacity = 0;
+          });
+          tone(160, 0.5, "sawtooth", 0.12, 40);
+          try {
+            navigator.vibrate && navigator.vibrate(120);
+          } catch (e) {}
+          const isBest = t > best;
+          if (isBest) {
+            best = t;
+            save();
+          }
+          $("final").textContent = t.toFixed(2) + "s";
+          $("newbest").textContent = isBest && t > 1 ? "New best!" : "";
+          $("overbest").textContent = "Best " + best.toFixed(2) + "s";
+          showBest();
+          $("again").disabled = true;
+          setTimeout(() => {
+            $("over").classList.remove("hide");
+          }, 450);
+          setTimeout(() => {
+            $("again").disabled = false;
+          }, 900);
+        }
+
+        function updateGems() {
+          document
+            .querySelectorAll(".pip")
+            .forEach((p, i) => p.classList.toggle("on", i < gems));
+          $("shieldIcon").classList.toggle("on", shield);
+          shieldMesh.visible = shield;
+        }
+        function showBest() {
+          $("bestl").textContent = "BEST " + best.toFixed(2);
+        }
+        showBest();
+
+        if (hot) {
+          hot.snapshot(() => ({ best, themeKey }));
+          if (hot.ready)
+            hot.ready((d) => {
+              if (d && d.best > best) {
+                best = d.best;
+                showBest();
+              }
+              if (d && THEMES[d.themeKey] && d.themeKey !== themeKey) {
+                themeKey = d.themeKey;
+                applyTheme();
+              }
+            });
+        }
+
+        // ---------- audio ----------
+        let ac = null;
+        function au() {
+          if (!ac) {
+            try {
+              ac = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+              ac = null;
+            }
+          }
+          if (ac && ac.state === "suspended") ac.resume().catch(() => {});
+        }
+        function tone(f, d, type, v, f2) {
+          if (!ac) return;
+          try {
+            const now = ac.currentTime,
+              o = ac.createOscillator(),
+              g = ac.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(f, now);
+            if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + d);
+            g.gain.setValueAtTime(v, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+            o.connect(g).connect(ac.destination);
+            o.start(now);
+            o.stop(now + d + 0.02);
+          } catch (e) {}
+        }
+
+        // ---------- input ----------
+        const ptrs = new Map();
+        let keyL = false,
+          keyR = false;
+        const touch = $("touch");
+        touch.addEventListener("pointerdown", (e) => {
+          if (state !== "play") return;
+          ptrs.set(e.pointerId, {
+            side: e.clientX < innerWidth / 2 ? -1 : 1,
+            y: e.clientY,
+            swiped: false,
+          });
+          try {
+            touch.setPointerCapture(e.pointerId);
+          } catch (er) {}
+        });
+        touch.addEventListener("pointermove", (e) => {
+          const p = ptrs.get(e.pointerId);
+          if (!p) return;
+          p.side = e.clientX < innerWidth / 2 ? -1 : 1;
+          if (!p.swiped && p.y - e.clientY > 55) {
+            p.swiped = true;
+            shiftPhase();
+          }
+        });
+        const up = (e) => ptrs.delete(e.pointerId);
+        touch.addEventListener("pointerup", up);
+        touch.addEventListener("pointercancel", up);
+        touch.addEventListener("lostpointercapture", up);
+        $("shift").addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          shiftPhase();
+        });
+        $("shift").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") shiftPhase();
+        });
+        function steer() {
+          let l = keyL,
+            r = keyR;
+          for (const p of ptrs.values()) {
+            if (p.side < 0) l = true;
+            else r = true;
+          }
+          return (r ? 1 : 0) - (l ? 1 : 0);
+        }
+        addEventListener("keydown", (e) => {
+          const k = e.key;
+          if (k === "ArrowLeft" || k === "a" || k === "A") keyL = true;
+          else if (k === "ArrowRight" || k === "d" || k === "D") keyR = true;
+          else if (k === " " || k === "ArrowUp" || k === "w" || k === "W") {
+            e.preventDefault();
+            if (state === "play") shiftPhase();
+            else if (state === "menu") start();
+            else if (state === "dead" && !$("again").disabled) start();
+            else if (state === "pause") resume();
+          }
+        });
+        addEventListener("keyup", (e) => {
+          const k = e.key;
+          if (k === "ArrowLeft" || k === "a" || k === "A") keyL = false;
+          else if (k === "ArrowRight" || k === "d" || k === "D") keyR = false;
+        });
+        $("play").addEventListener("click", start);
+        $("again").addEventListener("click", start);
+        $("tomenu").addEventListener("click", toMenu);
+        $("theme").addEventListener("click", () => {
+          themeKey = themeKey === "mid" ? "sun" : "mid";
+          applyTheme();
+          save();
+        });
+        $("fs").addEventListener("click", () => {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (!req) return;
+          try {
+            const p = req.call(el);
+            if (p && p.then)
+              p.then(() => {
+                try {
+                  screen.orientation.lock("landscape").catch(() => {});
+                } catch (e) {}
+              }).catch(() => {});
+          } catch (e) {}
+        });
+        function resume() {
+          $("pause").classList.add("hide");
+          state = "play";
+          last = performance.now();
+        }
+        $("resume").addEventListener("click", resume);
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden && state === "play") {
+            state = "pause";
+            ptrs.clear();
+            $("pause").classList.remove("hide");
+          }
+        });
+
+        // ---------- layout ----------
+        const far = new THREE.Vector3();
+        function resize() {
+          const w = innerWidth,
+            h = innerHeight;
+          renderer.setSize(w, h, false);
+          cam.aspect = w / h;
+          cam.fov = w / h < 1 ? 92 : 70;
+          cam.updateProjectionMatrix();
+          // centre the sky on the rail's vanishing point
+          far.set(0, 0, -1000).project(cam);
+          $("sky").style.left = ((far.x + 1) / 2) * 100 + "%";
+          $("sky").style.top = ((1 - far.y) / 2) * 100 + "%";
+        }
+        addEventListener("resize", resize);
+        resize();
+        applyTheme();
+
+        // ---------- loop ----------
+        let last = performance.now();
+        const sky = $("sky");
+        function frame(now) {
+          requestAnimationFrame(frame);
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          let dz = 0;
+
+          if (state === "play") {
+            t += dt;
+            speed = 13 + Math.min(t, 100) * 0.24;
+            const target = steer() * 3.3;
+            omega += (target - omega) * Math.min(1, dt * 12);
+            theta += omega * dt;
+            if (inv > 0) inv -= dt;
+            if (t > 2.5) {
+              $("sl").style.opacity = $("sr").style.opacity = 0;
+            }
+
+            dz = speed * dt;
+            distAcc += dz;
+            if (distAcc >= nextGap) {
+              distAcc = 0;
+              spawn(SPAWN_Z);
+              const interval = Math.max(0.62, 1.45 - t * 0.011);
+              nextGap = interval * speed;
+              if (Math.random() < 0.5)
+                addGem(SPAWN_Z - nextGap / 2, theta + rnd(-1.4, 1.4));
+            }
+
+            for (let i = obs.length - 1; i >= 0; i--) {
+              const o = obs[i];
+              o.z += dz;
+              o.g.position.z = o.z;
+              if (o.spin) {
+                o.rot += o.spin * dt;
+                o.g.rotation.z = -o.rot;
+              }
+              if (!o.hit && inv <= 0 && Math.abs(o.z) < DEPTH / 2 + 0.2) {
+                for (const p of o.parts) {
+                  if (p.k === PHASE_KEY[phase]) continue;
+                  if (Math.abs(wrap(theta - (p.c + o.rot))) < p.w + 0.07) {
+                    o.hit = true;
+                    if (shield) {
+                      shield = false;
+                      inv = 1.2;
+                      updateGems();
+                      hint("Shield used!", 1.2);
+                      tone(300, 0.3, "square", 0.08, 120);
+                    } else {
+                      crash();
+                    }
+                    break;
+                  }
+                }
+                if (state !== "play") break;
+              }
+              if (o.z > 7) {
+                world.remove(o.g);
+                obs.splice(i, 1);
+              }
+            }
+
+            for (let i = gemList.length - 1; i >= 0; i--) {
+              const g = gemList[i];
+              g.z += dz;
+              g.m.position.z = g.z;
+              g.m.rotation.z += dt * 3;
+              g.m.rotation.y += dt * 2;
+              if (Math.abs(g.z) < 0.45 && Math.abs(wrap(g.a - theta)) < 0.3) {
+                world.remove(g.m);
+                gemList.splice(i, 1);
+                gems = Math.min(5, gems + 1);
+                if (gems >= 5 && !shield) {
+                  shield = true;
+                  gems = 0;
+                  hint("Shield ready", 1.2);
+                  tone(880, 0.3, "triangle", 0.07, 1320);
+                } else tone(1200, 0.09, "sine", 0.06, 1600);
+                updateGems();
+                continue;
+              }
+              if (g.z > 7) {
+                world.remove(g.m);
+                gemList.splice(i, 1);
+              }
+            }
+
+            $("time").textContent = t.toFixed(2);
+            if (hintTimer > 0) {
+              hintTimer -= dt;
+              if (hintTimer <= 0) $("hint").classList.remove("show");
+            }
+          } else if (state === "menu") {
+            theta += dt * 0.25;
+            dz = dt * 8;
+          }
+
+          if (dz) {
+            for (let i = 0; i < MOTES; i++) {
+              motePos[i * 3 + 2] += dz * 1.1;
+              if (motePos[i * 3 + 2] > 4) placeMote(i, SPAWN_Z + rnd(-10, 0));
+            }
+            moteGeo.attributes.position.needsUpdate = true;
+            tex.offset.y -= (dz * REP_Y) / LEN;
+            gridScroll = (gridScroll + dz) % CELL;
+            gridGroup.position.z = gridScroll;
+          }
+
+          world.rotation.z = theta;
+          sky.style.transform = `translate(-50%,-50%) rotate(${-theta}rad)`;
+          ship.rotation.z = -omega * 0.12;
+          ship.visible = state !== "dead" || (now / 80) % 2 < 1;
+          if (shield) shieldMesh.rotation.y += dt * 2;
+          ship.position.y = R + 0.1 + (inv > 0 ? Math.sin(now / 40) * 0.02 : 0);
+
+          cam.position.copy(CAM_POS);
+          if (shake > 0) {
+            shake -= dt;
+            cam.position.x += (Math.random() - 0.5) * shake * 0.5;
+            cam.position.y += (Math.random() - 0.5) * shake * 0.5;
+          }
+          renderer.render(scene, cam);
+        }
+        requestAnimationFrame(frame);
+      }
+    </script>
+  </body>
+</html>
