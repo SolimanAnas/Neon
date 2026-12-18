@@ -690,7 +690,7 @@
         let themeKey = "mid";
         try {
           const s = localStorage.getItem("neonrail-theme");
-          if (THEMES[s]) themeKey = s;
+          if (Object.prototype.hasOwnProperty.call(THEMES, s)) themeKey = s;
         } catch (e) {}
 
         // ---------- saved best ----------
@@ -719,6 +719,23 @@
         }
 
         // ---------- three.js scene ----------
+        function showStartupError(text) {
+          const message = $("startup-error");
+          message.textContent = text;
+          message.hidden = false;
+          $("play").disabled = true;
+          $("themes").style.display = "none";
+          $("fs").disabled = true;
+        }
+        if (
+          typeof THREE === "undefined" ||
+          typeof window.NeonRailObstacles?.createGenerator !== "function"
+        ) {
+          showStartupError(
+            "The game couldn't load. Check your connection and reload.",
+          );
+          return;
+        }
         function createRenderer() {
           try {
             return new THREE.WebGLRenderer({
@@ -727,16 +744,10 @@
               alpha: true,
               powerPreference: "high-performance",
             });
-          } catch (error) {
-            const message = $("startup-error");
-            message.textContent =
-              typeof THREE === "undefined"
-                ? "The game couldn't load. Check your connection and reload."
-                : "3D graphics aren't available in this browser. Try opening the game in another browser.";
-            message.hidden = false;
-            $("play").disabled = true;
-            $("themes").style.display = "none";
-            $("fs").disabled = true;
+          } catch {
+            showStartupError(
+              "3D graphics aren't available in this browser. Try opening the game in another browser.",
+            );
             return null;
           }
         }
@@ -1065,6 +1076,7 @@
         }
 
         function start() {
+          finishThemeSwap();
           resetInput();
           au();
           clearWorld();
@@ -1267,6 +1279,14 @@
           }
         }
         let swapTimer = 0;
+        function finishThemeSwap() {
+          if (!swapTimer) return;
+          clearTimeout(swapTimer);
+          swapTimer = 0;
+          applyTheme();
+          $("fade").classList.remove("on");
+          $("themeName").classList.remove("swap");
+        }
         function pickTheme(k) {
           if (k === themeKey || !THEMES[k]) return;
           themeKey = k;
@@ -1276,14 +1296,15 @@
           $("fade").classList.add("on");
           $("themeName").classList.add("swap");
           clearTimeout(swapTimer);
-          swapTimer = setTimeout(() => {
-            applyTheme();
-            $("fade").classList.remove("on");
-            $("themeName").classList.remove("swap");
-          }, 190);
+          swapTimer = setTimeout(finishThemeSwap, 190);
         }
         $("themes").addEventListener("keydown", (e) => {
-          const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+          const d =
+            e.key === "ArrowRight" || e.key === "ArrowDown"
+              ? 1
+              : e.key === "ArrowLeft" || e.key === "ArrowUp"
+                ? -1
+                : 0;
           if (!d) return;
           e.preventDefault();
           e.stopPropagation();

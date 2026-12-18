@@ -85,7 +85,7 @@ function playRun(seed) {
       hit: false,
       ob,
     });
-    log.push({ t, ob });
+    log.push({ secs, ob });
     return extra;
   }
   gen.reset(0);
@@ -159,11 +159,8 @@ for (let run = 0; run < RUNS; run++) {
   if (res.crashed) crashes.push(res);
 
   let prev = null,
-    prevGap = 0,
-    prevTime = 0;
-  // arrival time of each obstacle at the player follows from where it
-  // spawned; recompute it from the log for the layout check
-  for (const { ob } of res.log) {
+    prevGap = 0;
+  for (const { secs, ob } of res.log) {
     obstacles++;
     types[ob.type] = (types[ob.type] || 0) + 1;
     if (ob.extraSecs > 0) pushed++;
@@ -174,6 +171,12 @@ for (let run = 0; run < RUNS; run++) {
       layoutFails.push({ seed, type: ob.type, why: "open arc " + open });
     if (!ob.spin) {
       const need = prev ? O.steerNeeded(O.passMask(prev), free) : 0;
+      if (need > O.TURN * O.SAFETY * (secs + ob.extraSecs) + 1e-9)
+        layoutFails.push({
+          seed,
+          type: ob.type,
+          why: "not enough time to reach an opening",
+        });
       const shift = Math.abs(wrap(ob.gap - prevGap));
       worstShift = Math.max(worstShift, shift);
       if (shift > O.VIEW + 1e-9)
