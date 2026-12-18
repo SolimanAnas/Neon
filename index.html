@@ -902,10 +902,8 @@
             "error error"
             "difficulty themes"
             "difficulty themeName"
-            "actions ships"
-            "actions shipName"
-            "feedback feedback"
-            "keys keys";
+            "keys ships"
+            "keys shipName";
           align-items: center;
           column-gap: 8px;
         }
@@ -919,9 +917,6 @@
         #menu .run-level {
           grid-area: difficulty;
         }
-        #menu .btns {
-          grid-area: actions;
-        }
         #menu #themes {
           grid-area: themes;
           justify-self: center;
@@ -931,9 +926,6 @@
         }
         #menu #ships {
           grid-area: ships;
-        }
-        #menu #menuFeedback {
-          grid-area: feedback;
         }
         #menu #shipName {
           grid-area: shipName;
@@ -945,6 +937,76 @@
         body.art-logo #menu #logo {
           --logo-w: min(55vw, 350px);
           margin: -12px auto -8px;
+        }
+      }
+      html:has(#menu:not(.hide)),
+      body:has(#menu:not(.hide)) {
+        touch-action: pan-y;
+      }
+      #menu:not(.hide) {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 9px;
+        padding: max(8px, env(safe-area-inset-top))
+          max(12px, env(safe-area-inset-right))
+          calc(16px + env(safe-area-inset-bottom))
+          max(12px, env(safe-area-inset-left));
+      }
+      #menu .card {
+        width: min(100%, 640px);
+        max-height: 100%;
+        overflow: auto;
+        scrollbar-width: thin;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        padding: 7px 3px;
+      }
+      .home-dock {
+        width: min(100%, 368px);
+      }
+      .home-actions {
+        display: grid;
+        grid-template-columns: 48px minmax(0, 1fr) 48px;
+        align-items: center;
+        column-gap: 10px;
+        padding: 6px;
+        border: 1px solid #8fb0d052;
+        border-radius: 22px;
+        background: #081427ed;
+        box-shadow: 0 9px 34px #01040bb3;
+      }
+      #menu #play {
+        min-height: 54px;
+        font-size: 19px;
+        letter-spacing: 0.04em;
+        border-radius: 15px;
+      }
+      #menu #menuFeedback {
+        text-align: center;
+        margin: 0 0 5px;
+      }
+      #menu #menuFeedback:empty {
+        margin: 0;
+      }
+      @media (max-height: 470px) and (orientation: landscape) {
+        #menu:not(.hide) {
+          gap: 4px;
+          padding-bottom: calc(7px + env(safe-area-inset-bottom));
+        }
+        #menu .card {
+          padding-block: 0 4px;
+        }
+        #menu #play {
+          min-height: 46px;
+        }
+        #menu .home-actions {
+          padding: 3px;
+          border-radius: 19px;
+        }
+        #menu .menu-toggle {
+          width: 44px;
+          height: 44px;
+          justify-self: center;
         }
       }
     </style>
@@ -1080,8 +1142,26 @@
           </div>
           <p id="levelHint" role="status">The original Neon Rail pace.</p>
         </div>
-        <div class="btns">
-          <button class="big" id="play">Play</button>
+        <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
+          <span class="knob" id="knob"></span>
+        </div>
+        <div id="themeName"></div>
+        <div id="ships" role="radiogroup" aria-label="Ship"></div>
+        <div id="shipName" aria-hidden="true"></div>
+        <p class="keys">
+          <span class="desktop-keys"
+            ><b>← →</b> steer · <b>SPACE</b> swap colour · <b>B</b> boost</span
+          >
+          <span class="touch-keys"
+            >Hold either side to steer · Tap the two-tone button to swap
+            colour</span
+          >
+          · <b>5 ◆</b> shield
+        </p>
+      </div>
+      <div class="home-dock">
+        <p id="menuFeedback" role="status"></p>
+        <div class="home-actions">
           <button
             class="big ghost menu-toggle"
             id="sound"
@@ -1106,6 +1186,7 @@
               <path id="soundOff" d="m17 9 5 6m0-6-5 6" hidden />
             </svg>
           </button>
+          <button class="big" id="play">Play</button>
           <button
             class="big ghost menu-toggle"
             id="fs"
@@ -1134,23 +1215,6 @@
             </svg>
           </button>
         </div>
-        <p id="menuFeedback" role="status"></p>
-        <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
-          <span class="knob" id="knob"></span>
-        </div>
-        <div id="themeName"></div>
-        <div id="ships" role="radiogroup" aria-label="Ship"></div>
-        <div id="shipName" aria-hidden="true"></div>
-        <p class="keys">
-          <span class="desktop-keys"
-            ><b>← →</b> steer · <b>SPACE</b> swap colour · <b>B</b> boost</span
-          >
-          <span class="touch-keys"
-            >Hold either side to steer · Tap the two-tone button to swap
-            colour</span
-          >
-          · <b>5 ◆</b> shield
-        </p>
       </div>
     </div>
     <div id="fade"></div>
