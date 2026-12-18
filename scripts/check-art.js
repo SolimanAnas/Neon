@@ -28,7 +28,7 @@ const files = [
   "assets/fx/fx-shield.png",
   "assets/fx/fx-crash.png",
   "assets/fx/fx-speed-lines.png",
-  "assets/ui/ui-logo-neon-rail.png",
+  "assets/ui/wordmark.svg",
 ];
 
 let failed = false;
@@ -39,6 +39,19 @@ function fail(message) {
 
 for (const file of files)
   if (!fs.existsSync(path.join(root, file))) fail(file + " is missing");
+
+// The installable app and Google Play listing use different image sizes.
+for (const [file, width, height] of [
+  ["icons/icon-192.png", 192, 192],
+  ["icons/icon-512.png", 512, 512],
+  ["assets/ui/app-icon.png", 512, 512],
+  ["assets/ui/feature-graphic.png", 1024, 500],
+]) {
+  const image = fs.readFileSync(path.join(root, file));
+  if (image.length < 24 || image.toString("ascii", 1, 4) !== "PNG" ||
+      image.readUInt32BE(16) !== width || image.readUInt32BE(20) !== height)
+    fail(file + " must be a " + width + " × " + height + " PNG");
+}
 
 function range(array, axis) {
   let min = Infinity,

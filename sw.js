@@ -1,11 +1,15 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v11`;
+const cacheName = `${prefix}v12`;
 const shell = new URL("index.html", scope).href;
 const engine =
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
 const files = [
   "index.html",
+  "privacy.html",
+  "support.html",
+  "info.css",
+  "assets/ui/wordmark.svg",
   "obstacles.js",
   "levels.js",
   "lives.js",
@@ -56,6 +60,8 @@ self.addEventListener("fetch", (event) => {
   const navigation =
     request.mode === "navigate" && request.url.startsWith(scope);
   const url = new URL(request.url);
+  // A deep link such as support.html#delete uses the same cached document.
+  url.hash = "";
   const appEntry =
     navigation &&
     (url.pathname === new URL(scope).pathname ||
@@ -72,14 +78,14 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  if (!appEntry && request.url !== engine && !files.includes(request.url))
+  if (!appEntry && request.url !== engine && !files.includes(url.href))
     return;
   event.respondWith(
     caches
       .open(cacheName)
       .then(
         async (cache) =>
-          (await cache.match(appEntry ? shell : request)) || fetch(request),
+          (await cache.match(appEntry ? shell : url.href)) || fetch(request),
       ),
   );
 });
