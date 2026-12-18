@@ -8,7 +8,7 @@
     />
     <title>Neon Rail</title>
     <meta
-      name="claude:search"
+      name="description"
       content="Neon Rail is a playable 3D endless runner prototype for phones. You glide along the outside of a long rail through a midnight neon world, steering around it to dodge walls, switching between cyan and magenta to pass through matching coloured walls, and collecting gems that build a shield. An optional sunset theme is in the menu. A neon tube runner or reflex arcade game."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -428,6 +428,7 @@
     <div class="ov" id="menu">
       <div class="card">
         <h1>NEON <span>RAIL</span></h1>
+        <p id="startup-error" role="alert" hidden></p>
         <p class="sub">
           Ride the endless rail through the night. Survive as long as you can.
         </p>
@@ -480,7 +481,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
-      {
+      (() => {
         const $ = (id) => document.getElementById(id);
         const TAU = Math.PI * 2;
         const R = 1;
@@ -535,7 +536,6 @@
         try {
           best = +localStorage.getItem("neonrail-best") || 0;
         } catch (e) {}
-        const hot = window.claude && window.claude.hot;
         function save() {
           try {
             localStorage.setItem("neonrail-best", String(best));
@@ -557,12 +557,29 @@
         }
 
         // ---------- three.js scene ----------
-        const renderer = new THREE.WebGLRenderer({
-          canvas: $("c"),
-          antialias: true,
-          alpha: true,
-          powerPreference: "high-performance",
-        });
+        function createRenderer() {
+          try {
+            return new THREE.WebGLRenderer({
+              canvas: $("c"),
+              antialias: true,
+              alpha: true,
+              powerPreference: "high-performance",
+            });
+          } catch (error) {
+            const message = $("startup-error");
+            message.textContent =
+              typeof THREE === "undefined"
+                ? "The game couldn't load. Check your connection and reload."
+                : "3D graphics aren't available in this browser. Try opening the game in another browser.";
+            message.hidden = false;
+            $("play").disabled = true;
+            $("theme").disabled = true;
+            $("fs").disabled = true;
+            return null;
+          }
+        }
+        const renderer = createRenderer();
+        if (!renderer) return;
         renderer.setClearColor(0x000000, 0);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         const scene = new THREE.Scene();
@@ -935,6 +952,7 @@
         }
 
         function start() {
+          resetInput();
           au();
           clearWorld();
           t = 0;
@@ -1014,21 +1032,6 @@
         }
         showBest();
 
-        if (hot) {
-          hot.snapshot(() => ({ best, themeKey }));
-          if (hot.ready)
-            hot.ready((d) => {
-              if (d && d.best > best) {
-                best = d.best;
-                showBest();
-              }
-              if (d && THEMES[d.themeKey] && d.themeKey !== themeKey) {
-                themeKey = d.themeKey;
-                applyTheme();
-              }
-            });
-        }
-
         // ---------- audio ----------
         let ac = null;
         function au() {
@@ -1062,6 +1065,11 @@
         const ptrs = new Map();
         let keyL = false,
           keyR = false;
+        function resetInput() {
+          ptrs.clear();
+          keyL = keyR = false;
+        }
+        addEventListener("blur", resetInput);
         const touch = $("touch");
         touch.addEventListener("pointerdown", (e) => {
           if (state !== "play") return;
@@ -1087,14 +1095,7 @@
         touch.addEventListener("pointerup", up);
         touch.addEventListener("pointercancel", up);
         touch.addEventListener("lostpointercapture", up);
-        $("shift").addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          shiftPhase();
-        });
-        $("shift").addEventListener("keydown", (e) => {
-          if (e.key === "Enter") shiftPhase();
-        });
+        $("shift").addEventListener("click", shiftPhase);
         function steer() {
           let l = keyL,
             r = keyR;
@@ -1109,7 +1110,9 @@
           if (k === "ArrowLeft" || k === "a" || k === "A") keyL = true;
           else if (k === "ArrowRight" || k === "d" || k === "D") keyR = true;
           else if (k === " " || k === "ArrowUp" || k === "w" || k === "W") {
+            if (k === " " && e.target instanceof HTMLButtonElement) return;
             e.preventDefault();
+            if (e.repeat) return;
             if (state === "play") shiftPhase();
             else if (state === "menu") start();
             else if (state === "dead" && !$("again").disabled) start();
@@ -1152,7 +1155,7 @@
         document.addEventListener("visibilitychange", () => {
           if (document.hidden && state === "play") {
             state = "pause";
-            ptrs.clear();
+            resetInput();
             $("pause").classList.remove("hide");
           }
         });
@@ -1214,7 +1217,13 @@
                 o.rot += o.spin * dt;
                 o.g.rotation.z = -o.rot;
               }
-              if (!o.hit && inv <= 0 && Math.abs(o.z) < DEPTH / 2 + 0.2) {
+              const hitDepth = DEPTH / 2 + 0.2;
+              if (
+                !o.hit &&
+                inv <= 0 &&
+                o.z - dz <= hitDepth &&
+                o.z >= -hitDepth
+              ) {
                 for (const p of o.parts) {
                   if (p.k === PHASE_KEY[phase]) continue;
                   if (Math.abs(wrap(theta - (p.c + o.rot))) < p.w + 0.07) {
@@ -1245,7 +1254,11 @@
               g.m.position.z = g.z;
               g.m.rotation.z += dt * 3;
               g.m.rotation.y += dt * 2;
-              if (Math.abs(g.z) < 0.45 && Math.abs(wrap(g.a - theta)) < 0.3) {
+              if (
+                g.z - dz <= 0.45 &&
+                g.z >= -0.45 &&
+                Math.abs(wrap(g.a - theta)) < 0.3
+              ) {
                 world.remove(g.m);
                 gemList.splice(i, 1);
                 gems = Math.min(5, gems + 1);
@@ -1301,7 +1314,7 @@
           renderer.render(scene, cam);
         }
         requestAnimationFrame(frame);
-      }
+      })();
     </script>
   </body>
 </html>
