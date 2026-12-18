@@ -32,121 +32,318 @@
   {
     "file": "models/background-structures.glb",
     "type": "glb",
-    "bytes": 73552,
+    "bytes": 65124,
     "triangles": 644
   },
   {
     "file": "models/obstacle-bar.glb",
     "type": "glb",
-    "bytes": 50836,
+    "bytes": 45572,
     "triangles": 408,
     "mount": [
       -0.0,
       -0.0,
       0.0
     ],
-    "gapDegrees": 90
+    "gapDegrees": 263.25,
+    "gapCenterDegrees": 90.0,
+    "gapCenterDegreesGame": 0.0,
+    "playerBandMeters": [
+      1.0,
+      1.6
+    ],
+    "gapAngleConventions": {
+      "gapCenterDegrees": "CCW from +X facing down \u2212Z",
+      "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
+    },
+    "gapMeasurementStepDegrees": 0.125,
+    "openings": [
+      {
+        "gapDegrees": 263.25,
+        "gapCenterDegrees": 90.0,
+        "gapCenterDegreesGame": 0.0
+      }
+    ]
   },
   {
     "file": "models/obstacle-cross-blade.glb",
     "type": "glb",
-    "bytes": 48216,
+    "bytes": 43104,
     "triangles": 380,
     "mount": [
       -0.0,
       -1.94,
       0.0
     ],
-    "gapDegrees": 90
+    "gapDegrees": 243.25,
+    "gapCenterDegrees": 90.0,
+    "gapCenterDegreesGame": 0.0,
+    "playerBandMeters": [
+      1.0,
+      1.6
+    ],
+    "gapAngleConventions": {
+      "gapCenterDegrees": "CCW from +X facing down \u2212Z",
+      "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
+    },
+    "gapMeasurementStepDegrees": 0.125,
+    "openings": [
+      {
+        "gapDegrees": 243.25,
+        "gapCenterDegrees": 90.0,
+        "gapCenterDegreesGame": 0.0
+      }
+    ],
+    "spinPivot": [
+      0,
+      0,
+      0
+    ],
+    "spinAxis": [
+      0,
+      0,
+      1
+    ],
+    "spinPivotRailSpace": [
+      -0.0,
+      -1.94,
+      0.0
+    ],
+    "minSampledSpinningGapDegrees": 124.5,
+    "spinSweepStepDegrees": 3,
+    "spinSweepGapMeasurementStepDegrees": 0.75
   },
   {
     "file": "models/obstacle-danger-wall.glb",
     "type": "glb",
-    "bytes": 101688,
+    "bytes": 95936,
     "triangles": 924,
     "mount": [
       0,
       0,
       0
     ],
-    "gapDegrees": 90
+    "gapDegrees": 87.5,
+    "gapCenterDegrees": 90.0,
+    "gapCenterDegreesGame": 0.0,
+    "playerBandMeters": [
+      1.0,
+      1.6
+    ],
+    "gapAngleConventions": {
+      "gapCenterDegrees": "CCW from +X facing down \u2212Z",
+      "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
+    },
+    "gapMeasurementStepDegrees": 0.125,
+    "openings": [
+      {
+        "gapDegrees": 87.5,
+        "gapCenterDegrees": 90.0,
+        "gapCenterDegreesGame": 0.0
+      }
+    ]
   },
   {
     "file": "models/obstacle-fan.glb",
     "type": "glb",
-    "bytes": 68528,
+    "bytes": 63268,
     "triangles": 592,
     "mount": [
       -0.0,
       -1.27,
       0.0
     ],
-    "gapDegrees": 90
+    "gapDegrees": 267.25,
+    "gapCenterDegrees": 90.0,
+    "gapCenterDegreesGame": 0.0,
+    "playerBandMeters": [
+      1.0,
+      1.6
+    ],
+    "gapAngleConventions": {
+      "gapCenterDegrees": "CCW from +X facing down \u2212Z",
+      "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
+    },
+    "gapMeasurementStepDegrees": 0.125,
+    "openings": [
+      {
+        "gapDegrees": 267.25,
+        "gapCenterDegrees": 90.0,
+        "gapCenterDegreesGame": 0.0
+      }
+    ]
+  },
+  {
+    "file": "models/obstacle-gate-double.glb",
+    "type": "glb",
+    "bytes": 59116,
+    "triangles": 548,
+    "mount": [
+      0,
+      0,
+      0
+    ],
+    "gapDegrees": 83.75,
+    "gapCenterDegrees": 94.0,
+    "gapCenterDegreesGame": 356.0,
+    "playerBandMeters": [
+      1.0,
+      1.6
+    ],
+    "gapAngleConventions": {
+      "gapCenterDegrees": "CCW from +X facing down \u2212Z",
+      "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
+    },
+    "gapMeasurementStepDegrees": 0.125,
+    "openings": [
+      {
+        "gapDegrees": 83.75,
+        "gapCenterDegrees": 94.0,
+        "gapCenterDegreesGame": 356.0
+      },
+      {
+        "gapDegrees": 83.75,
+        "gapCenterDegrees": 274.0,
+        "gapCenterDegreesGame": 176.0
+      }
+    ]
   },
   {
     "file": "models/obstacle-gate.glb",
     "type": "glb",
-    "bytes": 100452,
+    "bytes": 95128,
     "triangles": 924,
     "mount": [
       0,
       0,
       0
     ],
-    "gapDegrees": 90
+    "gapDegrees": 87.5,
+    "gapCenterDegrees": 90.0,
+    "gapCenterDegreesGame": 0.0,
+    "playerBandMeters": [
+      1.0,
+      1.6
+    ],
+    "gapAngleConventions": {
+      "gapCenterDegrees": "CCW from +X facing down \u2212Z",
+      "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
+    },
+    "gapMeasurementStepDegrees": 0.125,
+    "openings": [
+      {
+        "gapDegrees": 87.5,
+        "gapCenterDegrees": 90.0,
+        "gapCenterDegreesGame": 0.0
+      }
+    ]
   },
   {
     "file": "models/obstacle-phase-wall-cyan.glb",
     "type": "glb",
-    "bytes": 96048,
+    "bytes": 75520,
     "triangles": 388,
     "mount": [
       0,
       0,
       0
     ],
-    "gapDegrees": 90
+    "gapDegrees": 109.75,
+    "gapCenterDegrees": 90.0,
+    "gapCenterDegreesGame": 0.0,
+    "playerBandMeters": [
+      1.0,
+      1.6
+    ],
+    "gapAngleConventions": {
+      "gapCenterDegrees": "CCW from +X facing down \u2212Z",
+      "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
+    },
+    "gapMeasurementStepDegrees": 0.125,
+    "openings": [
+      {
+        "gapDegrees": 109.75,
+        "gapCenterDegrees": 90.0,
+        "gapCenterDegreesGame": 0.0
+      }
+    ]
   },
   {
     "file": "models/obstacle-phase-wall-magenta.glb",
     "type": "glb",
-    "bytes": 94304,
+    "bytes": 75860,
     "triangles": 388,
     "mount": [
       0,
       0,
       0
     ],
-    "gapDegrees": 90
+    "gapDegrees": 109.75,
+    "gapCenterDegrees": 90.0,
+    "gapCenterDegreesGame": 0.0,
+    "playerBandMeters": [
+      1.0,
+      1.6
+    ],
+    "gapAngleConventions": {
+      "gapCenterDegrees": "CCW from +X facing down \u2212Z",
+      "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
+    },
+    "gapMeasurementStepDegrees": 0.125,
+    "openings": [
+      {
+        "gapDegrees": 109.75,
+        "gapCenterDegrees": 90.0,
+        "gapCenterDegreesGame": 0.0
+      }
+    ]
   },
   {
     "file": "models/obstacle-pillar.glb",
     "type": "glb",
-    "bytes": 47020,
+    "bytes": 41760,
     "triangles": 368,
     "mount": [
       0,
       0,
       0
     ],
-    "gapDegrees": 180
+    "gapDegrees": 262.0,
+    "gapCenterDegrees": 180.0,
+    "gapCenterDegreesGame": 270.0,
+    "playerBandMeters": [
+      1.0,
+      1.6
+    ],
+    "gapAngleConventions": {
+      "gapCenterDegrees": "CCW from +X facing down \u2212Z",
+      "gapCenterDegreesGame": "clockwise from +Y facing down \u2212Z"
+    },
+    "gapMeasurementStepDegrees": 0.125,
+    "openings": [
+      {
+        "gapDegrees": 262.0,
+        "gapCenterDegrees": 180.0,
+        "gapCenterDegreesGame": 270.0
+      }
+    ]
   },
   {
     "file": "models/pickup-gem.glb",
     "type": "glb",
-    "bytes": 12724,
+    "bytes": 4296,
     "triangles": 8
   },
   {
     "file": "models/rail-segment-curve.glb",
     "type": "glb",
-    "bytes": 224076,
+    "bytes": 575048,
     "triangles": 1792
   },
   {
     "file": "models/rail-segment.glb",
     "type": "glb",
-    "bytes": 224028,
+    "bytes": 574996,
     "triangles": 1792
   },
   {
@@ -162,47 +359,7 @@
   {
     "file": "previews/background-structures.png",
     "type": "png",
-    "bytes": 404988,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/carbon-base.png",
-    "type": "png",
-    "bytes": 6791,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/carbon-emissive.png",
-    "type": "png",
-    "bytes": 5454,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/carbon-mr.png",
-    "type": "png",
-    "bytes": 6612,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/carbon-normal.png",
-    "type": "png",
-    "bytes": 8283,
+    "bytes": 533518,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -220,49 +377,9 @@
     ]
   },
   {
-    "file": "previews/danger-base.png",
-    "type": "png",
-    "bytes": 6791,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/danger-emissive.png",
-    "type": "png",
-    "bytes": 6654,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/danger-mr.png",
-    "type": "png",
-    "bytes": 6612,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/danger-normal.png",
-    "type": "png",
-    "bytes": 8283,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
     "file": "previews/feature-graphic.png",
     "type": "png",
-    "bytes": 763794,
+    "bytes": 419104,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -300,59 +417,39 @@
     ]
   },
   {
-    "file": "previews/gem-base.png",
-    "type": "png",
-    "bytes": 6791,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/gem-emissive.png",
-    "type": "png",
-    "bytes": 5606,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/gem-mr.png",
-    "type": "png",
-    "bytes": 6612,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/gem-normal.png",
-    "type": "png",
-    "bytes": 8283,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
     "file": "previews/obstacle-bar.png",
     "type": "png",
-    "bytes": 194288,
+    "bytes": 237791,
     "triangles": 0,
     "dimensions": [
       1024,
       1024
+    ]
+  },
+  {
+    "file": "previews/obstacle-contact-10-percent.png",
+    "type": "png",
+    "bytes": 91947,
+    "triangles": 0,
+    "dimensions": [
+      864,
+      670
+    ]
+  },
+  {
+    "file": "previews/obstacle-contact-grayscale.png",
+    "type": "png",
+    "bytes": 38334,
+    "triangles": 0,
+    "dimensions": [
+      864,
+      670
     ]
   },
   {
     "file": "previews/obstacle-cross-blade.png",
     "type": "png",
-    "bytes": 280103,
+    "bytes": 238701,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -362,7 +459,7 @@
   {
     "file": "previews/obstacle-danger-wall.png",
     "type": "png",
-    "bytes": 579475,
+    "bytes": 215735,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -372,7 +469,17 @@
   {
     "file": "previews/obstacle-fan.png",
     "type": "png",
-    "bytes": 222586,
+    "bytes": 241062,
+    "triangles": 0,
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "previews/obstacle-gate-double.png",
+    "type": "png",
+    "bytes": 210749,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -382,7 +489,7 @@
   {
     "file": "previews/obstacle-gate.png",
     "type": "png",
-    "bytes": 454616,
+    "bytes": 210330,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -392,7 +499,7 @@
   {
     "file": "previews/obstacle-phase-wall-cyan.png",
     "type": "png",
-    "bytes": 621272,
+    "bytes": 257713,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -402,7 +509,7 @@
   {
     "file": "previews/obstacle-phase-wall-magenta.png",
     "type": "png",
-    "bytes": 627277,
+    "bytes": 249148,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -412,87 +519,7 @@
   {
     "file": "previews/obstacle-pillar.png",
     "type": "png",
-    "bytes": 194807,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/phase-cyan-base.png",
-    "type": "png",
-    "bytes": 6853,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/phase-cyan-emissive.png",
-    "type": "png",
-    "bytes": 79158,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/phase-cyan-mr.png",
-    "type": "png",
-    "bytes": 6612,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/phase-cyan-normal.png",
-    "type": "png",
-    "bytes": 8283,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/phase-magenta-base.png",
-    "type": "png",
-    "bytes": 6853,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/phase-magenta-emissive.png",
-    "type": "png",
-    "bytes": 77638,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/phase-magenta-mr.png",
-    "type": "png",
-    "bytes": 6612,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/phase-magenta-normal.png",
-    "type": "png",
-    "bytes": 8283,
+    "bytes": 237206,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -502,47 +529,7 @@
   {
     "file": "previews/pickup-gem.png",
     "type": "png",
-    "bytes": 300646,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/rail-base.png",
-    "type": "png",
-    "bytes": 13438,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/rail-emissive.png",
-    "type": "png",
-    "bytes": 6314,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/rail-mr.png",
-    "type": "png",
-    "bytes": 13792,
-    "triangles": 0,
-    "dimensions": [
-      1024,
-      1024
-    ]
-  },
-  {
-    "file": "previews/rail-normal.png",
-    "type": "png",
-    "bytes": 16721,
+    "bytes": 517738,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -552,7 +539,7 @@
   {
     "file": "previews/rail-segment-curve.png",
     "type": "png",
-    "bytes": 716944,
+    "bytes": 495079,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -562,7 +549,7 @@
   {
     "file": "previews/rail-segment.png",
     "type": "png",
-    "bytes": 732827,
+    "bytes": 495686,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -612,7 +599,7 @@
   {
     "file": "textures/carbon-base.png",
     "type": "png",
-    "bytes": 2522,
+    "bytes": 3138,
     "triangles": 0,
     "dimensions": [
       512,
@@ -630,26 +617,6 @@
     ]
   },
   {
-    "file": "textures/carbon-mr.png",
-    "type": "png",
-    "bytes": 2400,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
-    "file": "textures/carbon-normal.png",
-    "type": "png",
-    "bytes": 3067,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
     "file": "textures/cloud-sea.png",
     "type": "png",
     "bytes": 2359882,
@@ -660,9 +627,19 @@
     ]
   },
   {
+    "file": "textures/cloud-sea.webp",
+    "type": "webp",
+    "bytes": 276022,
+    "triangles": 0,
+    "dimensions": [
+      2048,
+      2048
+    ]
+  },
+  {
     "file": "textures/danger-base.png",
     "type": "png",
-    "bytes": 2522,
+    "bytes": 3138,
     "triangles": 0,
     "dimensions": [
       512,
@@ -680,36 +657,6 @@
     ]
   },
   {
-    "file": "textures/danger-mr.png",
-    "type": "png",
-    "bytes": 2400,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
-    "file": "textures/danger-normal.png",
-    "type": "png",
-    "bytes": 3067,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
-    "file": "textures/gem-base.png",
-    "type": "png",
-    "bytes": 2522,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
     "file": "textures/gem-emissive.png",
     "type": "png",
     "bytes": 2116,
@@ -720,29 +667,9 @@
     ]
   },
   {
-    "file": "textures/gem-mr.png",
-    "type": "png",
-    "bytes": 2400,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
-    "file": "textures/gem-normal.png",
-    "type": "png",
-    "bytes": 3067,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
     "file": "textures/phase-cyan-base.png",
     "type": "png",
-    "bytes": 2922,
+    "bytes": 3275,
     "triangles": 0,
     "dimensions": [
       512,
@@ -760,29 +687,9 @@
     ]
   },
   {
-    "file": "textures/phase-cyan-mr.png",
-    "type": "png",
-    "bytes": 2400,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
-    "file": "textures/phase-cyan-normal.png",
-    "type": "png",
-    "bytes": 3067,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
     "file": "textures/phase-magenta-base.png",
     "type": "png",
-    "bytes": 2922,
+    "bytes": 3275,
     "triangles": 0,
     "dimensions": [
       512,
@@ -800,29 +707,9 @@
     ]
   },
   {
-    "file": "textures/phase-magenta-mr.png",
-    "type": "png",
-    "bytes": 2400,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
-    "file": "textures/phase-magenta-normal.png",
-    "type": "png",
-    "bytes": 3067,
-    "triangles": 0,
-    "dimensions": [
-      512,
-      512
-    ]
-  },
-  {
     "file": "textures/rail-base.png",
     "type": "png",
-    "bytes": 13438,
+    "bytes": 95248,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -842,7 +729,7 @@
   {
     "file": "textures/rail-mr.png",
     "type": "png",
-    "bytes": 13792,
+    "bytes": 83707,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -852,7 +739,7 @@
   {
     "file": "textures/rail-normal.png",
     "type": "png",
-    "bytes": 16721,
+    "bytes": 129924,
     "triangles": 0,
     "dimensions": [
       1024,
@@ -860,9 +747,29 @@
     ]
   },
   {
+    "file": "textures/sky-night-low.webp",
+    "type": "webp",
+    "bytes": 76678,
+    "triangles": 0,
+    "dimensions": [
+      2048,
+      1024
+    ]
+  },
+  {
     "file": "textures/sky-night.png",
     "type": "png",
     "bytes": 1431567,
+    "triangles": 0,
+    "dimensions": [
+      4096,
+      2048
+    ]
+  },
+  {
+    "file": "textures/sky-night.webp",
+    "type": "webp",
+    "bytes": 182676,
     "triangles": 0,
     "dimensions": [
       4096,
@@ -892,7 +799,7 @@
   {
     "file": "ui/feature-graphic.png",
     "type": "png",
-    "bytes": 744220,
+    "bytes": 412786,
     "triangles": 0,
     "dimensions": [
       1024,
