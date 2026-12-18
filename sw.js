@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v3`;
+const cacheName = `${prefix}v4`;
 const shell = new URL("index.html", scope).href;
 const engine =
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -10,7 +10,8 @@ const files = [
   "art.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
-  "icons/icon-512.png",
+  "assets/ui/app-icon.png",
+  "assets/ui/ui-icons.svg",
 ].map((path) => new URL(path, scope).href);
 // art files load after the game starts, so they are cached the first time
 // they are fetched instead of at install

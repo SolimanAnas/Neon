@@ -8,6 +8,8 @@
     />
     <title>Neon Rail</title>
     <meta name="theme-color" content="#02030a" />
+    <meta property="og:image" content="./assets/ui/feature-graphic.png" />
+    <meta property="og:image:alt" content="Neon Rail glider above a midnight city" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -256,7 +258,7 @@
         line-height: 1;
         font-variant-numeric: tabular-nums;
       }
-      #bestl {
+      #score > div:last-child {
         font-size: 14px;
         opacity: 0.85;
       }
@@ -391,7 +393,7 @@
         --logo-w: min(86vw, 560px);
         width: var(--logo-w);
         height: calc(var(--logo-w) / 4);
-        margin: calc(var(--logo-w) / -13) auto calc(var(--logo-w) / -16);
+        margin: calc(var(--logo-w) / -13) auto calc(var(--logo-w) / -32);
         font-size: 0;
         background: linear-gradient(90deg, var(--a) 52.7%, var(--b) 52.7%);
         -webkit-mask: url("assets/ui/ui-logo-neon-rail.png") center / 100% 100%
@@ -513,7 +515,7 @@
         color: var(--ink);
         opacity: 0.7;
       }
-      button.round {
+      button.big.round {
         width: 48px;
         padding: 0;
         font-size: 22px;
@@ -552,6 +554,30 @@
         background: transparent;
         border: 2px solid #ffffff55;
         color: var(--ink);
+      }
+      .action-icon {
+        width: 1.1em;
+        height: 1.1em;
+        vertical-align: -0.19em;
+        margin-right: 0.32em;
+        pointer-events: none;
+      }
+      #pauseRun {
+        position: fixed;
+        left: calc(12px + env(safe-area-inset-left));
+        top: calc(40px + env(safe-area-inset-top));
+        background: var(--panel);
+        border: 1px solid #ffffff44;
+        color: var(--ink);
+        border-radius: 50%;
+        width: 44px;
+        height: 44px;
+        cursor: pointer;
+      }
+      #pauseRun .action-icon, #sound .action-icon {
+        margin: 0;
+        width: 22px;
+        height: 22px;
       }
       button.big:focus-visible {
         outline: 3px solid #fff;
@@ -595,16 +621,17 @@
     </div>
     <canvas id="c"></canvas>
     <div id="touch"></div>
+    <button id="pauseRun" aria-label="Pause" hidden><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="./assets/ui/ui-icons.svg#pause"></use></svg></button>
     <div class="hud" id="gems">
       <i class="pip"></i><i class="pip"></i><i class="pip"></i
       ><i class="pip"></i><i class="pip"></i><span id="shieldIcon">SHIELD</span>
     </div>
     <div class="hud" id="score">
       <div id="time">0.00</div>
-      <div id="bestl">BEST 0.00</div>
+      <div><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="./assets/ui/ui-icons.svg#trophy"></use></svg><span id="bestl">BEST 0.00</span></div>
     </div>
-    <div class="hud side" id="sl">◀</div>
-    <div class="hud side" id="sr">▶</div>
+    <div class="hud side" id="sl">◂</div>
+    <div class="hud side" id="sr">▸</div>
     <div class="hud" id="hint"></div>
     <button id="shift" aria-label="Switch colour">SHIFT</button>
     <div id="flash"></div>
@@ -614,7 +641,8 @@
         <h1 id="logo">NEON <span>RAIL</span></h1>
         <p id="startup-error" role="alert" hidden></p>
         <div class="btns">
-          <button class="big" id="play">Play</button>
+          <button class="big" id="play"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="./assets/ui/ui-icons.svg#play"></use></svg>Play</button>
+          <button class="big ghost round" id="sound" aria-label="Sound" aria-pressed="true"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="./assets/ui/ui-icons.svg#sound-on"></use></svg></button>
           <button class="big ghost round" id="fs" aria-label="Full screen">
             ⛶
           </button>
@@ -626,7 +654,7 @@
         <div id="ships" role="radiogroup" aria-label="Ship"></div>
         <div id="shipName" aria-hidden="true"></div>
         <p class="keys">
-          <b>◀ ▶</b> steer · <b>SHIFT</b> match colour · <b>5 ◆</b> shield
+          <b>◂ ▸</b> steer · <b>SHIFT</b> match colour · <b>5 ◆</b> shield
         </p>
       </div>
     </div>
@@ -637,10 +665,10 @@
         <div class="sub">You lasted</div>
         <div id="final">0.00s</div>
         <div id="newbest"></div>
-        <p class="sub" id="overbest">Best 0.00s</p>
+        <p class="sub"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="./assets/ui/ui-icons.svg#leaderboard"></use></svg><span id="overbest">Best 0.00s</span></p>
         <div class="btns">
-          <button class="big" id="again" disabled>Run again</button
-          ><button class="big ghost" id="tomenu">Menu</button>
+          <button class="big" id="again" disabled><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="./assets/ui/ui-icons.svg#restart"></use></svg>Run again</button
+          ><button class="big ghost" id="tomenu"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="./assets/ui/ui-icons.svg#settings"></use></svg>Menu</button>
         </div>
       </div>
     </div>
@@ -649,7 +677,7 @@
       <div class="card">
         <h1>Paused</h1>
         <p class="sub">Tap to keep going.</p>
-        <button class="big" id="resume">Continue</button>
+        <button class="big" id="resume"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="./assets/ui/ui-icons.svg#play"></use></svg>Continue</button>
       </div>
     </div>
 
@@ -902,7 +930,9 @@
         const renderer = createRenderer();
         if (!renderer) return;
         renderer.setClearColor(0x000000, 0);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        // Keep small high-DPI displays sharp without the fill cost of a
+        // 3x/4x framebuffer. Respect the existing cap on low-memory devices.
+        const pixelRatioLimit = (navigator.deviceMemory || 8) <= 2 ? 1.5 : 2;
         const scene = new THREE.Scene();
         scene.fog = new THREE.Fog(0x060a24, 12, 76);
         const cam = new THREE.PerspectiveCamera(70, 1, 0.05, 140);
@@ -1052,12 +1082,22 @@
           shipModels[key] = model;
           ship.add(model);
         }
+        const halo = document.createElement("canvas");
+        halo.width = halo.height = 64;
+        const ctx = halo.getContext("2d");
+        const fade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        fade.addColorStop(0, "#fff");
+        fade.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 0, 64, 64);
         const glow = new THREE.Mesh(
           new THREE.PlaneGeometry(0.5, 0.9),
           new THREE.MeshBasicMaterial({
             color: 0xffffff,
             transparent: true,
-            opacity: 0.25,
+            map: new THREE.CanvasTexture(halo),
+            blending: THREE.AdditiveBlending,
+            opacity: 0.35,
             depthWrite: false,
           }),
         );
@@ -1079,7 +1119,9 @@
         // obstacle materials, shared so a colour shift updates all walls at once
         function mk() {
           return {
-            m: new THREE.MeshLambertMaterial({
+            m: new THREE.MeshStandardMaterial({
+              roughness: 0.61,
+              metalness: 0.35,
               color: 0xffffff,
               emissive: 0xffffff,
               emissiveIntensity: 0.35,
@@ -1186,6 +1228,8 @@
           phase = p;
           const T = THEMES[themeKey];
           shipMat.color.setHex(T.ship[p]);
+          for (const model of Object.values(shipModels))
+            if (model.userData.hull) model.userData.hull.emissive.copy(shipMat.color);
           canopyMat.color.setHex(T.ship[p]).multiplyScalar(0.34);
           glow.material.color.setHex(T.ship[p]);
           const first = p === 0;
@@ -1290,6 +1334,7 @@
           $("pause").classList.add("hide");
           $("sl").style.opacity = $("sr").style.opacity = 0.45;
           state = "play";
+          $("pauseRun").hidden = false;
           gen.reset(0);
           const e1 = spawn(-40, 2);
           distAcc = -spawn(-64 - e1, 1.8);
@@ -1306,6 +1351,7 @@
 
         function crash() {
           state = "dead";
+          $("pauseRun").hidden = true;
           art.crash();
           shake = 0.35;
           $("flash").style.transition = "none";
@@ -1350,6 +1396,24 @@
 
         // ---------- audio ----------
         let ac = null;
+        let soundOn = true;
+        try {
+          soundOn = localStorage.getItem("neonrail-sound") !== "off";
+        } catch {}
+        function syncSound() {
+          $("sound").setAttribute("aria-pressed", String(soundOn));
+          $("sound").querySelector("use").setAttribute(
+            "href", "./assets/ui/ui-icons.svg#sound-" + (soundOn ? "on" : "off"),
+          );
+        }
+        syncSound();
+        $("sound").addEventListener("click", () => {
+          soundOn = !soundOn;
+          syncSound();
+          try {
+            localStorage.setItem("neonrail-sound", soundOn ? "on" : "off");
+          } catch {}
+        });
         function au() {
           if (!ac) {
             try {
@@ -1361,7 +1425,7 @@
           if (ac && ac.state === "suspended") ac.resume().catch(() => {});
         }
         function tone(f, d, type, v, f2) {
-          if (!ac) return;
+          if (!soundOn || !ac) return;
           try {
             const now = ac.currentTime,
               o = ac.createOscillator(),
@@ -1584,18 +1648,23 @@
               }).catch(() => {});
           } catch (e) {}
         });
+        function pauseRun() {
+          if (state !== "play") return;
+          state = "pause";
+          resetInput();
+          $("pauseRun").hidden = true;
+          $("pause").classList.remove("hide");
+        }
+        $("pauseRun").addEventListener("click", pauseRun);
         function resume() {
+          $("pauseRun").hidden = false;
           $("pause").classList.add("hide");
           state = "play";
           last = performance.now();
         }
         $("resume").addEventListener("click", resume);
         document.addEventListener("visibilitychange", () => {
-          if (document.hidden && state === "play") {
-            state = "pause";
-            resetInput();
-            $("pause").classList.remove("hide");
-          }
+          if (document.hidden) pauseRun();
         });
 
         // ---------- art pack ----------
@@ -1620,7 +1689,7 @@
           const small =
             Math.min(screen.width, screen.height) < 820 ||
             (navigator.deviceMemory || 8) <= 4;
-          const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+          const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
           const color = (c) => new THREE.Color(c);
           let T = THEMES[themeKey];
           const parts = {};
@@ -1652,12 +1721,33 @@
                   THREE,
                   image,
                   Object.assign(
-                    { anisotropy: aniso, maxSize: small ? 512 : 0 },
+                    { anisotropy: aniso },
                     options,
                   ),
                 )
               : null;
           };
+
+          // Keep the selection group stable if a ship arrives during a run.
+          async function loadShip(key) {
+            const m = await model("models/ship-" + key + ".glb");
+            const map = embedded(m, "emissive", { grey: true });
+            if (!map) throw new Error("Missing ship emission");
+            const hull = new THREE.MeshStandardMaterial({
+              color: 0x5374b0,
+              metalness: 0.35,
+              roughness: 0.58,
+              emissive: shipMat.color.clone(),
+              emissiveIntensity: 1.48,
+              emissiveMap: map,
+              side: THREE.DoubleSide,
+            });
+            const group = shipModels[key];
+            for (const child of group.children) child.geometry.dispose();
+            group.clear();
+            group.userData.hull = hull;
+            group.add(new THREE.Mesh(m.geometry, hull));
+          }
 
           // Rail: 10 m segments tiled along the track and scrolled.
           const SEG = 10,
@@ -1665,12 +1755,15 @@
           function loadRail() {
             return model("models/rail-segment.glb").then((m) => {
               m.geometry.deleteAttribute("tangent");
+              // Preserve native panel and seam detail at grazing angles.
+              // Roughness and metalness share a single GPU texture.
+              const mr = embedded(m, "mr");
               const mat = new THREE.MeshStandardMaterial({
                 map: embedded(m, "base", { grey: true }),
                 emissiveMap: embedded(m, "emissive", { grey: true }),
                 normalMap: embedded(m, "normal"),
-                roughnessMap: embedded(m, "mr"),
-                metalnessMap: embedded(m, "mr"),
+                roughnessMap: mr,
+                metalnessMap: mr,
                 metalness: 0.35,
                 roughness: 1,
                 emissiveIntensity: 1.4,
@@ -1692,7 +1785,17 @@
           }
 
           // Obstacles keep their generated shape and wear the pack's
-          // surfaces: hazard stripes on solid walls, swirls on colour walls.
+          // surfaces. Load normals independently so a missing map cannot
+          // disable the emissive pattern or block the scenery.
+          function loadWallNormal(key, name) {
+            return tex("textures/" + name + "-normal.png", {
+              repeat: [0.45, 0.45],
+            }).then((map) => {
+              MATS[key].m.normalMap = map;
+              MATS[key].m.needsUpdate = true;
+            });
+          }
+
           function loadWalls() {
             const opts = { grey: true, repeat: [0.45, 0.45] };
             return Promise.all([
@@ -1703,7 +1806,7 @@
               const maps = { solid, a, b };
               for (const k of ["solid", "a", "b"]) {
                 MATS[k].m.emissiveMap = maps[k];
-                MATS[k].m.emissiveIntensity = 1;
+                MATS[k].m.emissiveIntensity = k === "solid" ? 1.55 : 1.2;
                 MATS[k].m.needsUpdate = true;
               }
               parts.walls = true;
@@ -1881,7 +1984,10 @@
                   const mat = new THREE.MeshLambertMaterial({
                     color: color(0x0a1230),
                     emissive: 0xffffff,
-                    emissiveMap: embedded(m, "emissive", { grey: true }),
+                    emissiveMap: embedded(m, "emissive", {
+                      grey: true,
+                      maxSize: small ? 512 : 0,
+                    }),
                     side: THREE.DoubleSide,
                   });
                   const list = [];
@@ -1981,6 +2087,14 @@
             const logo = new Image();
             logo.onload = () => document.body.classList.add("art-logo");
             logo.src = ASSETS + "ui/ui-logo-neon-rail.png";
+            for (const key of shipKeys)
+              track("ship-" + key, loadShip(key));
+            for (const [key, name] of [
+              ["solid", "danger"],
+              ["a", "phase-cyan"],
+              ["b", "phase-magenta"],
+            ]) track(name + "-normal", loadWallNormal(key, name));
+
             const pieces = [
               ["rail", loadRail],
               ["walls", loadWalls],
@@ -2004,7 +2118,12 @@
         function resize() {
           const w = innerWidth,
             h = innerHeight;
-          renderer.setSize(w, h, false);
+          const ratio = Math.min(
+            window.devicePixelRatio || 1,
+            pixelRatioLimit,
+            Math.max(1, Math.sqrt(2200000 / (w * h))),
+          );
+          renderer.setDrawingBufferSize(w, h, ratio);
           cam.aspect = w / h;
           cam.fov = w / h < 1 ? 92 : 70;
           cam.updateProjectionMatrix();

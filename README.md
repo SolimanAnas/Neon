@@ -18,7 +18,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 - [x] Speed and spawn rate rise over time
 - [x] Best time saved on the device
 - [x] Touch and keyboard controls, landscape and portrait
-- [x] Art pack from `assets/`: textured rail, wall surfaces, gems, shield and crash effects and the logo in every theme, plus a night sky, city skyline, cloud sea and pylons on Midnight
+- [x] Art pack from `assets/`: textured rail, three gliders, wall surfaces with normal maps, gems, shield and crash effects and the logo in every theme, plus a night sky, city skyline, cloud sea and pylons on Midnight
 
 ## Run locally
 
@@ -31,6 +31,8 @@ npx serve .
 Opening `index.html` straight from disk also works, but browsers block the art files there, so the game uses its built-in shapes.
 
 ## Art
+
+The v2 ship models replace their procedural counterparts independently. Colour shifts tint the emissive details on all three. A missing normal map leaves its wall pattern intact. The menu sound button remembers its setting, and the pause control uses the same pause state as switching away from the game. The SVG sprite supplies the control icons. The install manifest uses the v2 app icon and the page references the feature graphic for link previews.
 
 `art.js` loads the models and textures in `assets/` after the first frame, so the game starts without waiting for them. Each piece replaces its built-in shape only once it has loaded; if a file fails, that piece keeps the built-in look. Obstacles keep their generated shapes and only take the art's surfaces, so collisions and the 60° opening rule are unchanged. To check the models the game reads, run:
 
@@ -55,5 +57,5 @@ Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build st
 - [ ] Tilt steering (needs a native wrapper such as Capacitor)
 - [ ] Music and better sound effects
 - [ ] Curved rail sections
-- [ ] PWA manifest and icons
+- [x] PWA manifest and icons
 - [ ] Google Play build with ads between runs
