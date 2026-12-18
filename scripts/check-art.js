@@ -6,6 +6,15 @@ const { readGLB } = require("../art.js");
 
 const root = path.join(__dirname, "..");
 const files = [
+  "assets/models/ship-arrow.glb",
+  "assets/models/ship-interceptor.glb",
+  "assets/models/ship-twin.glb",
+  "assets/textures/danger-normal.png",
+  "assets/textures/phase-cyan-normal.png",
+  "assets/textures/phase-magenta-normal.png",
+  "assets/ui/ui-icons.svg",
+  "assets/ui/app-icon.png",
+  "assets/ui/feature-graphic.png",
   "assets/models/rail-segment.glb",
   "assets/models/pickup-gem.glb",
   "assets/models/background-structures.glb",
@@ -44,7 +53,27 @@ function range(array, axis) {
   return [min, max];
 }
 
+function checkShip(glb) {
+  if (glb.material.maps.emissive < 0) fail("ship has no emissive map");
+  const p = glb.attributes.POSITION.array;
+  for (const [axis, low, high] of [
+    [0, -0.14, 0.14],
+    [1, 0, 0.10],
+    [2, -0.23, 0.23],
+  ]) {
+    const [min, max] = range(p, axis);
+    if (min < low - 1e-6 || max > high + 1e-6)
+      fail("ship outside player envelope on axis " + axis);
+    if (axis === 1 && Math.abs(min) > 1e-6) fail("ship underside off origin");
+  }
+  const count = glb.index ? glb.index.array.length : p.length / 3;
+  if (count / 3 >= 600) fail("ship too detailed");
+}
+
 const expect = {
+  "ship-arrow.glb": checkShip,
+  "ship-interceptor.glb": checkShip,
+  "ship-twin.glb": checkShip,
   "rail-segment.glb": (glb) => {
     const p = glb.attributes.POSITION.array;
     const [z0, z1] = range(p, 2);
