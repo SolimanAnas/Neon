@@ -6,6 +6,7 @@ const { readGLB } = require("../art.js");
 
 const root = path.join(__dirname, "..");
 const files = [
+  "visuals.js",
   "assets/models/ship-arrow.glb",
   "assets/models/ship-interceptor.glb",
   "assets/models/ship-twin.glb",
@@ -88,7 +89,11 @@ const expect = {
       if (glb.material.maps[key] < 0) fail("rail has no " + key + " map");
   },
   "pickup-gem.glb": (glb) => {
-    if (glb.material.maps.emissive < 0) fail("gem has no emissive map");
+    const embedded = glb.images[glb.material.maps.emissive];
+    if (!embedded) return fail("gem has no emissive map");
+    const map = path.join(root, "assets/textures/gem-emissive.png");
+    if (fs.existsSync(map) && !fs.readFileSync(map).equals(embedded.bytes))
+      fail("external gem map differs from the embedded map");
   },
   "background-structures.glb": (glb) => {
     if (glb.material.maps.emissive < 0) fail("pylons have no emissive map");
@@ -112,6 +117,18 @@ for (const [name, check] of Object.entries(expect)) {
   } catch (error) {
     fail(name + ": " + error.message);
   }
+}
+
+
+// Keep the atlas windows in sync with the 256 px animation cells. A wrong
+// grid can still decode successfully and bleed adjacent frames into play.
+for (const [name, rows] of [["shield", 2], ["crash", 3]]) {
+  const file = path.join(root, "assets/fx/fx-" + name + ".png");
+  if (!fs.existsSync(file)) continue;
+  const data = fs.readFileSync(file);
+  if (data.length < 24 || data.readUInt32BE(16) !== 1024 ||
+      data.readUInt32BE(20) !== rows * 256)
+    fail(name + " must use a 4 by " + rows + " sheet of 256 px frames");
 }
 
 if (failed) process.exit(1);

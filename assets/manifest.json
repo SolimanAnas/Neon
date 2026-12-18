@@ -2,29 +2,33 @@
   {
     "file": "fx/fx-crash.png",
     "type": "png",
-    "bytes": 174100,
+    "bytes": 140998,
     "triangles": 0,
     "dimensions": [1024, 768]
   },
   {
     "file": "fx/fx-shield.png",
     "type": "png",
-    "bytes": 221200,
+    "bytes": 115418,
     "triangles": 0,
     "dimensions": [1024, 512]
   },
   {
     "file": "fx/fx-speed-lines.png",
     "type": "png",
-    "bytes": 4438,
+    "bytes": 14172,
     "triangles": 0,
     "dimensions": [512, 512]
   },
   {
     "file": "models/background-structures.glb",
     "type": "glb",
-    "bytes": 65124,
-    "triangles": 644
+    "bytes": 81608,
+    "triangles": 984,
+    "dimensions": [1024, 1024],
+    "embedded": {
+      "emissive": [1024, 1024]
+    }
   },
   {
     "file": "models/obstacle-bar.glb",
@@ -247,8 +251,12 @@
   {
     "file": "models/pickup-gem.glb",
     "type": "glb",
-    "bytes": 4296,
-    "triangles": 8
+    "bytes": 26964,
+    "triangles": 32,
+    "dimensions": [512, 512],
+    "embedded": {
+      "emissive": [512, 512]
+    }
   },
   {
     "file": "models/rail-segment-curve.glb",
@@ -298,6 +306,20 @@
     "embedded": {
       "emissive": [512, 512]
     }
+  },
+  {
+    "file": "previews/boost-flight.webp",
+    "type": "webp",
+    "bytes": 133998,
+    "triangles": 0,
+    "dimensions": [1290, 618]
+  },
+  {
+    "file": "previews/midnight-flight.webp",
+    "type": "webp",
+    "bytes": 127634,
+    "triangles": 0,
+    "dimensions": [618, 1290]
   },
   {
     "file": "previews/app-icon.png",
@@ -526,7 +548,7 @@
   {
     "file": "textures/gem-emissive.png",
     "type": "png",
-    "bytes": 2116,
+    "bytes": 22466,
     "triangles": 0,
     "dimensions": [512, 512]
   },
@@ -638,7 +660,7 @@
   {
     "file": "ui/ui-logo-neon-rail.png",
     "type": "png",
-    "bytes": 83260,
+    "bytes": 19551,
     "triangles": 0,
     "dimensions": [2048, 512]
   }
