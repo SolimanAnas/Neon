@@ -1372,6 +1372,7 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="vault.css">
   </head>
   <body>
     <div id="sky">
@@ -1435,6 +1436,16 @@
     <div class="hud side" id="sl">&#x2039;</div>
     <div class="hud side" id="sr">&#x203a;</div>
     <div class="hud" id="hint"></div>
+    <div class="hud" id="powerHud" hidden></div>
+    <dialog id="vault" aria-labelledby="vaultTitle">
+      <header>
+        <h2 id="vaultTitle">Vault</h2>
+        <span id="vaultCount"></span>
+        <button type="button" id="closeVault" aria-label="Close Vault" autofocus>×</button>
+      </header>
+      <section><h3>Power-ups</h3><div id="vaultPowers"></div></section>
+      <section><h3>Hidden finds</h3><div id="vaultSecrets"></div></section>
+    </dialog>
     <div id="flightActions" role="group" aria-label="Boost meter">
       <div class="boost-readout">
         <span id="boostStatus">BOOST READY</span>
@@ -1590,6 +1601,12 @@
         </div>
         <nav class="menu-links" aria-label="Game information">
           <a href="privacy.html">Privacy policy</a>
+          <button type="button" id="openVault" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+              <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/>
+            </svg>Vault
+          </button>
           <button type="button" hidden id="checkUpdate">
             Check for updates
           </button>
@@ -1672,6 +1689,8 @@
     <script src="levels.js"></script>
     <script src="lives.js"></script>
     <script src="boost.js"></script>
+    <script src="vault.js"></script>
+    <script src="vault-view.js"></script>
     <script src="music.js"></script>
     <script src="art.js"></script>
     <script src="visuals.js"></script>
@@ -2452,6 +2471,16 @@
         const boostRun = new boostRules.Boost();
         let boostPower = 0;
         let boostState = "";
+        const vaultRules = window.NeonVault;
+        const finds = new vaultRules.Run();
+        const played = new Set();
+        let storage;
+        try { storage = window.localStorage; } catch {}
+        const collection = vaultRules.collection(storage);
+        const discover = window.NeonVaultView.bindVault(collection, applyShipColour);
+        const pickups = window.NeonVaultView.create(THREE, world, glow.material.map);
+        const powerHud = $("powerHud");
+        let entryAngle = 0;
         const boostMeter = $("flightActions");
         const boostStatus = $("boostStatus");
         const boostTime = $("boostTime");
@@ -2475,7 +2504,7 @@
         }
 
         function boost() {
-          if (state !== "play" || !boostRun.trigger(t)) return;
+          if (state !== "play" || finds.bonus || !boostRun.trigger(t)) return;
           renderBoost();
           tone(240, 0.28, "triangle", 0.11, 640);
         }
@@ -2512,20 +2541,33 @@
         }
 
         function applyShipColour() {
-          const hue = THEMES[themeKey].ship[0];
+          const ice = collection.equipped.hull === "white";
+          const trail = collection.equipped.trail;
+          const hue = ice ? 0xe9faff : THEMES[themeKey].ship[0];
+          const exhaust = trail === "gold" ? 0xffae20 : trail === "comet" ? 0x298aff : hue;
           shipMat.color.setHex(hue);
           canopyMat.color.setHex(hue).multiplyScalar(0.34);
-          glow.material.color.setHex(hue);
-          gemHalo.color.setHex(hue);
-          if (jets) jets.material.uniforms.tint.value.setHex(hue);
+          glow.material.color.setHex(exhaust);
+          gemHalo.color.setHex(THEMES[themeKey].ship[0]);
+          if (jets) jets.material.uniforms.tint.value.setHex(exhaust);
           shipMat.emissive.setHex(hue);
           for (const model of Object.values(shipModels)) {
-            if (model.userData.hull) model.userData.hull.emissive.setHex(hue);
+            const hull = model.userData.hull;
+            if (hull) {
+              hull.emissive.setHex(hue);
+              hull.color.setHex(ice ? 0xe1f5ff : 0x5374b0);
+            }
           }
           shipEdges.color.setHex(hue).lerp(new THREE.Color(0xffffff), 0.55);
         }
 
         function clearWorld() {
+          finds.reset();
+          pickups.clear();
+          setPhantom(false);
+          bonusMusic?.reset();
+          powerHud.hidden = true;
+          document.body.classList.remove("in-burrow");
           for (const o of obs) world.remove(o.g);
           for (const g of gemList) world.remove(g.m);
           obs = [];
@@ -2662,6 +2704,8 @@
             levelRules.speed(runProfile, arrival + secs + ob.extraSecs);
           const angle = heartPlan.next(ob, approach);
           lastGate = addObstacle(gateZ, ob.parts, ob.spin, ob.rot);
+          lastGate.gap = ob.gap;
+          lastGate.heart = angle;
           if (angle !== null) addHeart(heartZ, angle);
         }
 
@@ -2685,13 +2729,112 @@
           hintTimer = secs;
         }
 
+        function setPhantom(on) {
+          const hull = shipModels[shipKey].userData.hull || shipMat;
+          if (hull.transparent === on) return;
+          hull.transparent = on;
+          hull.opacity = on ? .36 : 1;
+          hull.needsUpdate = true;
+        }
+
+        function showPower() {
+          const key = finds.bonus ? "portal" : finds.power;
+          powerHud.hidden = !key;
+          if (!key) return;
+          const item = vaultRules.items[key];
+          const label = key === "shock" ? finds.charges + " left" :
+            Math.ceil(finds.bonus || finds.end - t) + "s";
+          const text = item.name + " · " + label;
+          if (powerHud.textContent !== text) {
+            powerHud.style.color = item.color;
+            powerHud.textContent = text;
+          }
+        }
+
+        function showCourse(visible) {
+          for (const o of obs) o.g.visible = visible && !o.broken;
+          for (const g of gemList) g.m.visible = visible;
+          for (const h of hearts) h.mesh.visible = visible;
+          pickups.bonus(!visible, entryAngle);
+          document.body.classList.toggle("in-burrow", !visible);
+        }
+
+        function moveFinds(dz, previousTheta) {
+          const offer = finds.offer;
+          if (!offer) {
+            const lookAhead = levelRules.speed(runProfile, t + 86 / speed);
+            finds.plan(t, obs, lookAhead, window.NeonRailObstacles);
+            if (finds.offer) hint(vaultRules.items[finds.offer.key].name + " ahead", 1.2);
+            return;
+          }
+          const caught = boostRules.sweptHit(
+            offer.z, dz, .35, previousTheta - offer.angle,
+            theta - previousTheta, vaultRules.tolerance,
+          );
+          offer.z += dz;
+          if (!caught && offer.z <= .35) return;
+          const key = finds.resolve(t, caught);
+          if (!key) return;
+          discover(key);
+          tone(690, .2, "triangle", .1, 1380);
+          const item = vaultRules.items[key];
+          if (key === "portal") {
+            entryAngle = theta;
+            omega = 0;
+            music?.pause();
+            playMusic();
+            showCourse(false);
+            hint("Rabbit Hole · +5 per crystal", 2);
+          } else if (key === "white") {
+            hint("White Rabbit · Follow the violet ring!", 2);
+          } else if (item.slot) {
+            hint(item.reward + " · Equip in Vault", 2);
+          } else {
+            hint(item.name + " activated", 1);
+          }
+        }
+
+        // The normal run clock, gate positions, power-ups and Boost all
+        // freeze during this detour. Only crystal points carry back.
+        function flyBonus(dt) {
+          const step = Math.min(finds.bonus, dt);
+          const dz = 18 * step;
+          const before = theta;
+          omega += (steer() * 3.3 - omega) * Math.min(1, step * 12);
+          theta += omega * step;
+          for (const m of pickups.gems) {
+            if (!m.visible) continue;
+            const z = m.position.z;
+            m.position.z += dz;
+            m.rotation.y += step * 3;
+            if (boostRules.sweptHit(z, dz, .42, before - m.userData.angle, theta - before, .33)) {
+              m.visible = false;
+              finds.crystals++;
+              points += 5;
+              $("runPoints").textContent = points + " PTS";
+              tone(840 + finds.crystals * 24, .16, "sine", .11, 1460);
+            } else if (m.position.z > 2) m.visible = false;
+          }
+          finds.bonus -= step;
+          if (!finds.bonus) {
+            theta = entryAngle;
+            omega = 0;
+            inv = Math.max(inv, .8);
+            showCourse(true);
+            bonusMusic?.reset();
+            playMusic();
+            hint("Back on track · +" + finds.crystals * 5 + " points", 1.6);
+          }
+          return dz;
+        }
+
         function clearCrashTimers() {
           clearTimeout(crashOverlayTimer);
           clearTimeout(retryTimer);
         }
 
         function start() {
-          if (exitDialog.open || $("play").disabled) return;
+          if (exitDialog.open || $("vault").open || $("play").disabled) return;
           launchZ = state === "menu" && !reduceMotion.matches ? menuZ : 0;
           if (state === "menu") guardRun();
           clearCrashTimers();
@@ -2703,6 +2846,9 @@
           finishThemeSwap();
           resetInput();
           clearWorld();
+          played.add(themeKey);
+          if (played.size === keys.length && !collection.found.has("comet"))
+            finds.pending = "comet";
           t = 0;
           points = cleared = boostPoints = 0;
           unlockedThisRun = null;
@@ -2961,6 +3107,7 @@
         let ac = null,
           soundOn = true;
         const music = window.NeonRailMusic?.createPlayer();
+        const bonusMusic = window.NeonRailMusic?.createPlayer();
         const volume = $("musicVolume");
         const soundButton = $("sound");
         try {
@@ -2984,9 +3131,11 @@
           au();
           if (!music) return;
           $("musicSettings").hidden = false;
-          $("musicTitle").textContent = window.NeonRailMusic.titles[levelKey];
+          const player = finds.bonus ? bonusMusic : music;
+          const key = finds.bonus ? "burrow" : levelKey;
+          $("musicTitle").textContent = window.NeonRailMusic.titles[key];
           showVolume();
-          if (soundOn && ac) music.play(ac, levelKey, volume.valueAsNumber / 100);
+          if (soundOn && ac) player.play(ac, key, volume.valueAsNumber / 100);
         }
         function syncSound() {
           const state = soundOn ? "Sound on" : "Sound off";
@@ -3012,6 +3161,7 @@
             tone(520, 0.1, "sine", 0.07, 710);
           } else {
             music?.pause();
+            bonusMusic?.pause();
           }
         }
         soundButton.addEventListener("click", toggleSound);
@@ -3119,7 +3269,7 @@
           return (r ? 1 : 0) - (l ? 1 : 0);
         }
         addEventListener("keydown", (e) => {
-          if (exitDialog.open) return;
+          if (exitDialog.open || $("vault").open) return;
           if (e.target === volume && e.key !== "Escape") return;
           const k = e.key;
           if (k === "Escape" && !e.repeat) {
@@ -3367,7 +3517,7 @@
         function pauseRun() {
           if (state !== "play") return;
           state = "pause";
-          music?.pause();
+          (finds.bonus ? bonusMusic : music)?.pause();
           resetInput();
           document.body.classList.remove("in-run");
           $("pause").classList.remove("hide");
@@ -3470,6 +3620,7 @@
             group.clear();
             group.userData.hull = hull;
             group.add(new THREE.Mesh(m.geometry, hull));
+            applyShipColour();
           }
 
           // Rail: 10 m segments tiled along the track and scrolled.
@@ -4083,7 +4234,9 @@
           }
           let dz = 0;
 
-          if (state === "play") {
+          if (state === "play" && finds.bonus) {
+            dz = flyBonus(dt);
+          } else if (state === "play") {
             const previousTime = t;
             const previousTheta = theta;
             t += dt;
@@ -4109,9 +4262,11 @@
               Math.min(1, dt * 15);
             // Scale motion and steering together. The obstacle angles and
             // distance per degree steered do not change during a boost.
-            const motionDt = boostRun.advance(previousTime, t);
-            omega += (target - omega) * Math.min(1, motionDt * 12);
-            theta += omega * motionDt;
+            finds.tick(t);
+            const steeringDt = boostRun.advance(previousTime, t);
+            const motionDt = steeringDt * (finds.power === "warp" ? .6 : 1);
+            omega += (target - omega) * Math.min(1, steeringDt * 12);
+            theta += omega * steeringDt;
             renderBoost();
             if (inv > 0) inv -= dt;
             if (t > 2.5) {
@@ -4131,7 +4286,13 @@
                 o.g.rotation.z = -o.rot;
               }
               const hitDepth = DEPTH / 2 + 0.2;
-              if (
+              if (previousZ < -4 && o.z >= -4 && finds.breakGate(o)) {
+                o.g.visible = false;
+                pickups.shatter(o.z);
+                tone(210, .24, "sawtooth", .09, 40);
+              }
+              if (finds.power === "phantom" && o.z >= -hitDepth) o.phased = true;
+              if (!o.broken && !o.phased &&
                 state === "play" &&
                 !o.hit &&
                 inv <= 0 &&
@@ -4163,7 +4324,7 @@
                   }
                 }
               }
-              if (o.z > hitDepth && state === "play") {
+              if (!o.broken && o.z > hitDepth && state === "play") {
                 const crossed =
                   dz > 0 ? Math.max(0, (hitDepth - previousZ) / dz) : 0;
                 awardPoint(o, previousTime + dt * Math.min(1, crossed));
@@ -4181,6 +4342,14 @@
               i--
             ) {
               const g = gemList[i];
+              if (finds.power === "magnet" && g.z >= -12 && g.z < 0) {
+                const gap = wrap(g.a - theta);
+                if (Math.abs(gap) <= 1.65) {
+                  g.a = theta + gap * Math.max(0, 1 - dz / Math.max(.01, -g.z - .6));
+                  g.m.position.x = Math.sin(g.a) * (R + .19);
+                  g.m.position.y = Math.cos(g.a) * (R + .19);
+                }
+              }
               g.z += dz;
               g.m.position.z = g.z;
               g.m.rotation.z = -theta;
@@ -4213,11 +4382,8 @@
               }
             }
 
+            if (state === "play") moveFinds(dz, previousTheta);
             $("time").textContent = runTime(t);
-            if (hintTimer > 0) {
-              hintTimer -= dt;
-              if (hintTimer <= 0) $("hint").classList.remove("show");
-            }
           } else if (state === "menu") {
             theta += dt * 0.25;
             dz = dt * 8;
@@ -4232,6 +4398,15 @@
             tex.offset.y -= (dz * REP_Y) / LEN;
             gridScroll = (gridScroll + dz) % CELL;
             gridGroup.position.z = gridScroll;
+          }
+          if (state === "play") {
+            if (hintTimer > 0) {
+              hintTimer -= dt;
+              if (hintTimer <= 0) $("hint").classList.remove("show");
+            }
+            pickups.update(finds.offer, t, dt, dz, reduceMotion.matches);
+            setPhantom(finds.power === "phantom");
+            showPower();
           }
           art.update(dt, dz);
           document.body.classList.toggle("in-run", state === "play");

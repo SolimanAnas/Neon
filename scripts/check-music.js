@@ -6,9 +6,9 @@ const { setImmediate: tick } = require("node:timers/promises");
 const { order } = require("../levels.js");
 const { titles, createPlayer } = require("../music.js");
 
-assert.deepEqual(Object.keys(titles), order);
+assert.deepEqual(Object.keys(titles), [...order, "burrow"]);
 const worker = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
-for (const key of order) {
+for (const key of Object.keys(titles)) {
   const bytes = fs.readFileSync(path.join(__dirname, "../assets/music", key + ".mp3"));
   assert.equal(bytes.toString("ascii", 0, 3), "ID3");
   assert(worker.includes('"' + key + '"'), "Missing offline track for " + key);

@@ -27,4 +27,5 @@ jobs:
           node scripts/check-art.js
           node scripts/check-music.js
           node scripts/check-lives.js
+          node scripts/check-vault.js
           node scripts/check-boost.js

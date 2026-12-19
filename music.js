@@ -1,4 +1,4 @@
-// One decoded stereo loop at a time. The audio clock keeps the beat independent
+// One stereo loop per player. The audio clock keeps the beat independent
 // of rendering, game speed and Boost. Never suspend the shared effects context.
 (function (root) {
   "use strict";
@@ -9,6 +9,7 @@
     rush: "Afterburn",
     overdrive: "Ion Storm",
     redline: "Escape Speed",
+    burrow: "Moon Jump",
   });
 
   function createPlayer() {
