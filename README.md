@@ -54,7 +54,7 @@ Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build st
 ## Roadmap
 
 - [ ] Tilt steering (needs a native wrapper such as Capacitor)
-- [ ] Music and better sound effects
+- [x] Original electronic soundtrack for each level and layered crash effects
 - [ ] Curved rail sections
 - [x] Installable PWA with offline play and update prompts
 - [ ] Google Play build with ads between runs
@@ -65,9 +65,24 @@ The five themes tint the same cloud deck and skyline independently. The skyline 
 
 Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. Touch both sides at once to trigger it, then lift one finger to steer, or use B or Space. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. The Velocity unlock counts gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
 
+### Level soundtracks
+
+Each level has an original 32-bar stereo loop. Start a run with Sound enabled. Pause to see the track name and adjust music volume. Set it to zero to keep effects only. Use Sound on the menu or Game sound on Pause to mute or restore both. The browser remembers your settings.
+
+| Level | Track | BPM |
+| --- | --- | ---: |
+| Starter | [First Light](assets/music/starter.mp3) | 120 |
+| Cruise | [Coastline](assets/music/cruise.mp3) | 126 |
+| Velocity | [Slipstream](assets/music/velocity.mp3) | 134 |
+| Rush | [Afterburn](assets/music/rush.mp3) | 144 |
+| Overdrive | [Ion Storm](assets/music/overdrive.mp3) | 156 |
+| Redline | [Escape Speed](assets/music/redline.mp3) | 174 |
+
+Music pauses on a crash or when the game is hidden. Continue and Run again pick up the beat where it stopped. Returning to the menu resets playback. The service worker caches the six MP3 files (about 4.5 MiB) for offline play. A missing track leaves the game playable. Run `node scripts/check-music.js` to check track coverage and playback transitions.
+
 ### Ships and run controls
 
-Arrow, Interceptor and Twin-fin load independently and retain their built-in silhouettes if art is unavailable. Changing hulls does not change steering or collision. Use Pause in the top left or press Escape. Sound on the menu is remembered after reloading.
+Arrow, Interceptor and Twin-fin load independently and retain their built-in silhouettes if art is unavailable. Changing hulls does not change steering or collision. Use Pause in the top left or press Escape. The menu and pause sound controls share one saved setting.
 
 The steel rail maps once per 10 m segment. Moving guide lights follow its panel channels and brighten during Boost. The three ship models use separate nozzle positions. The exhaust stays aligned with the nozzles and lengthens during Boost. The gate lights follow the edges of each generated arc. All wall colours still require dodging.
 
