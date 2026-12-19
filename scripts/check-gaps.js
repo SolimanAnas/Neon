@@ -74,13 +74,11 @@ function playRun(seed) {
   let t = 0,
     speed = profile.start,
     theta = 0,
-    omega = 0,
-    distAcc = 0,
-    nextGap = speed * (profile.spacing - 0.05);
+    omega = 0;
   const obs = [];
-  function spawn(z, secs) {
-    const ob = gen.next(t * profile.pattern, secs);
-    const extra = ob.extraSecs * speed;
+  function spawn(z, secs, arrival = 0) {
+    const ob = gen.next(arrival * profile.pattern, secs);
+    const extra = ob.extraSecs * L.speed(profile, arrival);
     obs.push({
       z: z - extra,
       parts: ob.parts,
@@ -90,11 +88,17 @@ function playRun(seed) {
       ob,
     });
     log.push({ secs, ob });
-    return extra;
   }
   gen.reset(0);
-  const e1 = spawn(-40, 2);
-  distAcc = -spawn(-40 - L.openingDistance(profile) - e1, 1.8);
+  spawn(L.firstGateZ, 2);
+  function fillTrack() {
+    while (obs.at(-1).z > SPAWN_Z) {
+      const before = obs.at(-1).z;
+      const { secs, distance, arrival } = L.nextGate(profile, t, before);
+      spawn(before - distance, secs, arrival);
+    }
+  }
+  fillTrack();
 
   while (t < SECONDS) {
     t += DT;
@@ -122,12 +126,6 @@ function playRun(seed) {
     theta += omega * DT;
 
     const dz = speed * DT;
-    distAcc += dz;
-    if (distAcc >= nextGap) {
-      distAcc = -spawn(SPAWN_Z, nextGap / speed);
-      const interval = L.interval(profile, t);
-      nextGap = interval * speed;
-    }
     for (let i = obs.length - 1; i >= 0; i--) {
       const o = obs[i];
       o.z += dz;
@@ -144,6 +142,7 @@ function playRun(seed) {
       }
       if (o.z > 7) obs.splice(i, 1);
     }
+    fillTrack();
   }
   return { crashed: false, t, seed, log };
 }

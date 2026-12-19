@@ -63,7 +63,7 @@ Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build st
 
 The five themes tint the same cloud deck and skyline independently. The skyline banks gently while the rail and obstacles still rotate with steering. Sunset’s sky and sun follow the skyline, and its towers use a separate dusk haze so the windows remain visible. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
 
-Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. Touch both sides at once to trigger it, then lift one finger to steer, or use B or Space. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. Unlocks count gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
+Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. Touch both sides at once to trigger it, then lift one finger to steer, or use B or Space. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. The Velocity unlock counts gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
 
 ### Ships and run controls
 
@@ -77,11 +77,11 @@ These WebGL captures use fixed obstacle and pickup placements for review. The ga
 
 Choose from six numbered levels on the home screen: Starter, Cruise, Velocity, Rush, Overdrive, and Redline. Velocity is the original pace and keeps existing best times. Each other level has its own record.
 
-Starter and Cruise start unlocked. Clear 10 gates in Cruise, 14 in Velocity, 18 in Rush, and 22 in Overdrive in one run to unlock the next level. Point records and unlocks are saved on the device.
+Starter and Cruise start unlocked. Clear 10 gates in one Cruise run to unlock Velocity. Survive 60 seconds in one run on Velocity, Rush, or Overdrive to unlock Rush, Overdrive, or Redline respectively. Records are saved on the device. Existing best times count; old gate totals don’t substitute for the new time milestones. Obstacles start closer together and tighten as the run progresses.
 
 ### Pickups
 
-Each run can offer five hearts, starting at gates 2, 4, 7, 11 and 16. A heart waits for a clear approach through a stationary opening with enough time to steer. The first two require different steering positions. Each heart lets you continue after a crash, keeping time, points and remaining hearts. Run again starts fresh.
+Each run can offer five hearts, starting at gates 2, 4, 7, 11 and 16. A heart waits for a clear approach through a stationary opening with enough time to steer. The first two require different steering positions. Each heart lets you continue after a crash, keeping time, points and remaining hearts. Run again starts fresh. Crashes freeze the rail while the ship recoils, with a layered impact sound and a short vibration on supported devices. The sound toggle also mutes crash vibration, and reduced motion disables the flash, recoil, and camera shake.
 
 The five diamonds show progress toward a shield. The opening gem has a 70% chance of appearing. Later gem chances are 35% per spawn. Run `node scripts/check-lives.js` to check heart placement and pickup timing.
 
