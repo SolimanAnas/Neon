@@ -91,16 +91,18 @@ Open **Missions** for three daily and three weekly objectives. Each daily goal p
 
 Open **Hangar → Ships** to select a starter ship or check progress toward a new one.
 
-| Ship | Unlock |
-| --- | --- |
-| Viper | Reach rank 2 at 26 XP |
-| Falcon | Clear 100 gates without a hit across runs |
-| Spectre | Fly 45 unassisted seconds in one life |
-| Titan | Shatter 50 gates with Shockwave |
-| Eclipse | Unlock Redline |
-| Phantom X | Discover all three bunnies |
+| Ship      | Unlock                                    |
+| --------- | ----------------------------------------- |
+| Viper     | Reach rank 2 at 26 XP                     |
+| Falcon    | Clear 100 gates without a hit across runs |
+| Spectre   | Fly 45 unassisted seconds in one life     |
+| Titan     | Shatter 50 gates with Shockwave           |
+| Eclipse   | Unlock Redline                            |
+| Phantom X | Discover all three bunnies                |
 
 The pilot profile uses the local storage key `neonrail-pilot-v1`. Existing level and Vault saves count toward Eclipse and Phantom X. New cumulative counters start at zero. Run `node scripts/check-pilot.js` to verify rank thresholds, rewards, mission resets and spending.
+
+Pilot rewards and exhaust purchases update the latest local save. Modern browsers serialize these writes across open game tabs and installed windows. Run summaries show only rewards earned in that run.
 
 ### Ships and run controls
 

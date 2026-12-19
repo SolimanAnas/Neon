@@ -1463,7 +1463,14 @@
     <dialog id="hangar" aria-label="Pilot hangar">
       <header>
         <div id="pilotStats"></div>
-        <button id="closeHangar" type="button" aria-label="Close Hangar" autofocus>×</button>
+        <button
+          id="closeHangar"
+          type="button"
+          aria-label="Close Hangar"
+          autofocus
+        >
+          ×
+        </button>
       </header>
       <nav aria-label="Pilot sections">
         <button data-page="fleet">Ships</button>
@@ -1548,11 +1555,16 @@
         <div id="themeName"></div>
         <div id="ships">
           <button id="openHangar" aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 21 12 16 2 21Z M12 2v14"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2 22 21 12 16 2 21Z M12 2v14" />
+            </svg>
             <span>Hangar<small id="hangarShip"></small></span>
           </button>
           <button id="openMissions" aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m7 12 3 3 7-7" />
+            </svg>
             <span>Missions<small id="missionCount"></small></span>
           </button>
         </div>
@@ -2536,9 +2548,15 @@
           storage = window.localStorage;
         } catch {}
         const collection = vaultRules.collection(storage);
-        const pilot = window.NeonPilot.create(storage);
+        const pilot = window.NeonPilot.create(
+          storage,
+          undefined,
+          navigator.locks,
+        );
         function locks() {
-          const rabbits = ["white", "gold", "comet"].filter(key => collection.found.has(key));
+          const rabbits = ["white", "gold", "comet"].filter((key) =>
+            collection.found.has(key),
+          );
           return pilot.requirements(
             levelRules.unlocked("redline", levelPoints, unlockTimes),
             rabbits.length,
@@ -2546,8 +2564,8 @@
         }
         const discover = window.NeonVaultView.bindVault(
           collection,
-          () => {
-            if (collection.equipped.trail) pilot.equip(null);
+          async () => {
+            if (collection.equipped.trail) await pilot.equip(null);
             applyShipColour();
           },
         );
@@ -2557,7 +2575,8 @@
           glow.material.map,
         );
         const powerHud = $("powerHud");
-        let entryAngle = 0, lifeStart = 0;
+        let entryAngle = 0,
+          lifeStart = 0;
         const boostMeter = $("flightActions");
         const boostStatus = $("boostStatus");
         const boostTime = $("boostTime");
@@ -2625,7 +2644,11 @@
           const effect = window.NeonPilot.trails[pilot.data.trail];
           const exhaust = effect
             ? parseInt(effect[1].slice(1), 16)
-            : trail === "gold" ? 0xffae20 : trail === "comet" ? 0x298aff : hue;
+            : trail === "gold"
+              ? 0xffae20
+              : trail === "comet"
+                ? 0x298aff
+                : hue;
           if (jets) jets.material.uniforms.effect.value = effect?.[2] || 0;
           shipMat.color.setHex(hue);
           canopyMat.color.setHex(hue).multiplyScalar(0.34);
@@ -2635,7 +2658,9 @@
           shipMat.emissive.setHex(hue);
           for (const model of Object.values(shipModels)) {
             model.userData.trim?.color.setHex(hue);
-            model.userData.edges?.color.setHex(hue).lerp(new THREE.Color(0xffffff), .48);
+            model.userData.edges?.color
+              .setHex(hue)
+              .lerp(new THREE.Color(0xffffff), 0.48);
             const hull = model.userData.hull;
             if (hull) {
               hull.emissive.setHex(hue);
@@ -2937,7 +2962,13 @@
         }
 
         function start() {
-          if (exitDialog.open || $("vault").open || $("hangar").open || $("play").disabled) return;
+          if (
+            exitDialog.open ||
+            $("vault").open ||
+            $("hangar").open ||
+            $("play").disabled
+          )
+            return;
           hangar.begin();
           lifeStart = 0;
           launchZ = state === "menu" && !reduceMotion.matches ? menuZ : 0;
@@ -3536,9 +3567,10 @@
           ship: () => shipKey,
           pick: pickShip,
           vaultTrail: () => vaultRules.items[collection.equipped.trail]?.reward,
-          exhaust(id) {
-            if (id && collection.equipped.trail) collection.equip(collection.equipped.trail);
-            pilot.equip(id);
+          async exhaust(id) {
+            if (!(await pilot.equip(id, true))) return;
+            if (id && collection.equipped.trail)
+              collection.equip(collection.equipped.trail);
             applyShipColour();
           },
         });
@@ -4334,7 +4366,10 @@
             const previousTheta = theta;
             t += dt;
             finds.advanceUnlockTime(previousTime, t);
-            if (Math.floor(finds.unlockTime - lifeStart) > Math.floor(previousUnlockTime - lifeStart))
+            if (
+              Math.floor(finds.unlockTime - lifeStart) >
+              Math.floor(previousUnlockTime - lifeStart)
+            )
               pilot.earn("seconds");
             speed = levelRules.speed(runProfile, t);
             const next =
