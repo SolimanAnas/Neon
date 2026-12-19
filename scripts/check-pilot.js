@@ -1,0 +1,181 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const P = require("../pilot.js");
+
+const store = new Map([["neonrail-vault", '{"found":["gold"]}']]);
+const storage = {
+  getItem: (key) => store.get(key),
+  setItem: (key, value) => store.set(key, value),
+};
+let date = new Date(2026, 2, 7, 23, 59);
+const load = () => P.create(storage, () => date);
+const pilot = load();
+const times = (n, fn) => {
+  for (let i = 0; i < n; i++) fn();
+};
+
+for (let rank = 2; rank <= 50; rank++) {
+  assert.equal(P.rankAt(P.threshold(rank) - 1), rank - 1);
+  assert.equal(P.rankAt(P.threshold(rank)), rank);
+}
+assert.equal(P.rankAt(100000), 50);
+assert.equal(pilot.status().rank, 1);
+assert(pilot.requirements(false, 0).viper);
+times(13, () => pilot.earn("seconds"));
+assert.equal(pilot.summary().xp, 26);
+assert.equal(pilot.summary().gems, 4);
+assert(!pilot.requirements(false, 0).viper);
+pilot.crash();
+assert.equal(pilot.summary().xp, 26);
+times(32, () => pilot.earn("seconds"));
+assert(pilot.requirements(false, 0).spectre);
+times(13, () => pilot.earn("seconds"));
+assert(!pilot.requirements(false, 0).spectre);
+pilot.begin();
+assert.equal(pilot.summary().xp, 0);
+times(99, () => pilot.earn("gates", true));
+times(49, () => pilot.earn("shatter"));
+assert(pilot.requirements(false, 0).falcon);
+assert(pilot.requirements(false, 0).titan);
+pilot.earn("gates");
+pilot.earn("shatter");
+assert(Object.values(load().requirements(true, 3)).every((value) => !value));
+assert(pilot.requirements(false, 2).phantomX);
+assert(pilot.requirements(false, 2).eclipse);
+
+// Track a full day's awards independently, including simultaneous mission
+// completions and any rank-ups, then repeat the events and reload.
+let expected = pilot.data.gems;
+function credit(event) {
+  const before = pilot.status().rank;
+  if (event === "gems") expected++;
+  for (const type of ["daily", "weekly"]) {
+    const list = pilot.missions(type);
+    const wins = list.filter(
+      (g) =>
+        (g.id === event || (event === "gates" && g.id === "fast")) &&
+        g.value + 1 === g.target,
+    );
+    expected += wins.reduce((sum, g) => sum + g.gems, 0);
+    if (
+      type === "daily" &&
+      wins.length &&
+      list.filter((g) => !g.done).length === wins.length
+    )
+      expected += 10;
+  }
+  pilot.earn(event, true);
+  for (let n = before + 1; n <= pilot.status().rank; n++)
+    expected += P.reward(n);
+  assert.equal(pilot.data.gems, expected);
+}
+for (const event of ["gates", "power", "seconds", "boost", "gems"])
+  times(500, () => credit(event));
+assert(
+  load()
+    .missions("daily")
+    .every((m) => m.done),
+);
+assert(
+  load()
+    .missions("weekly")
+    .every((m) => m.done),
+);
+assert.equal(load().data.gems, expected);
+assert.equal(load().refresh(), false);
+
+date = new Date(2026, 2, 8, 0, 1);
+assert(pilot.refresh());
+assert(pilot.missions("daily").every((m) => !m.value));
+assert(pilot.missions("weekly").every((m) => m.done));
+date = new Date(2026, 2, 9);
+assert(pilot.refresh());
+assert(pilot.missions("weekly").every((m) => !m.value));
+assert.equal(pilot.data.gems, expected);
+
+assert.equal(Object.keys(P.trails).length, 8);
+assert(!pilot.buy("unknown"));
+pilot.equip("solar");
+assert.equal(pilot.data.trail, null);
+assert(!P.create().buy("solar"));
+for (const [id, [, , , price]] of Object.entries(P.trails)) {
+  while (pilot.data.gems < price) pilot.earn("gems");
+  const before = pilot.data.gems;
+  assert(pilot.buy(id));
+  assert(!pilot.buy(id));
+  assert.equal(pilot.data.gems, before - price);
+  pilot.equip(id);
+  assert.equal(load().data.trail, id);
+}
+assert.equal(store.get("neonrail-vault"), '{"found":["gold"]}');
+assert.equal(P.create().status().persistent, false);
+for (const bad of [
+  "broken",
+  "null",
+  '{"xp":-50,"owned":["bogus"],"trail":"void"}',
+]) {
+  store.set("neonrail-pilot-v1", bad);
+  assert.equal(load().data.trail, null);
+  assert.equal(load().status().rank, 1);
+}
+const worker = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
+for (const file of ["pilot.js", "fleet.js", "hangar.js", "hangar.css"])
+  assert(worker.includes('"' + file + '"'));
+console.log(
+  "50 ranks, fleet unlocks, mission payouts and resets, wallet and 8 exhausts passed.",
+);
+
+async function sharedSave() {
+  const records = new Map();
+  const disk = {
+    getItem: (id) => records.get(id) ?? null,
+    setItem: (id, value) => records.set(id, value),
+  };
+  const now = () => new Date(2026, 11, 19, 12);
+  // Two simultaneously open instances must merge each reward into the latest
+  // shared snapshot. Run summaries should only count their own events.
+  let queue = Promise.resolve();
+  const locks = {
+    request(_id, fn) {
+      const next = queue.then(fn);
+      queue = next.catch(() => {});
+      return next;
+    },
+  };
+  const a = P.create(disk, now, locks);
+  const b = P.create(disk, now, locks);
+  await Promise.all([a.earn("gems"), b.earn("gems")]);
+  const recovered = P.create(disk, now);
+  assert.equal(recovered.data.gems, 2);
+  assert.equal(recovered.data.xp, 8);
+  assert.equal(a.summary().xp, 4);
+  assert.equal(b.summary().xp, 4);
+  a.refresh();
+  assert.equal(a.data.gems, 2);
+  while (P.create(disk, now).data.gems < 12) await a.earn("gems");
+  const savedBefore = P.create(disk, now).data.gems;
+  assert.deepEqual(
+    await Promise.all([a.equip("solar", true), b.equip("solar", true)]),
+    [true, true],
+  );
+  const after = P.create(disk, now);
+  assert.equal(after.data.gems, savedBefore - 12);
+  assert.deepEqual(after.data.owned, ["solar"]);
+  assert.equal(after.data.trail, "solar");
+
+  // Same scenario without Web Locks: sequential calls still read fresh storage.
+  const c = P.create(disk, now),
+    d = P.create(disk, now);
+  c.earn("gems");
+  d.earn("gems");
+  assert.equal(P.create(disk, now).data.gems, savedBefore - 10);
+  console.log(
+    "Two-session rewards and concurrent exhaust purchases preserve the shared save.",
+  );
+}
+sharedSave().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

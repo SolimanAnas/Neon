@@ -12,7 +12,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 ## Features
 
 - [x] Five themes: Midnight (default), Frost, Aurora, Acid and Sunset, picked with an animated toggle on the start screen
-- [x] Arrow, Interceptor and Twin-fin ships, with the same handling and collision size; your selection stays on the device
+- [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, and a saved Hangar loadout
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
 - [x] Gem shield
@@ -81,11 +81,34 @@ Each level has an original 32-bar stereo loop. Start a run with Sound enabled. P
 
 Music pauses on a crash or when the game is hidden. Continue and Run again pick up the beat where it stopped. Returning to the menu resets playback. The service worker caches the six level tracks and the bonus track (about 4.7 MiB) for offline play. A missing track leaves the game playable. Run `node scripts/check-music.js` to check track coverage and playback transitions.
 
+### Pilot progress
+
+Each gem you pick up adds one gem to your wallet and still counts toward the five-gem shield. Spending wallet gems in **Hangar → Exhaust** permanently unlocks and equips the selected effect for this browser. You can switch between purchased effects and Vault rewards for free. All unlocks come from playing.
+
+Earn 2 XP per full second of unassisted flight in a life, 3 XP per clean gate (5 during Boost), 4 XP per gem and 5 XP per power-up. The Rabbit Hole pauses flight progress. Broken gates, wall passes and shield hits earn no gate XP. Each rank up through 50 pays 4 gems, or 15 at multiples of five. The results screen shows cumulative rewards for the current run, including earlier lives. Choosing Continue keeps those totals.
+
+Open **Missions** for three daily and three weekly objectives. Each daily goal pays 35 XP and 4 gems, with 10 extra gems for finishing all three. Each weekly goal pays 150 XP and 20 gems. Rewards are automatic. Daily goals reset at local midnight and weekly goals reset on Monday. There is no streak requirement.
+
+Open **Hangar → Ships** to select a starter ship or check progress toward a new one.
+
+| Ship      | Unlock                                    |
+| --------- | ----------------------------------------- |
+| Viper     | Reach rank 2 at 26 XP                     |
+| Falcon    | Clear 100 gates without a hit across runs |
+| Spectre   | Fly 45 unassisted seconds in one life     |
+| Titan     | Shatter 50 gates with Shockwave           |
+| Eclipse   | Unlock Redline                            |
+| Phantom X | Discover all three bunnies                |
+
+The pilot profile uses the local storage key `neonrail-pilot-v1`. Existing level and Vault saves count toward Eclipse and Phantom X. New cumulative counters start at zero. Run `node scripts/check-pilot.js` to verify rank thresholds, rewards, mission resets and spending.
+
+Pilot rewards and exhaust purchases update the latest local save. Modern browsers serialize these writes across open game tabs and installed windows. Run summaries show only rewards earned in that run.
+
 ### Ships and run controls
 
 Arrow, Interceptor and Twin-fin load independently and retain their built-in silhouettes if art is unavailable. Changing hulls does not change steering or collision. Use Pause in the top left or press Escape. The menu and pause sound controls share one saved setting.
 
-The steel rail maps once per 10 m segment. Moving guide lights follow its panel channels and brighten during Boost. The three ship models use separate nozzle positions. The exhaust stays aligned with the nozzles and lengthens during Boost. The gate lights follow the edges of each generated arc. All wall colours still require dodging.
+The steel rail maps once per 10 m segment. Moving guide lights follow its panel channels and brighten during Boost. Each ship has its own nozzle positions. The exhaust stays aligned with the nozzles and lengthens during Boost. The gate lights follow the edges of each generated arc. All wall colours still require dodging.
 
 [Portrait flight](assets/previews/midnight-flight.webp) · [Landscape Boost](assets/previews/boost-flight.webp)
 

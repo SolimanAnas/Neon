@@ -92,6 +92,7 @@ window.NeonRailVisuals = (() => {
       uniforms: {
         tint: { value: new THREE.Color() },
         width: { value: 0.052 },
+        effect: { value: 0 },
         thrust: { value: 0 },
         clock: { value: 0 },
       },
@@ -110,7 +111,7 @@ window.NeonRailVisuals = (() => {
         }`,
       fragmentShader: `
         uniform vec3 tint;
-        uniform float thrust, clock;
+        uniform float thrust, clock, effect;
         varying vec2 jet;
         void main() {
           float fade = 1.-smoothstep(.02,1.,jet.y);
@@ -119,6 +120,30 @@ window.NeonRailVisuals = (() => {
           float plasma = exp(-4.*x) * fade;
           float core = (1.-smoothstep(.03,.21,x)) * fade * fade;
           vec3 beam = tint * plasma * (1.1+thrust) + vec3(.80,.95,1.) * core * (1.+.45*thrust);
+          // A single material keeps all eight effects aligned to the nozzles.
+          float u = jet.y;
+          float wave = 32.*u - clock*18.;
+          float rim = 1.-smoothstep(.02,.2,abs(x-.42));
+          if (effect == 1.) { // Solar flares
+            beam += vec3(1.,.37,.03)*rim*fade*(.6+.4*cos(wave));
+          } else if (effect == 2.) { // Frost crystals
+            beam += vec3(.44,1.,1.)*fade*max(0.,1.-3.*(abs(x-.48)+abs(fract(wave*.13)-.5)));
+          } else if (effect == 3.) { // Hollow double helix
+            beam = tint*fade*(.4+rim*1.7)*(1.+.6*sin(wave+jet.x*5.));
+          } else if (effect == 4.) { // Electric arc
+            float arc = .48*sin(wave*2.)*sin(14.*u+clock);
+            beam = .65*beam + vec3(.54,.8,1.)*fade*exp(-15.*abs(jet.x-arc));
+          } else if (effect == 5.) { // Silver dust
+            vec2 cell = vec2(5.*jet.x,40.*u-clock*12.);
+            float seed = fract(sin(dot(floor(cell),vec2(43.,71.)))*1457.);
+            beam += vec3(1.4)*fade*step(.71,seed)*(1.-smoothstep(.04,.38,length(fract(cell)-.5)));
+          } else if (effect == 6.) { // Twin flames
+            beam = (vec3(1.,.2,.03)*rim*(1.+.3*sin(wave)) + tint*plasma)*fade*1.8;
+          } else if (effect == 7.) { // Void rings
+            beam = tint*fade*(rim+1.5*pow(.5+.5*cos(wave+x*3.),6.));
+          } else if (effect == 8.) { // Ion pulses
+            beam *= 1.+.82*cos(20.*u-15.*clock);
+          }
           gl_FragColor = vec4(beam * flow, 1.);
         }`,
       side: THREE.DoubleSide,
