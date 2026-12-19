@@ -79,6 +79,21 @@ Choose from six numbered levels on the home screen: Starter, Cruise, Velocity, R
 
 Starter and Cruise start unlocked. Clear 10 gates in one Cruise run to unlock Velocity. Survive 60 seconds in one run on Velocity, Rush, or Overdrive to unlock Rush, Overdrive, or Redline respectively. Records are saved on the device. Existing best times count; old gate totals don’t substitute for the new time milestones. Obstacles start closer together and tighten as the run progresses.
 
+### Difficulty
+
+Each level sets how far the opening has to move between gates (`drift`) and how much of the full steering speed the gap timing assumes (`steer`). The opening zig-zags away from your line, blades are aimed at the line you are flying, gates narrow and spinners speed up as a run goes on, and speed keeps climbing after 100 seconds at 40 % of the early rate. Every gate still leaves a 60° opening you can reach in time; `node scripts/check-gaps.js` checks this on every level.
+
+Simulated runs without hearts or shields (40 runs per level, median survival):
+
+| Level     | Skilled player | Casual player |
+| --------- | -------------- | ------------- |
+| Starter   | about 4 min    | about 1 min   |
+| Cruise    | about 1 min 45 | about 40 s    |
+| Velocity  | about 70 s     | about 35 s    |
+| Rush      | about 50 s     | about 25 s    |
+| Overdrive | about 37 s     | about 20 s    |
+| Redline   | about 23 s     | about 17 s    |
+
 ### Pickups
 
 Each run can offer five hearts, starting at gates 2, 4, 7, 11 and 16. A heart waits for a clear approach through a stationary opening with enough time to steer. The first two require different steering positions. Each heart lets you continue after a crash, keeping time, points and remaining hearts. Run again starts fresh. Crashes freeze the rail while the ship recoils, with a layered impact sound and a short vibration on supported devices. The sound toggle also mutes crash vibration, and reduced motion disables the flash, recoil, and camera shake.

@@ -9,9 +9,11 @@
       start: 12.4,
       ramp: 0.21,
       spacing: 1.28,
-      floor: 0.76,
-      density: 0.008,
+      floor: 0.7,
+      density: 0.01,
       pattern: 0.72,
+      steer: 0.62,
+      drift: 0.34,
     }),
     cruise: Object.freeze({
       label: "Cruise",
@@ -19,9 +21,11 @@
       start: 12.95,
       ramp: 0.235,
       spacing: 1.19,
-      floor: 0.68,
-      density: 0.0095,
+      floor: 0.62,
+      density: 0.012,
       pattern: 0.86,
+      steer: 0.65,
+      drift: 0.42,
     }),
     velocity: Object.freeze({
       label: "Velocity",
@@ -30,8 +34,10 @@
       ramp: 0.24,
       spacing: 1.13,
       floor: 0.6,
-      density: 0.011,
+      density: 0.013,
       pattern: 1,
+      steer: 0.68,
+      drift: 0.5,
     }),
     rush: Object.freeze({
       label: "Rush",
@@ -40,8 +46,10 @@
       ramp: 0.265,
       spacing: 1.04,
       floor: 0.54,
-      density: 0.0115,
+      density: 0.0135,
       pattern: 1.14,
+      steer: 0.7,
+      drift: 0.52,
     }),
     overdrive: Object.freeze({
       label: "Overdrive",
@@ -50,8 +58,10 @@
       ramp: 0.29,
       spacing: 0.96,
       floor: 0.5,
-      density: 0.012,
+      density: 0.014,
       pattern: 1.28,
+      steer: 0.74,
+      drift: 0.6,
     }),
     redline: Object.freeze({
       label: "Redline",
@@ -60,8 +70,10 @@
       ramp: 0.35,
       spacing: 0.88,
       floor: 0.47,
-      density: 0.013,
+      density: 0.015,
       pattern: 1.6,
+      steer: 0.78,
+      drift: 0.68,
     }),
   });
 
@@ -94,7 +106,11 @@
   };
   const valid = (key) => Object.prototype.hasOwnProperty.call(profiles, key);
   const get = (key) => profiles[valid(key) ? key : defaultLevel];
-  const speed = (p, t) => p.start + Math.min(t, 100) * p.ramp;
+  // Speed climbs quickly for the first 100 seconds, then keeps climbing at
+  // 40 % of that rate, so long runs keep getting harder instead of levelling
+  // off.
+  const speed = (p, t) =>
+    p.start + Math.min(t, 100) * p.ramp + Math.max(0, t - 100) * p.ramp * 0.4;
   const interval = (p, t) => Math.max(p.floor, p.spacing - t * p.density);
   const firstGateZ = -30;
   // Space from the preceding gate using its approximate arrival speed.

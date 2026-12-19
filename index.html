@@ -2570,7 +2570,7 @@
         const gen = window.NeonRailObstacles.createGenerator();
         const heartPlan = lifeRules.createPlanner(window.NeonRailObstacles);
         function spawn(z, secs, arrival = 0) {
-          const ob = gen.next(arrival * runProfile.pattern, secs);
+          const ob = gen.next(arrival * runProfile.pattern, secs, runProfile);
           const gateZ =
             z - ob.extraSecs * levelRules.speed(runProfile, arrival);
           const heartZ = gateZ + lifeRules.HEART_LEAD;

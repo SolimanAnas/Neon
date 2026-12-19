@@ -9,13 +9,19 @@
  *  1. It leaves an open arc of at least MIN_OPEN (60 degrees) with no wall of
  *     any colour, measured after the ship's own collision width.
  *  2. From every angle where a player could have survived the previous
- *     obstacle (including passing a colour wall by switching colour), an open
- *     arc of this obstacle can be reached in the time between the two at
- *     SAFETY times the maximum steering speed. When the normal spacing is too
- *     short, the obstacle is pushed further back to give that time.
+ *     obstacle, an open arc of this obstacle can be reached in the time
+ *     between the two at the level's share of the maximum steering speed
+ *     (SAFETY on the easiest levels, up to MAX_STEER on the hardest). When
+ *     the normal spacing is too short, the obstacle is pushed further back to
+ *     give that time.
  *  3. Its main opening moves at most VIEW from the previous one, so on the
  *     normal path the opening stays on the visible side of the rail instead
  *     of hiding behind it.
+ *
+ * Difficulty: the main opening is made to move by at least a share of the
+ * steering the time allows (the level's `drift`, rising with time), and
+ * blades are aimed at the line the player is flying, so staying still is
+ * never safe for long. Gates narrow and spinners speed up as a run goes on.
  *
  * Runs in the browser (window.NeonRailObstacles) and in Node (module.exports)
  * so scripts/check-gaps.js can test the same code the game uses.
@@ -25,6 +31,7 @@
   const HIT = 0.07; // ship's collision half-width (radians)
   const TURN = 3.3; // maximum steering speed (radians per second)
   const SAFETY = 0.6; // share of TURN a player is expected to need
+  const MAX_STEER = 0.78; // highest share of TURN any level may ask for
   const MIN_OPEN = Math.PI / 3; // 60 degrees
   const MIN_HALF_GAP = 0.62; // smallest gate half-gap: 2 * (0.62 - HIT) = 63 degrees
   const VIEW = 1.5; // how far the main opening may move between obstacles
@@ -35,29 +42,31 @@
 
   const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 
-  function hits(parts, a, solidOnly) {
-    for (const p of parts) {
-      if (solidOnly && p.k !== "solid") continue;
-      if (Math.abs(wrap(a - p.c)) < p.w + HIT) return true;
-    }
+  function hits(parts, a) {
+    for (const p of parts) if (Math.abs(wrap(a - p.c)) < p.w + HIT) return true;
     return false;
   }
 
   // 1 where the ship can be without touching any wall of any colour.
   function freeMask(ob) {
     const m = new Uint8Array(N);
-    for (let i = 0; i < N; i++) m[i] = hits(ob.parts, i * STEP, false) ? 0 : 1;
+    for (let i = 0; i < N; i++) m[i] = hits(ob.parts, i * STEP) ? 0 : 1;
     return m;
   }
 
-  // 1 where a player could survive: colour walls count as passable because
-  // the player can switch to their colour. Spinners turn, so any angle can be
-  // safe at the moment one passes.
+  // 1 where a player could survive passing the obstacle. Every wall is
+  // solid. Spinners turn, so any angle can be safe at the moment one passes.
   function passMask(ob) {
-    const m = new Uint8Array(N);
-    if (ob.spin) return m.fill(1);
-    for (let i = 0; i < N; i++) m[i] = hits(ob.parts, i * STEP, true) ? 0 : 1;
-    return m;
+    if (ob.spin) return new Uint8Array(N).fill(1);
+    return freeMask(ob);
+  }
+
+  // Share of the maximum steering speed a level expects a player to use. It
+  // rises slowly through a run, so even the easier levels end eventually.
+  function steerShare(tune, t) {
+    const s = tune && Number.isFinite(tune.steer) ? tune.steer : SAFETY;
+    const rise = tune && Number.isFinite(tune.steer) ? (t || 0) * 0.0012 : 0;
+    return Math.min(MAX_STEER, Math.max(SAFETY, s + rise));
   }
 
   function startMask(theta) {
@@ -116,22 +125,33 @@
     const pick = (list) => list[Math.floor(random() * list.length)];
     const col = () => (random() < 0.5 ? "a" : "b");
     let lastGap = 0,
+      lastSide = 1,
       prevPass = startMask(0);
 
-    function build(type, g, t) {
+    function build(type, g, t, line) {
       const back = g + Math.PI;
-      const hg = Math.max(MIN_HALF_GAP, rnd(0.82, 0.95) - t * 0.004);
+      const hg = Math.max(MIN_HALF_GAP, rnd(0.78, 0.95) - t * 0.006);
+      // a blade across the line the player is flying, so they must move
       if (type === "blade")
         return {
-          parts: [{ c: back + rnd(-1, 1), w: rnd(0.32, 0.5), k: "solid" }],
-        };
-      if (type === "pair")
-        return {
           parts: [
-            { c: g + Math.PI / 2 + 0.15, w: 0.36, k: "solid" },
-            { c: g - Math.PI / 2 - 0.15, w: 0.36, k: "solid" },
+            {
+              c: line + rnd(-0.2, 0.2),
+              w: Math.min(0.75, rnd(0.34, 0.52) + t * 0.002),
+              k: "solid",
+            },
           ],
         };
+      // two blades forming a corridor around the new opening
+      if (type === "pair") {
+        const w = rnd(0.4, 0.55);
+        return {
+          parts: [
+            { c: g + hg + w, w, k: "solid" },
+            { c: g - hg - w, w, k: "solid" },
+          ],
+        };
+      }
       if (type === "gate")
         return { parts: [{ c: back, w: Math.PI - hg, k: "solid", h: 0.9 }] };
       if (type === "spinner") {
@@ -143,7 +163,8 @@
             k: "solid",
           })),
           spin:
-            (random() < 0.5 ? -1 : 1) * rnd(0.8, 1.2 + Math.min(t, 60) * 0.01),
+            (random() < 0.5 ? -1 : 1) *
+            rnd(0.9 + Math.min(t, 90) * 0.004, 1.3 + Math.min(t, 90) * 0.012),
           rot: random() * TAU,
         };
       }
@@ -172,7 +193,7 @@
       };
     }
 
-    function check(ob, secs) {
+    function check(ob, secs, share) {
       let open, need;
       if (ob.spin) {
         open = spinnerOpen();
@@ -183,25 +204,41 @@
         open = largestOpen(free);
         need = steerNeeded(prevPass, free);
       }
-      const extraSecs = Math.max(0, need / (TURN * SAFETY) - secs);
+      const extraSecs = Math.max(0, need / (TURN * share) - secs);
       return { open, need, extraSecs };
     }
 
-    function next(t, secs) {
+    // `tune` comes from the level profile: `steer` is the share of the
+    // maximum steering speed to plan for, `drift` the least share of the
+    // reachable distance the opening must move.
+    function next(t, secs, tune) {
+      const share = steerShare(tune, t);
+      const drift = Math.min(
+        0.85,
+        (tune && Number.isFinite(tune.drift) ? tune.drift : 0) + t * 0.004,
+      );
       const pool = ["blade", "blade", "pair", "gate"];
       if (t > 5) pool.push("spinner");
-      if (t > 7) pool.push("colour", "split", "colour");
-      if (t > 22) pool.push("colourgate", "split", "spinner");
-      const shift = Math.min(VIEW, TURN * SAFETY * secs);
+      if (t > 7) pool.push("colour", "split", "pair");
+      if (t > 22) pool.push("colourgate", "split", "spinner", "blade");
+      const shift = Math.min(VIEW, TURN * share * secs);
+      const line = lastGap;
       for (let attempt = 0; attempt < 40; attempt++) {
         const type =
           attempt < 30 ? pick(pool) : pick(["blade", "pair", "spinner"]);
-        const g = lastGap + rnd(-shift, shift);
-        const ob = build(type, g, t);
-        const r = check(ob, secs);
+        // zig-zag: move the opening away from where the player is, usually
+        // to the other side from the last move
+        const side = random() < 0.65 ? -lastSide : lastSide;
+        const lo = attempt < 20 ? drift : 0;
+        const g = lastGap + side * shift * rnd(lo, 1);
+        const ob = build(type, g, t, line);
+        const r = check(ob, secs, share);
         if (r.open < MIN_OPEN || r.extraSecs > MAX_EXTRA) continue;
         prevPass = passMask(ob);
-        if (!ob.spin) lastGap = wrap(g);
+        if (!ob.spin) {
+          lastSide = side;
+          lastGap = wrap(g);
+        }
         return Object.assign(ob, {
           type,
           gap: ob.spin ? null : wrap(g),
@@ -217,6 +254,7 @@
 
     function reset(theta) {
       lastGap = theta || 0;
+      lastSide = random() < 0.5 ? -1 : 1;
       prevPass = startMask(lastGap);
     }
 
@@ -229,11 +267,13 @@
     passMask,
     largestOpen,
     steerNeeded,
+    steerShare,
     wrap,
     TAU,
     HIT,
     TURN,
     SAFETY,
+    MAX_STEER,
     MIN_OPEN,
     VIEW,
     MAX_EXTRA,
