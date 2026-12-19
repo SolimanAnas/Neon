@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v18`;
+const cacheName = `${prefix}v19`;
 const shell = new URL("index.html", scope).href;
 const engine =
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -28,6 +28,9 @@ const files = [
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",
+  "icons/icon-maskable-512.png",
+  "icons/favicon-32.png",
+  "icons/apple-touch-icon.png",
   "assets/ui/ui-icons.svg",
 ].map((path) => new URL(path, scope).href);
 const assets = new URL("assets/", scope).href;

@@ -173,3 +173,5 @@ Increment the cache version in `sw.js` with each release and deploy it alongside
 ### Google Play
 
 The menu links to the [privacy policy](privacy.html) and [player support](support.html#delete) is available from that page. Serve both pages with the game. The [Play release guide](play/README.md) includes store listing copy, the Data safety worksheet and PWABuilder checks.
+
+The share preview lives at `assets/ui/neon-rail-social.jpg`. Browser, Apple home-screen and maskable Android icons use the same ship artwork as the regular PWA icons.
