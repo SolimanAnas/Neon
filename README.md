@@ -124,13 +124,13 @@ Steer through a glowing badge to activate it. Only one power-up can be active at
 | --- | --- |
 | Gem Magnet | Pulls nearby gems toward the ship for 8 seconds. |
 | Time Warp | Slows the rail by 40% for 5 seconds while keeping full steering speed. |
-| Phantom Mode | Lets the ship fly through walls for 4 seconds without spending a shield. |
+| Phantom Mode | Lets the ship fly through walls for 4 seconds without spending a shield. Passing through a wall gives no gate, score, or Boost credit; taking the open gap still counts. |
 | Shockwave | Shatters the next three gates. Destroyed gates award no points or unlock progress. |
 
 Open **Vault** on the menu for clues. Discoveries and equipped cosmetics stay in this browser. Choose one hull and one exhaust at a time.
 
 - **White Rabbit** can appear after 12 seconds. Catch it to unlock the Moon ice hull, then fly through the violet ring to enter the **Rabbit Hole**. Collect crystals for 5 points each during the 15-second detour. The level clock, gates and Boost pause. You return to your entry angle with a short period of protection. Crystal points do not unlock levels.
-- **Golden Bunny** has a 1% chance per run after one minute and unlocks golden exhaust.
+- **Golden Bunny** has a 1% chance on each run that reaches one minute, and is guaranteed an offer on the 20th qualifying run and later until caught, as soon as a safe opening is available. The count stays in this browser, and catching it unlocks golden exhaust.
 - **Comet Bunny** appears after starting a run in all five themes without reloading the page. Catch it to unlock ice-blue exhaust.
 
 Run `node scripts/check-vault.js` to check placement across all levels, power-up timing, rare encounters and saved rewards.

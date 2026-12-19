@@ -2414,7 +2414,7 @@
           unlockedThisRun = null;
 
         function awardPoint(obstacle, crossedAt) {
-          if (obstacle.counted) return;
+          if (!vaultRules.canScoreGate(obstacle)) return;
           obstacle.counted = true;
           cleared++;
           points++;
@@ -4262,7 +4262,7 @@
               Math.min(1, dt * 15);
             // Scale motion and steering together. The obstacle angles and
             // distance per degree steered do not change during a boost.
-            finds.tick(t);
+            finds.tick(t, collection.qualifyForGold);
             const steeringDt = boostRun.advance(previousTime, t);
             const motionDt = steeringDt * (finds.power === "warp" ? .6 : 1);
             omega += (target - omega) * Math.min(1, steeringDt * 12);
@@ -4291,7 +4291,6 @@
                 pickups.shatter(o.z);
                 tone(210, .24, "sawtooth", .09, 40);
               }
-              if (finds.power === "phantom" && o.z >= -hitDepth) o.phased = true;
               if (!o.broken && !o.phased &&
                 state === "play" &&
                 !o.hit &&
@@ -4310,6 +4309,10 @@
                       p.w + 0.07,
                     )
                   ) {
+                    if (finds.power === "phantom") {
+                      o.phased = true;
+                      break;
+                    }
                     o.hit = true;
                     if (shield) {
                       shield = false;

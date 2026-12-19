@@ -31,8 +31,18 @@ run.reset();
 assert.equal(run.bonus, 0);
 
 run.nextPower = run.nextRabbit = Infinity;
+let attempts = 0;
+let duringRun = V.collection();
+const qualify = (random) => { attempts++; return duringRun.qualifyForGold(random); };
+run.tick(59.99, qualify);
+assert.equal(attempts, 0);
 assert.equal(due(59), undefined);
+run.tick(60, qualify);
+assert.equal(attempts, 1);
 assert.equal(due(60), "gold");
+run.tick(61, qualify);
+assert.equal(attempts, 1);
+
 run.resolve(62, false);
 assert.equal(due(120), undefined);
 run.reset(true);
@@ -73,6 +83,45 @@ assert.deepEqual(V.collection(storage).equipped, { hull: "white", trail: "comet"
 vault.equip("comet");
 assert(!V.collection(storage).equipped.trail);
 assert(V.collection().discover("white"));
+
+// An ordinary clear still counts even when Phantom is active. Only a
+// collision that was phased (or a destroyed gate) blocks credit.
+assert(V.canScoreGate({}));
+assert(V.canScoreGate({ hit: true }));
+assert(!V.canScoreGate({ phased: true }));
+assert(!V.canScoreGate({ broken: true }));
+assert(!V.canScoreGate({ counted: true }));
+
+// Nineteen failed rolls across reloads; the twentieth run queues gold
+// even if a portal is already due or the next safe opening is delayed.
+let rareSaved;
+const rareStorage = { getItem: () => rareSaved, setItem: (_, v) => { rareSaved = v; } };
+for (let n = 1; n < 20; n++) {
+  const reopened = V.collection(rareStorage);
+  assert(!reopened.qualifyForGold(() => .9), "run " + n);
+  assert.equal(JSON.parse(rareSaved).goldenRuns, n);
+}
+const guaranteed = new V.Run(() => .9);
+guaranteed.pending = "portal";
+guaranteed.tick(60, V.collection(rareStorage).qualifyForGold);
+guaranteed.tick(61, V.collection(rareStorage).qualifyForGold);
+assert.equal(JSON.parse(rareSaved).goldenRuns, 20);
+assert(guaranteed.goldQueued);
+guaranteed.plan(61, [], 15, O);
+assert(!guaranteed.offer);
+guaranteed.plan(62, gates, 15, O);
+assert.equal(guaranteed.offer.key, "portal");
+guaranteed.resolve(63, false);
+guaranteed.plan(64, gates, 15, O);
+assert.equal(guaranteed.offer.key, "gold");
+guaranteed.resolve(65, false);
+guaranteed.plan(80, [], 15, O);
+assert(!guaranteed.offer);
+const retry = V.collection(rareStorage);
+assert(retry.qualifyForGold(() => .9)); // Missing it doesn't reset the guarantee.
+assert(retry.discover("gold"));
+assert(!V.collection(rareStorage).qualifyForGold(() => 0)); // Never repeats after discovery.
+
 
 assert(!V.placement([gates[0], { ...gates[1], heart: 0 }], 15, O));
 assert(!V.placement([{ ...gates[0], spin: 1 }, gates[1]], 15, O));

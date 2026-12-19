@@ -12,7 +12,7 @@
     },
     phantom: {
       name: "Phantom Mode", color: "#bf9aff", duration: 4,
-      hint: "Pass through walls for 4 seconds without spending a shield.",
+      hint: "Pass through walls for 4 seconds without spending a shield. Phased gates give no credit.",
     },
     shock: {
       name: "Shockwave", color: "#ff9852",
@@ -24,7 +24,7 @@
     },
     gold: {
       name: "Golden Bunny", color: "#ffce50", slot: "trail", reward: "Golden exhaust",
-      hint: "Survive a minute for a one-in-a-hundred chance.",
+      hint: "Survive a minute for a 1% chance, guaranteed by your 20th qualifying run.",
     },
     comet: {
       name: "Comet Bunny", color: "#59baff", slot: "trail", reward: "Ice-blue exhaust",
@@ -39,6 +39,7 @@
   const powerKeys = ["magnet", "warp", "phantom", "shock"];
   const bonusSeconds = 15;
   const tolerance = 0.27;
+  const goldenGuarantee = 20;
   const storageKey = "neonrail-vault";
 
   function collection(storage) {
@@ -48,13 +49,16 @@
       (key) => Array.isArray(data?.found) && data.found.includes(key),
     ));
     const equipped = {};
+    let goldenRuns = Number.isSafeInteger(data?.goldenRuns)
+      ? Math.min(goldenGuarantee, Math.max(0, data.goldenRuns))
+      : 0;
     for (const key of found) {
       const slot = items[key].slot;
       if (slot && data[slot] === key) equipped[slot] = key;
     }
     function save() {
       try {
-        storage.setItem(storageKey, JSON.stringify({ found: [...found], ...equipped }));
+        storage.setItem(storageKey, JSON.stringify({ found: [...found], ...equipped, goldenRuns }));
       } catch {}
     }
     function discover(key) {
@@ -69,7 +73,13 @@
       equipped[slot] = equipped[slot] === key ? null : key;
       save();
     }
-    return { found, equipped, discover, equip };
+    function qualifyForGold(random) {
+      if (found.has("gold")) return false;
+      goldenRuns = Math.min(goldenGuarantee, goldenRuns + 1);
+      save();
+      return goldenRuns >= goldenGuarantee || random() < .01;
+    }
+    return { found, equipped, discover, equip, qualifyForGold };
   }
 
   // Try the centre of a stationary opening, then the closest reachable
@@ -93,6 +103,10 @@
     return null;
   }
 
+  function canScoreGate(gate) {
+    return !gate.counted && !gate.broken && !gate.phased;
+  }
+
   class Run {
     constructor(random = Math.random) {
       this.random = random;
@@ -103,36 +117,37 @@
       this.end = this.charges = 0;
       this.nextPower = 2;
       this.nextRabbit = 12;
-      this.goldenRoll = false;
+      this.goldenRoll = this.goldQueued = false;
       this.pending = comet ? "comet" : null;
       this.offer = null;
       this.bonus = 0;
       this.crystals = 0;
       this.checkAt = 0;
     }
-    tick(t) {
+    tick(t, qualifyForGold) {
       if (this.power && this.power !== "shock" && t >= this.end)
         this.power = null;
+      if (qualifyForGold && !this.goldenRoll && t >= 60) {
+        this.goldenRoll = true;
+        this.goldQueued = qualifyForGold(this.random);
+      }
     }
     plan(t, gates, speed, api) {
       if (this.offer || this.bonus || t < this.checkAt) return;
       this.checkAt = t + .2;
-      if (!this.goldenRoll && t >= 60 && !this.pending) {
-        this.goldenRoll = true;
-        if (this.random() < .01) this.pending = "gold";
-      }
-      if (!this.pending && t >= this.nextRabbit) {
+      if (!this.pending && !this.goldQueued && t >= this.nextRabbit) {
         this.nextRabbit = t + 24;
         if (this.random() < .2) this.pending = "white";
       }
-      if (this.power || (!this.pending && t < this.nextPower)) return;
+      if (this.power || (!this.pending && !this.goldQueued && t < this.nextPower)) return;
       const slot = placement(gates, speed, api);
       if (!slot) return;
       const roll = this.random();
-      const key = this.pending || (roll < .38 ? "magnet" : roll < .7 ? "warp"
-        : roll < .89 ? "phantom" : "shock");
+      const key = this.pending || (this.goldQueued ? "gold" : roll < .38 ? "magnet"
+        : roll < .7 ? "warp" : roll < .89 ? "phantom" : "shock");
       this.offer = { ...slot, key };
-      this.pending = null;
+      if (key === "gold") this.goldQueued = false;
+      else this.pending = null;
     }
     resolve(t, caught) {
       const key = this.offer.key;
@@ -159,7 +174,7 @@
       return true;
     }
   }
-  const api = { items, powerKeys, tolerance, bonusSeconds, collection, placement, Run };
+  const api = { items, powerKeys, tolerance, bonusSeconds, collection, placement, canScoreGate, Run };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonVault = api;
 })(globalThis);
