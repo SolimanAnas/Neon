@@ -1,0 +1,185 @@
+#menu #ships button, #hangar button {
+  font: 700 14px system-ui, sans-serif;
+  color: #eff9ff;
+  border: 1px solid #6189b260;
+  border-radius: 12px;
+  background: #0b1a33f5;
+  cursor: pointer;
+  min-height: 42px;
+}
+#menu #ships button {
+  display: flex;
+  align-items: center;
+  padding: 3px 12px;
+  gap: 9px;
+  text-align: left;
+  width: 124px;
+}
+#ships svg {
+  width: 22px;
+  fill: none;
+  stroke: var(--a);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+#ships small, #hangar small, #runRewards small {
+  display: block;
+  font: 500 12px/1.32 system-ui, sans-serif;
+  color: #b3cde8;
+}
+#menu #shipName {
+  color: #eff9ff;
+  opacity: 1;
+  letter-spacing: 1px;
+  font-weight: bold;
+  text-shadow: 0 1px 5px #000;
+}
+.currency { color: #65efff; text-shadow: 0 0 8px #24e6ff88; }
+#hangar, #runRewards {
+  background: radial-gradient(ellipse at top right, #232356, transparent 60%), #071124;
+  color: #f1f9ff;
+  border: 1px solid #6e95c875;
+  border-radius: 21px;
+  text-align: left;
+  font: 500 14px/1.4 system-ui, sans-serif;
+}
+#hangar {
+  width: min(96vw, 670px);
+  max-width: none;
+  max-height: 93dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0;
+}
+body.rotated #hangar {
+  width: min(96dvh, 670px);
+  max-height: 93vw;
+  transform: rotate(90deg);
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  translate: -50% -50%;
+}
+#hangar::backdrop { background: #01030be8; }
+#hangar header, .pilot-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#hangar header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #0d1936fa;
+  padding: 12px 16px;
+  border-bottom: 1px solid #badeff25;
+}
+#pilotStats { flex: 1; font-size: 16px; }
+#closeHangar { width: 42px; font-size: 21px !important; }
+.pilot-line b { color: #87f3ff; white-space: nowrap; }
+.xp-track {
+  height: 6px;
+  border-radius: 10px;
+  background: #324665;
+  overflow: hidden;
+  margin: 7px 0;
+}
+.xp-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg,#5981ff,#54fcff);
+}
+#hangar nav, #gearList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  margin: 14px;
+  gap: 8px;
+}
+#hangar nav button[aria-pressed=true] { background: #79efff; color: #061327; }
+#gearHelp { margin: 0 16px; color: #cbddf7; font-size: 13px; }
+#gearList button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 4px;
+  background: linear-gradient(155deg, #163057, #09162d);
+}
+#gearList button[aria-pressed=true] {
+  background: linear-gradient(150deg,#0b4558,#0e1a37);
+  border-color: #69efff;
+}
+#gearList button[aria-pressed=true] small, #gearList .done b { color: #72ffcf; }
+#gearList button:disabled { background: #0d1a32; cursor: default; color: #b4c8de; }
+#gearList .craft {
+  height: 54px;
+  fill: #86f6ff;
+  stroke: #beefff;
+  filter: drop-shadow(0 3px 6px #38a4ff88);
+}
+#gearList button:disabled .craft { fill: #29456d; stroke: #698cb2; filter: none; }
+#gearList .plume {
+  display: block;
+  height: 38px;
+  width: min(85%, 100px);
+  filter: drop-shadow(0 0 4px var(--jet));
+}
+#gearList.goals { grid-template-columns: 1fr 1fr; gap: 12px; }
+#gearList h3, #gearList p { margin: 8px 0; }
+#gearList p { color: #8ff9fb; }
+#gearList article {
+  border: 1px solid #6b94c43d;
+  border-radius: 14px;
+  margin: 8px 0;
+  padding: 12px;
+  background: #102242;
+  font-size: 13px;
+}
+body:has(#over:not(.hide)), html:has(#over:not(.hide)) { touch-action: pan-y; }
+#over .card {
+  max-height: 100%;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+#runRewards {
+  max-width: 384px;
+  padding: 10px 14px;
+  margin: 10px auto;
+  font-size: 13px;
+  border-radius: 15px;
+}
+#runRewards em {
+  display: block;
+  color: #ffdb78;
+  font-style: normal;
+  font-weight: bold;
+}
+#runRewards .pilot-line + .pilot-line, #runRewards small + small { margin-top: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  #runRewards i { animation: earn-xp .65s ease-out; transform-origin: left; }
+  @keyframes earn-xp { from { transform: scaleX(0); } }
+}
+@container (max-width: 535px) {
+  #gearList.goals { grid-template-columns: 1fr; }
+  #hangar nav, #gearList { margin: 10px; gap: 6px; }
+  #gearList button { font-size: 13px; }
+}
+@container (max-height: 640px) and (orientation: landscape) {
+  #menu #ships button { width: 105px; padding: 2px 7px; font-size: 13px; gap: 5px; }
+  #menu #ships svg { width: 17px; }
+  #over .card {
+    width: min(100%, 700px);
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    align-items: center;
+    column-gap: 12px;
+  }
+  #over .card > * { grid-column: 1; }
+  #over #runRewards { grid-area: 1 / 2 / 9 / 3; width: 100%; }
+  #over .btns { grid-column: 1 / -1; margin-top: 6px; }
+  #over .big { font-size: 16px; padding-inline: 14px; }
+}

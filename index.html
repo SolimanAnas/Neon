@@ -524,33 +524,6 @@
         gap: 7px;
         margin: 16px auto 0;
       }
-      .ship-choice {
-        display: grid;
-        place-items: center;
-        width: 44px;
-        height: 44px;
-        padding: 0;
-        border: 1px solid #ffffff30;
-        border-radius: 10px;
-        background: #07162bd9;
-        color: var(--ink);
-        cursor: pointer;
-      }
-      .ship-choice[aria-checked="true"] {
-        border-color: var(--a);
-        box-shadow:
-          inset 0 0 0 1px var(--a),
-          inset 0 0 18px color-mix(in srgb, var(--a) 30%, transparent);
-      }
-      .ship-choice:focus-visible {
-        outline: 2px solid var(--ink);
-        outline-offset: 2px;
-      }
-      .ship-choice svg {
-        width: 26px;
-        height: 26px;
-        color: var(--a);
-      }
       #themeName {
         height: 1.4em;
         font-size: 14px;
@@ -1387,6 +1360,7 @@
       }
     </style>
     <link rel="stylesheet" href="vault.css" />
+    <link rel="stylesheet" href="hangar.css" />
   </head>
   <body>
     <div id="sky">
@@ -1486,6 +1460,19 @@
     </div>
     <div id="flash"></div>
 
+    <dialog id="hangar" aria-label="Pilot hangar">
+      <header>
+        <div id="pilotStats"></div>
+        <button id="closeHangar" type="button" aria-label="Close Hangar" autofocus>×</button>
+      </header>
+      <nav aria-label="Pilot sections">
+        <button data-page="fleet">Ships</button>
+        <button data-page="engines">Exhaust</button>
+        <button data-page="goals">Missions</button>
+      </nav>
+      <p id="gearHelp"></p>
+      <div id="gearList"></div>
+    </dialog>
     <div class="ov" id="menu">
       <div class="card">
         <h1 id="logo">NEON <span>RAIL</span></h1>
@@ -1559,8 +1546,17 @@
           <span class="knob" id="knob"></span>
         </div>
         <div id="themeName"></div>
-        <div id="ships" role="radiogroup" aria-label="Ship"></div>
-        <div id="shipName" aria-hidden="true"></div>
+        <div id="ships">
+          <button id="openHangar" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 21 12 16 2 21Z M12 2v14"/></svg>
+            <span>Hangar<small id="hangarShip"></small></span>
+          </button>
+          <button id="openMissions" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg>
+            <span>Missions<small id="missionCount"></small></span>
+          </button>
+        </div>
+        <div id="shipName"></div>
         <p class="keys">
           <span class="desktop-keys"><b>← →</b> steer · <b>B</b> boost</span>
           <span class="touch-keys"
@@ -1659,6 +1655,7 @@
         <p id="overUnlock" class="sub" hidden></p>
         <p id="overPoints" class="sub"></p>
         <p id="overBoost" class="sub"></p>
+        <div id="runRewards" aria-live="polite"></div>
         <p id="overLives" class="sub" hidden></p>
         <div class="btns">
           <button
@@ -1732,6 +1729,9 @@
     <script src="levels.js"></script>
     <script src="lives.js"></script>
     <script src="boost.js"></script>
+    <script src="pilot.js"></script>
+    <script src="fleet.js"></script>
+    <script src="hangar.js"></script>
     <script src="vault.js"></script>
     <script src="vault-view.js"></script>
     <script src="music.js"></script>
@@ -1829,7 +1829,7 @@
           },
         };
         // These outlines serve both the picker icons and the rendered hulls.
-        const SHIPS = {
+        const standardShips = {
           arrow: {
             label: "Arrow",
             hulls: [
@@ -1906,6 +1906,7 @@
             ],
           },
         };
+        const SHIPS = { ...standardShips, ...window.NeonFleet?.ships };
         let themeKey = "mid",
           shipKey = "arrow";
         try {
@@ -1985,6 +1986,9 @@
           typeof window.NeonRailObstacles?.createGenerator !== "function" ||
           !levelRules ||
           !lifeRules ||
+          !window.NeonFleet ||
+          !window.NeonPilot ||
+          !window.NeonHangar ||
           !boostRules
         ) {
           showStartupError(
@@ -2154,6 +2158,13 @@
         }
         const shipModels = {};
         for (const [key, spec] of Object.entries(SHIPS)) {
+          if (spec.side) {
+            const craft = window.NeonFleet.build(THREE, spec, hullGeometry);
+            craft.visible = shipKey === key;
+            shipModels[key] = craft;
+            ship.add(craft);
+            continue;
+          }
           const model = new THREE.Group();
           const geometries = spec.hulls.map((polygon) =>
             hullGeometry(polygon, 0.054, 0.028),
@@ -2461,6 +2472,7 @@
         function awardPoint(obstacle, crossedAt) {
           if (!vaultRules.canScoreGate(obstacle)) return;
           obstacle.counted = true;
+          if (!obstacle.hit) pilot.earn("gates", boostRun.active(crossedAt));
           cleared++;
           points++;
           if (!obstacle.hit && boostRun.active(crossedAt)) {
@@ -2524,9 +2536,20 @@
           storage = window.localStorage;
         } catch {}
         const collection = vaultRules.collection(storage);
+        const pilot = window.NeonPilot.create(storage);
+        function locks() {
+          const rabbits = ["white", "gold", "comet"].filter(key => collection.found.has(key));
+          return pilot.requirements(
+            levelRules.unlocked("redline", levelPoints, unlockTimes),
+            rabbits.length,
+          );
+        }
         const discover = window.NeonVaultView.bindVault(
           collection,
-          applyShipColour,
+          () => {
+            if (collection.equipped.trail) pilot.equip(null);
+            applyShipColour();
+          },
         );
         const pickups = window.NeonVaultView.create(
           THREE,
@@ -2534,7 +2557,7 @@
           glow.material.map,
         );
         const powerHud = $("powerHud");
-        let entryAngle = 0;
+        let entryAngle = 0, lifeStart = 0;
         const boostMeter = $("flightActions");
         const boostStatus = $("boostStatus");
         const boostTime = $("boostTime");
@@ -2559,6 +2582,7 @@
 
         function boost() {
           if (state !== "play" || finds.bonus || !boostRun.trigger(t)) return;
+          pilot.earn("boost");
           renderBoost();
           tone(240, 0.28, "triangle", 0.11, 640);
         }
@@ -2598,8 +2622,11 @@
           const ice = collection.equipped.hull === "white";
           const trail = collection.equipped.trail;
           const hue = ice ? 0xe9faff : THEMES[themeKey].ship[0];
-          const exhaust =
-            trail === "gold" ? 0xffae20 : trail === "comet" ? 0x298aff : hue;
+          const effect = window.NeonPilot.trails[pilot.data.trail];
+          const exhaust = effect
+            ? parseInt(effect[1].slice(1), 16)
+            : trail === "gold" ? 0xffae20 : trail === "comet" ? 0x298aff : hue;
+          if (jets) jets.material.uniforms.effect.value = effect?.[2] || 0;
           shipMat.color.setHex(hue);
           canopyMat.color.setHex(hue).multiplyScalar(0.34);
           glow.material.color.setHex(exhaust);
@@ -2607,10 +2634,14 @@
           if (jets) jets.material.uniforms.tint.value.setHex(exhaust);
           shipMat.emissive.setHex(hue);
           for (const model of Object.values(shipModels)) {
+            model.userData.trim?.color.setHex(hue);
+            model.userData.edges?.color.setHex(hue).lerp(new THREE.Color(0xffffff), .48);
             const hull = model.userData.hull;
             if (hull) {
               hull.emissive.setHex(hue);
-              hull.color.setHex(ice ? 0xe1f5ff : 0x5374b0);
+              if (model.userData.trim)
+                hull.color.setHex(ice ? 0x9bb7d2 : 0x263957);
+              else hull.color.setHex(ice ? 0xe1f5ff : 0x5374b0);
             }
           }
           shipEdges.color.setHex(hue).lerp(new THREE.Color(0xffffff), 0.55);
@@ -2838,6 +2869,7 @@
           const key = finds.resolve(t, caught);
           if (!key) return;
           discover(key);
+          if (vaultRules.powerKeys.includes(key)) pilot.earn("power");
           tone(690, 0.2, "triangle", 0.1, 1380);
           const item = vaultRules.items[key];
           if (key === "portal") {
@@ -2905,7 +2937,9 @@
         }
 
         function start() {
-          if (exitDialog.open || $("vault").open || $("play").disabled) return;
+          if (exitDialog.open || $("vault").open || $("hangar").open || $("play").disabled) return;
+          hangar.begin();
+          lifeStart = 0;
           launchZ = state === "menu" && !reduceMotion.matches ? menuZ : 0;
           if (state === "menu") guardRun();
           clearCrashTimers();
@@ -2967,6 +3001,7 @@
           if (history.state?.neonRun) history.back();
           $("over").classList.add("hide");
           $("menu").classList.remove("hide");
+          hangar.menu();
           renderLevel();
           $("play").focus({ preventScroll: true });
         }
@@ -3046,6 +3081,9 @@
             "s boosted · +" +
             boostPoints +
             " bonus";
+          pilot.crash();
+          lifeStart = finds.unlockTime;
+          hangar.results();
           showBest();
           $("again").disabled = true;
           continueHeart.disabled = true;
@@ -3369,7 +3407,7 @@
           return (r ? 1 : 0) - (l ? 1 : 0);
         }
         addEventListener("keydown", (e) => {
-          if (exitDialog.open || $("vault").open) return;
+          if (exitDialog.open || $("vault").open || $("hangar").open) return;
           if (e.target === volume && e.key !== "Escape") return;
           const k = e.key;
           if (k === "Escape" && !e.repeat) {
@@ -3484,71 +3522,25 @@
           pickTheme(n);
           $("themes").querySelector(`[data-k="${n}"]`).focus();
         });
-        const shipKeys = Object.keys(SHIPS);
-        const shipOptions = {};
-        for (const key of shipKeys) {
-          const { label, hulls } = SHIPS[key];
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "ship-choice";
-          button.setAttribute("role", "radio");
-          const ns = "http://www.w3.org/2000/svg";
-          const icon = document.createElementNS(ns, "svg");
-          icon.setAttribute("viewBox", "-17 -25 34 50");
-          icon.setAttribute("aria-hidden", "true");
-          for (const hull of hulls) {
-            const polygon = document.createElementNS(ns, "polygon");
-            polygon.setAttribute(
-              "points",
-              hull.map((p) => p.join(",")).join(" "),
-            );
-            polygon.setAttribute("fill", "currentColor");
-            icon.appendChild(polygon);
-          }
-          button.setAttribute("aria-label", label);
-          button.title = label;
-          button.append(icon);
-          button.addEventListener("click", () => pickShip(key));
-          $("ships").appendChild(button);
-          shipOptions[key] = button;
-        }
-        function syncShip() {
-          for (const key of shipKeys) {
-            const selected = key === shipKey;
-            shipModels[key].visible = selected;
-            shipOptions[key].setAttribute("aria-checked", String(selected));
-            shipOptions[key].tabIndex = selected ? 0 : -1;
-          }
-          $("shipName").textContent = SHIPS[shipKey].label;
-        }
+        const shipKeys = Object.keys(standardShips);
         function pickShip(key) {
-          if (key === shipKey) return;
+          if (!Object.hasOwn(SHIPS, key) || locks()[key]) return;
           shipKey = key;
-          syncShip();
+          for (const [id, model] of Object.entries(shipModels))
+            model.visible = id === key;
           save();
         }
-        syncShip();
-        $("ships").addEventListener("keydown", (event) => {
-          const { key } = event;
-          const direction =
-            key === "ArrowRight" || key === "ArrowDown"
-              ? 1
-              : key === "ArrowLeft" || key === "ArrowUp"
-                ? -1
-                : 0;
-          if (!direction && key !== "Home" && key !== "End") return;
-          event.preventDefault();
-          event.stopPropagation();
-          const index =
-            key === "Home"
-              ? 0
-              : key === "End"
-                ? shipKeys.length - 1
-                : (shipKeys.indexOf(shipKey) + direction + shipKeys.length) %
-                  shipKeys.length;
-          const next = shipKeys[index];
-          pickShip(next);
-          shipOptions[next].focus();
+        if (locks()[shipKey]) pickShip("arrow");
+        const hangar = window.NeonHangar(pilot, SHIPS, {
+          locks,
+          ship: () => shipKey,
+          pick: pickShip,
+          vaultTrail: () => vaultRules.items[collection.equipped.trail]?.reward,
+          exhaust(id) {
+            if (id && collection.equipped.trail) collection.equip(collection.equipped.trail);
+            pilot.equip(id);
+            applyShipColour();
+          },
         });
         const fullscreenButton = $("fs");
         let landscapeMode = false,
@@ -4342,6 +4334,8 @@
             const previousTheta = theta;
             t += dt;
             finds.advanceUnlockTime(previousTime, t);
+            if (Math.floor(finds.unlockTime - lifeStart) > Math.floor(previousUnlockTime - lifeStart))
+              pilot.earn("seconds");
             speed = levelRules.speed(runProfile, t);
             const next =
               levelRules.order[levelRules.order.indexOf(levelKey) + 1];
@@ -4390,6 +4384,7 @@
               const hitDepth = DEPTH / 2 + 0.2;
               if (previousZ < -4 && o.z >= -4 && finds.breakGate(o)) {
                 o.g.visible = false;
+                pilot.earn("shatter");
                 pickups.shatter(o.z);
                 tone(210, 0.24, "sawtooth", 0.09, 40);
               }
@@ -4475,6 +4470,7 @@
               ) {
                 world.remove(g.m);
                 gemList.splice(i, 1);
+                pilot.earn("gems");
                 gems = Math.min(5, gems + 1);
                 if (gems >= 5 && !shield) {
                   shield = true;
@@ -4529,9 +4525,9 @@
           if (jets) {
             const plume = jets.material.uniforms;
             jets.visible = state === "play";
-            plume.width.value = nozzleWidth[shipKey];
+            plume.width.value = nozzleWidth[shipKey] ?? SHIPS[shipKey].width;
             plume.thrust.value = boostPower;
-            plume.clock.value = t;
+            plume.clock.value = reduceMotion.matches ? 0 : t;
           }
           glow.material.opacity = 0.42 + boostPower * 0.38;
           ship.visible = true;
