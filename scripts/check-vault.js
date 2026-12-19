@@ -7,7 +7,7 @@ const levels = require("../levels.js");
 
 const gates = [
   { z: -10, gap: 0, parts: [] },
-  { z: -32, gap: .5, parts: [{ c: 3, w: .4 }] },
+  { z: -32, gap: 0.5, parts: [{ c: 3, w: 0.4 }] },
 ];
 const run = new V.Run(() => 0);
 function due(t) {
@@ -33,7 +33,10 @@ assert.equal(run.bonus, 0);
 run.nextPower = run.nextRabbit = Infinity;
 let attempts = 0;
 let duringRun = V.collection();
-const qualify = (random) => { attempts++; return duringRun.qualifyForGold(random); };
+const qualify = (random) => {
+  attempts++;
+  return duringRun.qualifyForGold(random);
+};
 run.tick(59.99, qualify);
 assert.equal(attempts, 0);
 assert.equal(due(59), undefined);
@@ -48,7 +51,12 @@ assert.equal(due(120), undefined);
 run.reset(true);
 assert.equal(due(0), "comet");
 
-for (const [roll, key] of [[.1,"magnet"], [.5,"warp"], [.8,"phantom"], [.99,"shock"]]) {
+for (const [roll, key] of [
+  [0.1, "magnet"],
+  [0.5, "warp"],
+  [0.8, "phantom"],
+  [0.99, "shock"],
+]) {
   const trial = new V.Run(() => roll);
   trial.plan(2, gates, 15, O);
   assert.equal(trial.resolve(4, true), key);
@@ -69,7 +77,9 @@ for (const [roll, key] of [[.1,"magnet"], [.5,"warp"], [.8,"phantom"], [.99,"sho
 let stored = "invalid";
 const storage = {
   getItem: () => stored,
-  setItem: (key, value) => { stored = value; },
+  setItem: (key, value) => {
+    stored = value;
+  },
 };
 const vault = V.collection(storage);
 vault.equip("gold");
@@ -79,7 +89,10 @@ for (const key of ["white", "gold", "comet"]) {
   assert(!vault.discover(key));
   vault.equip(key);
 }
-assert.deepEqual(V.collection(storage).equipped, { hull: "white", trail: "comet" });
+assert.deepEqual(V.collection(storage).equipped, {
+  hull: "white",
+  trail: "comet",
+});
 vault.equip("comet");
 assert(!V.collection(storage).equipped.trail);
 assert(V.collection().discover("white"));
@@ -95,13 +108,18 @@ assert(!V.canScoreGate({ counted: true }));
 // Nineteen failed rolls across reloads; the twentieth run queues gold
 // even if a portal is already due or the next safe opening is delayed.
 let rareSaved;
-const rareStorage = { getItem: () => rareSaved, setItem: (_, v) => { rareSaved = v; } };
+const rareStorage = {
+  getItem: () => rareSaved,
+  setItem: (_, v) => {
+    rareSaved = v;
+  },
+};
 for (let n = 1; n < 20; n++) {
   const reopened = V.collection(rareStorage);
-  assert(!reopened.qualifyForGold(() => .9), "run " + n);
+  assert(!reopened.qualifyForGold(() => 0.9), "run " + n);
   assert.equal(JSON.parse(rareSaved).goldenRuns, n);
 }
-const guaranteed = new V.Run(() => .9);
+const guaranteed = new V.Run(() => 0.9);
 guaranteed.pending = "portal";
 guaranteed.tick(60, V.collection(rareStorage).qualifyForGold);
 guaranteed.tick(61, V.collection(rareStorage).qualifyForGold);
@@ -118,32 +136,48 @@ guaranteed.resolve(65, false);
 guaranteed.plan(80, [], 15, O);
 assert(!guaranteed.offer);
 const retry = V.collection(rareStorage);
-assert(retry.qualifyForGold(() => .9)); // Missing it doesn't reset the guarantee.
+assert(retry.qualifyForGold(() => 0.9)); // Missing it doesn't reset the guarantee.
 assert(retry.discover("gold"));
 assert(!V.collection(rareStorage).qualifyForGold(() => 0)); // Never repeats after discovery.
 
-
 assert(!V.placement([gates[0], { ...gates[1], heart: 0 }], 15, O));
 assert(!V.placement([{ ...gates[0], spin: 1 }, gates[1]], 15, O));
-assert(!V.placement([gates[0], { ...gates[1], parts: [{ c: .5, w: 1 }] }], 15, O));
+assert(
+  !V.placement([gates[0], { ...gates[1], parts: [{ c: 0.5, w: 1 }] }], 15, O),
+);
 
-let seed = 17, tested = 0;
-const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2**32);
+let seed = 17,
+  tested = 0;
+const random = () =>
+  (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
 for (const level of Object.values(levels.profiles)) {
   const generator = O.createGenerator(random);
-  let last, count = 0;
+  let last,
+    count = 0;
   for (let i = 0; i < 160; i++) {
     const speed = levels.speed(level, i);
     const spacing = levels.interval(level, i);
     const gate = generator.next(i * level.pattern, spacing, level);
     if (last) {
       const gap = speed * (spacing + gate.extraSecs);
-      const slot = V.placement([{ ...last, z: -speed }, { ...gate, z: -speed - gap }], speed, O);
+      const slot = V.placement(
+        [
+          { ...last, z: -speed },
+          { ...gate, z: -speed - gap },
+        ],
+        speed,
+        O,
+      );
       if (slot) {
         assert(!last.spin && !gate.spin);
-        assert(Math.abs(O.wrap(slot.angle - last.gap)) < (gap - 1.4) / speed * O.TURN);
+        assert(
+          Math.abs(O.wrap(slot.angle - last.gap)) <
+            ((gap - 1.4) / speed) * O.TURN,
+        );
         for (const p of gate.parts)
-          assert(Math.abs(O.wrap(slot.angle - p.c)) > p.w + O.HIT + V.tolerance);
+          assert(
+            Math.abs(O.wrap(slot.angle - p.c)) > p.w + O.HIT + V.tolerance,
+          );
         count++;
       }
     }
@@ -152,4 +186,48 @@ for (const level of Object.values(levels.profiles)) {
   assert(count > 15, level.label + " needs more eligible openings");
   tested += count;
 }
-console.log("Vault saves, powers, rare encounters and " + tested + " safe placements passed.");
+console.log(
+  "Vault saves, powers, rare encounters and " +
+    tested +
+    " safe placements passed.",
+);
+
+const clock = new V.Run();
+clock.advanceUnlockTime(0, 57);
+clock.power = "phantom";
+clock.end = 61;
+clock.advanceUnlockTime(57, 60);
+assert.equal(clock.unlockTime, 57);
+clock.advanceUnlockTime(60, 62);
+assert.equal(clock.unlockTime, 58); // Part of this frame was no longer assisted.
+clock.power = "shock";
+clock.advanceUnlockTime(62, 70);
+assert.equal(clock.unlockTime, 58);
+clock.power = "warp";
+clock.end = 75;
+clock.advanceUnlockTime(70, 75);
+assert.equal(clock.unlockTime, 58);
+assert(
+  !levels.unlocked("rush", { cruise: 10 }, { velocity: clock.unlockTime }),
+);
+clock.power = "magnet";
+clock.advanceUnlockTime(75, 77);
+assert.equal(clock.unlockTime, 60);
+assert(levels.unlocked("rush", { cruise: 10 }, { velocity: clock.unlockTime }));
+for (const [key, delay] of Object.entries({
+  starter: 2,
+  cruise: 2,
+  velocity: 2,
+  rush: 10,
+  overdrive: 14,
+  redline: 18,
+})) {
+  const trial = new V.Run(() => 0);
+  trial.reset(false, levels.get(key).firstPower);
+  trial.nextRabbit = Infinity;
+  trial.plan(delay - 0.21, gates, 15, O);
+  assert(!trial.offer, key);
+  trial.plan(delay, gates, 15, O);
+  assert.equal(trial.offer?.key, "magnet", key);
+  assert.equal(trial.unlockTime, 0);
+}

@@ -37,3 +37,25 @@ for (const [i, key] of L.order.entries()) {
 console.log(
   "Level order, tighter opening gaps, and exact 60-second thresholds passed.",
 );
+
+const records = new Map();
+const store = {
+  getItem: (key) => records.get(key) ?? null,
+  setItem: (key, value) => records.set(key, value),
+};
+const migrated = L.loadUnlockTimes(store, { velocity: 64 });
+assert.deepEqual(migrated, { velocity: 64 });
+assert(L.unlocked("rush", { cruise: 10 }, migrated));
+assert.deepEqual(
+  L.loadUnlockTimes(store, { velocity: 99, rush: 75 }),
+  migrated,
+);
+assert(
+  !L.unlocked(
+    "overdrive",
+    { cruise: 10 },
+    L.loadUnlockTimes(store, { rush: 75 }),
+  ),
+);
+L.saveUnlockTimes(store, { ...migrated, rush: 60 });
+assert(L.unlocked("overdrive", { cruise: 10 }, L.loadUnlockTimes(store, {})));

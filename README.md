@@ -69,15 +69,15 @@ Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. To
 
 Each level has an original 32-bar stereo loop. Start a run with Sound enabled. Pause to see the track name and adjust music volume. Set it to zero to keep effects only. Use Sound on the menu or Game sound on Pause to mute or restore both. The browser remembers your settings.
 
-| Level | Track | BPM |
-| --- | --- | ---: |
-| Starter | [First Light](assets/music/starter.mp3) | 120 |
-| Cruise | [Coastline](assets/music/cruise.mp3) | 126 |
-| Velocity | [Slipstream](assets/music/velocity.mp3) | 134 |
-| Rush | [Afterburn](assets/music/rush.mp3) | 144 |
-| Overdrive | [Ion Storm](assets/music/overdrive.mp3) | 156 |
-| Redline | [Escape Speed](assets/music/redline.mp3) | 174 |
-| Rabbit Hole bonus | [Moon Jump](assets/music/burrow.mp3) | 128 |
+| Level             | Track                                    | BPM |
+| ----------------- | ---------------------------------------- | --: |
+| Starter           | [First Light](assets/music/starter.mp3)  | 120 |
+| Cruise            | [Coastline](assets/music/cruise.mp3)     | 126 |
+| Velocity          | [Slipstream](assets/music/velocity.mp3)  | 134 |
+| Rush              | [Afterburn](assets/music/rush.mp3)       | 144 |
+| Overdrive         | [Ion Storm](assets/music/overdrive.mp3)  | 156 |
+| Redline           | [Escape Speed](assets/music/redline.mp3) | 174 |
+| Rabbit Hole bonus | [Moon Jump](assets/music/burrow.mp3)     | 128 |
 
 Music pauses on a crash or when the game is hidden. Continue and Run again pick up the beat where it stopped. Returning to the menu resets playback. The service worker caches the six level tracks and the bonus track (about 4.7 MiB) for offline play. A missing track leaves the game playable. Run `node scripts/check-music.js` to check track coverage and playback transitions.
 
@@ -118,14 +118,16 @@ The five diamonds show progress toward a shield. The opening gem has a 70% chanc
 
 ### Power-ups and the Vault
 
-Steer through a glowing badge to activate it. Only one power-up can be active at a time. After each badge passes, the game waits 20–32 seconds and looks for a reachable opening without a heart or spinning wall.
+Steer through a glowing badge to activate it. Only one power-up can be active at a time. After each badge passes, the game waits 20–32 seconds and looks for a reachable opening without a heart or spinning wall. First power-up eligibility is 2 seconds on Starter through Velocity, then 10 seconds on Rush, 14 on Overdrive, and 18 on Redline.
 
-| Badge | Effect |
-| --- | --- |
-| Gem Magnet | Pulls nearby gems toward the ship for 8 seconds. |
-| Time Warp | Slows the rail by 40% for 5 seconds while keeping full steering speed. |
+| Badge        | Effect                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Gem Magnet   | Pulls nearby gems toward the ship for 8 seconds.                                                                                                                         |
+| Time Warp    | Slows the rail by 40% for 5 seconds while keeping full steering speed.                                                                                                   |
 | Phantom Mode | Lets the ship fly through walls for 4 seconds without spending a shield. Passing through a wall gives no gate, score, or Boost credit; taking the open gap still counts. |
-| Shockwave | Shatters the next three gates. Destroyed gates award no points or unlock progress. |
+| Shockwave    | Shatters the next three gates. Destroyed gates award no points or unlock progress.                                                                                       |
+
+Phantom, Shockwave and Time Warp pause the 60-second unlock clock while active. The displayed survival clock and personal bests are unchanged. Existing unlocks carry over.
 
 Open **Vault** on the menu for clues. Discoveries and equipped cosmetics stay in this browser. Choose one hull and one exhaust at a time.
 

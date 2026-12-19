@@ -45,13 +45,24 @@ const coreArt = [
   "fx/fx-crash.png",
   "fx/fx-speed-lines.png",
 ].map((path) => new URL(path, assets).href);
-const music = ["starter", "cruise", "velocity", "rush", "overdrive", "redline", "burrow"]
-  .map((level) => new URL("music/" + level + ".mp3", assets).href);
+const music = [
+  "starter",
+  "cruise",
+  "velocity",
+  "rush",
+  "overdrive",
+  "redline",
+  "burrow",
+].map((level) => new URL("music/" + level + ".mp3", assets).href);
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) =>
-    Promise.allSettled([...music, ...coreArt].map((url) => cache.add(url))),
-  ));
+  event.waitUntil(
+    caches
+      .open(cacheName)
+      .then((cache) =>
+        Promise.allSettled([...music, ...coreArt].map((url) => cache.add(url))),
+      ),
+  );
   event.waitUntil(
     caches
       .open(cacheName)

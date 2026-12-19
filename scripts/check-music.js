@@ -9,7 +9,9 @@ const { titles, createPlayer } = require("../music.js");
 assert.deepEqual(Object.keys(titles), [...order, "burrow"]);
 const worker = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
 for (const key of Object.keys(titles)) {
-  const bytes = fs.readFileSync(path.join(__dirname, "../assets/music", key + ".mp3"));
+  const bytes = fs.readFileSync(
+    path.join(__dirname, "../assets/music", key + ".mp3"),
+  );
   assert.equal(bytes.toString("ascii", 0, 3), "ID3");
   assert(worker.includes('"' + key + '"'), "Missing offline track for " + key);
 }
@@ -19,7 +21,8 @@ const sources = [];
 global.fetch = (url, { signal }) =>
   new Promise((resolve) => {
     downloads.push({
-      url, signal,
+      url,
+      signal,
       finish: (ok = true) => resolve({ ok, arrayBuffer: () => url }),
     });
   });
@@ -34,7 +37,9 @@ const context = {
         this.offset = offset;
         sources.push(this);
       },
-      stop(time) { this.stopped = time; },
+      stop(time) {
+        this.stopped = time;
+      },
     };
   },
   createGain() {
@@ -101,7 +106,9 @@ async function test() {
   downloads[5].finish();
   await tick();
   assert.equal(sources.length, 4, "Returning to the menu must cancel playback");
-  console.log("Soundtrack coverage, mute, pause, retries and level changes passed.");
+  console.log(
+    "Soundtrack coverage, mute, pause, retries and level changes passed.",
+  );
 }
 test().catch((error) => {
   console.error(error);
