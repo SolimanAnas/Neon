@@ -50,6 +50,7 @@
       pattern: 1.14,
       steer: 0.7,
       drift: 0.52,
+      firstPower: 10,
     }),
     overdrive: Object.freeze({
       label: "Overdrive",
@@ -62,6 +63,7 @@
       pattern: 1.28,
       steer: 0.74,
       drift: 0.6,
+      firstPower: 14,
     }),
     redline: Object.freeze({
       label: "Redline",
@@ -74,6 +76,7 @@
       pattern: 1.6,
       steer: 0.78,
       drift: 0.68,
+      firstPower: 18,
     }),
   });
 
@@ -126,6 +129,28 @@
       ? "neonrail-best"
       : "neonrail-best-" + key;
 
+  const unlockTimesKey = "neonrail-unlock-times";
+  function saveUnlockTimes(storage, times) {
+    try {
+      storage.setItem(unlockTimesKey, JSON.stringify(times));
+    } catch {}
+  }
+  function loadUnlockTimes(storage, oldBest) {
+    let data = {};
+    try {
+      const saved = storage.getItem(unlockTimesKey);
+      // Migrate once, before any assisted run can update the old best-time records.
+      data = saved === null ? oldBest : JSON.parse(saved);
+      if (saved === null) saveUnlockTimes(storage, oldBest);
+    } catch {}
+    const times = {};
+    for (const key of order) {
+      const time = data?.[key];
+      if (Number.isFinite(time) && time > 0) times[key] = time;
+    }
+    return times;
+  }
+
   const api = {
     profiles,
     defaultLevel,
@@ -139,6 +164,8 @@
     firstGateZ,
     nextGate,
     bestKey,
+    loadUnlockTimes,
+    saveUnlockTimes,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonRailLevels = api;

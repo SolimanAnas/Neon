@@ -1,0 +1,210 @@
+#openVault {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 10px;
+  margin-top: 6px;
+  border: 1px solid #69dcff66;
+  background: #0c1c38;
+  border-radius: 10px;
+  color: #87edff;
+  font:
+    700 13px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+#openVault.new-find::after {
+  content: "";
+  background: #ffce50;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 8px #ffce50;
+}
+@container (orientation: landscape) and (max-height: 640px) {
+  #openVault {
+    position: absolute;
+    left: max(6px, var(--safe-left));
+    bottom: calc(17px + var(--safe-bottom));
+    width: min(15%, 114px);
+    min-height: 40px;
+    padding-inline: 3px;
+  }
+  #menu .menu-links a,
+  #menu #checkUpdate {
+    right: max(4px, var(--safe-right));
+    left: auto;
+    bottom: calc(32px + var(--safe-bottom));
+    padding-block: 3px;
+    line-height: 1.1;
+  }
+  #menu #checkUpdate {
+    bottom: calc(0px + var(--safe-bottom));
+  }
+}
+#vault {
+  width: min(94vw, 730px);
+  max-width: none;
+  max-height: 92dvh;
+  padding: 0;
+  color: #eef7ff;
+  border: 1px solid #6da6e576;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at top right, #292058, transparent 49%), #070f22;
+  text-align: left;
+  touch-action: pan-y;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body.rotated #vault {
+  width: min(94dvh, 730px);
+  max-height: 92vw;
+  transform: rotate(90deg);
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  translate: -50% -50%;
+}
+#vault::backdrop {
+  background: #01030cd9;
+}
+#vault header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid #83c5fd30;
+  background: #0d1834f7;
+  padding: 10px 18px;
+}
+#vault h2 {
+  font-size: 24px;
+  margin: 0;
+}
+#vault h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #81d7ff;
+  letter-spacing: 0.16em;
+  margin: 0 0 10px;
+}
+#vaultCount {
+  color: #82fbff;
+  font:
+    700 14px system-ui,
+    sans-serif;
+}
+#vault button {
+  color: #a3f7ff;
+  cursor: pointer;
+  background: #152745;
+  border: 1px solid #589cc79e;
+  border-radius: 10px;
+  padding: 9px;
+  font:
+    600 13px system-ui,
+    sans-serif;
+}
+#vault #closeVault {
+  margin-left: auto;
+  width: 42px;
+  height: 42px;
+  font-size: 18px;
+}
+#vault section {
+  padding: 16px 18px 4px;
+}
+#vault section:last-child {
+  padding-bottom: 20px;
+}
+#vaultPowers,
+#vaultSecrets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#vault section > div > div {
+  display: flex;
+  min-height: 86px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--color) 12%, #071123),
+    #0b172f
+  );
+  border: 1px solid #658bb652;
+  border-radius: 14px;
+}
+#vault strong {
+  color: var(--color);
+  font-size: 15px;
+}
+#vault small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #c2d3ed;
+}
+#vault img {
+  flex: none;
+  filter: drop-shadow(0 2px 7px #0008);
+}
+#vault .locked img {
+  filter: grayscale(1) brightness(0.58);
+}
+#vault #vaultSecrets .locked img {
+  filter: brightness(0) drop-shadow(0 0 4px #95cbff99);
+}
+#vault .locked strong {
+  color: #c6d7ee;
+}
+#vault #vaultSecrets .equipped {
+  border-color: var(--color);
+}
+#vault .equipped button {
+  color: #071123;
+  background: var(--color);
+}
+#vault section button {
+  margin-left: auto;
+}
+@container (max-width: 690px) {
+  #vaultPowers,
+  #vaultSecrets {
+    grid-template-columns: 1fr;
+  }
+  #vault section {
+    padding-inline: 10px;
+  }
+  #vault img {
+    height: 46px;
+    width: 46px;
+  }
+}
+#powerHud {
+  top: calc(55px + var(--safe-top));
+  left: calc(64px + var(--safe-left));
+  z-index: 2;
+  background: #060f25ed;
+  padding: 6px 10px;
+  font:
+    700 12px system-ui,
+    sans-serif;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  max-width: calc(100% - 175px);
+}
+body:not(.in-run) #powerHud,
+body.in-burrow #flightActions {
+  display: none;
+}
+body.in-burrow canvas {
+  filter: hue-rotate(40deg) saturate(1.2);
+}

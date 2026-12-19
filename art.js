@@ -43,7 +43,7 @@
     if (view.getUint32(4, true) !== 2) throw new Error("unsupported glTF");
     let json = null,
       bin = null;
-    for (let at = 12; at < view.byteLength; ) {
+    for (let at = 12; at < view.byteLength;) {
       const length = view.getUint32(at, true);
       const type = view.getUint32(at + 4, true);
       const start = at + 8;

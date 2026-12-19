@@ -69,16 +69,17 @@ Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. To
 
 Each level has an original 32-bar stereo loop. Start a run with Sound enabled. Pause to see the track name and adjust music volume. Set it to zero to keep effects only. Use Sound on the menu or Game sound on Pause to mute or restore both. The browser remembers your settings.
 
-| Level | Track | BPM |
-| --- | --- | ---: |
-| Starter | [First Light](assets/music/starter.mp3) | 120 |
-| Cruise | [Coastline](assets/music/cruise.mp3) | 126 |
-| Velocity | [Slipstream](assets/music/velocity.mp3) | 134 |
-| Rush | [Afterburn](assets/music/rush.mp3) | 144 |
-| Overdrive | [Ion Storm](assets/music/overdrive.mp3) | 156 |
-| Redline | [Escape Speed](assets/music/redline.mp3) | 174 |
+| Level             | Track                                    | BPM |
+| ----------------- | ---------------------------------------- | --: |
+| Starter           | [First Light](assets/music/starter.mp3)  | 120 |
+| Cruise            | [Coastline](assets/music/cruise.mp3)     | 126 |
+| Velocity          | [Slipstream](assets/music/velocity.mp3)  | 134 |
+| Rush              | [Afterburn](assets/music/rush.mp3)       | 144 |
+| Overdrive         | [Ion Storm](assets/music/overdrive.mp3)  | 156 |
+| Redline           | [Escape Speed](assets/music/redline.mp3) | 174 |
+| Rabbit Hole bonus | [Moon Jump](assets/music/burrow.mp3)     | 128 |
 
-Music pauses on a crash or when the game is hidden. Continue and Run again pick up the beat where it stopped. Returning to the menu resets playback. The service worker caches the six MP3 files (about 4.5 MiB) for offline play. A missing track leaves the game playable. Run `node scripts/check-music.js` to check track coverage and playback transitions.
+Music pauses on a crash or when the game is hidden. Continue and Run again pick up the beat where it stopped. Returning to the menu resets playback. The service worker caches the six level tracks and the bonus track (about 4.7 MiB) for offline play. A missing track leaves the game playable. Run `node scripts/check-music.js` to check track coverage and playback transitions.
 
 ### Ships and run controls
 
@@ -115,13 +116,34 @@ Each run can offer five hearts, starting at gates 2, 4, 7, 11 and 16. A heart wa
 
 The five diamonds show progress toward a shield. The opening gem has a 70% chance of appearing. Later gem chances are 35% per spawn. Run `node scripts/check-lives.js` to check heart placement and pickup timing.
 
+### Power-ups and the Vault
+
+Steer through a glowing badge to activate it. Only one power-up can be active at a time. After each badge passes, the game waits 20–32 seconds and looks for a reachable opening without a heart or spinning wall. First power-up eligibility is 2 seconds on Starter through Velocity, then 10 seconds on Rush, 14 on Overdrive, and 18 on Redline.
+
+| Badge        | Effect                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Gem Magnet   | Pulls nearby gems toward the ship for 8 seconds.                                                                                                                         |
+| Time Warp    | Slows the rail by 40% for 5 seconds while keeping full steering speed.                                                                                                   |
+| Phantom Mode | Lets the ship fly through walls for 4 seconds without spending a shield. Passing through a wall gives no gate, score, or Boost credit; taking the open gap still counts. |
+| Shockwave    | Shatters the next three gates. Destroyed gates award no points or unlock progress.                                                                                       |
+
+Phantom, Shockwave and Time Warp pause the 60-second unlock clock while active. The displayed survival clock and personal bests are unchanged. Existing unlocks carry over.
+
+Open **Vault** on the menu for clues. Discoveries and equipped cosmetics stay in this browser. Choose one hull and one exhaust at a time.
+
+- **White Rabbit** can appear after 12 seconds. Catch it to unlock the Moon ice hull, then fly through the violet ring to enter the **Rabbit Hole**. Collect crystals for 5 points each during the 15-second detour. The level clock, gates and Boost pause. You return to your entry angle with a short period of protection. Crystal points do not unlock levels.
+- **Golden Bunny** has a 1% chance on each run that reaches one minute, and is guaranteed an offer on the 20th qualifying run and later until caught, as soon as a safe opening is available. The count stays in this browser, and catching it unlocks golden exhaust.
+- **Comet Bunny** appears after starting a run in all five themes without reloading the page. Catch it to unlock ice-blue exhaust.
+
+Run `node scripts/check-vault.js` to check placement across all levels, power-up timing, rare encounters and saved rewards.
+
 ### Menu and landscape
 
 Play moves the selected ship from above the button to its flight position. Reduced motion skips that transition. Use the fullscreen button beside Play to enter or leave landscape. Browsers that block orientation locking use a rotated game surface with matching touch controls. Pause and select Exit run or use browser Back to confirm leaving a live run.
 
 ### PWA updates
 
-Serve over HTTPS or localhost. Once the game has loaded online, the service worker can serve it offline. Artwork is cached as it loads. The game checks for updates automatically and offers a manual check on the menu. A ready update appears only at the menu. Choose Update to switch versions and reload, or Later to keep playing.
+Serve over HTTPS or localhost. Once the game has loaded online, the service worker can serve it offline. It caches core models and effects during installation and additional scenery as it loads. The game checks for updates automatically and offers a manual check on the menu. A ready update appears only at the menu. Choose Update to switch versions and reload, or Later to keep playing.
 
 Increment the cache version in `sw.js` with each release and deploy it alongside the changed files. Include new startup dependencies in the worker's file list. A browser still running a version without the update prompt may need all game tabs and installed windows closed once to activate this release.
 

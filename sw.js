@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v16`;
+const cacheName = `${prefix}v17`;
 const shell = new URL("index.html", scope).href;
 const engine =
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -15,6 +15,9 @@ const files = [
   "lives.js",
   "boost.js",
   "music.js",
+  "vault.js",
+  "vault-view.js",
+  "vault.css",
   "art.js",
   "visuals.js",
   "updates.js",
@@ -23,19 +26,43 @@ const files = [
   "icons/icon-512.png",
   "assets/ui/ui-icons.svg",
 ].map((path) => new URL(path, scope).href);
-// art files load after the game starts, so they are cached the first time
-// they are fetched instead of at install
 const assets = new URL("assets/", scope).href;
 
-// Cache the six loops for offline level unlocks. A failed audio request
-// should never block installation of the game itself.
-const music = ["starter", "cruise", "velocity", "rush", "overdrive", "redline"]
-  .map((level) => new URL("music/" + level + ".mp3", assets).href);
+// These models and effects can load before the worker controls the first page.
+// Keep media optional so a failed request cannot block installation.
+const coreArt = [
+  "models/ship-arrow.glb",
+  "models/ship-interceptor.glb",
+  "models/ship-twin.glb",
+  "models/rail-segment.glb",
+  "models/pickup-gem.glb",
+  "models/background-structures.glb",
+  "textures/danger-emissive.png",
+  "textures/phase-cyan-emissive.png",
+  "textures/phase-magenta-emissive.png",
+  "textures/gem-emissive.png",
+  "fx/fx-shield.png",
+  "fx/fx-crash.png",
+  "fx/fx-speed-lines.png",
+].map((path) => new URL(path, assets).href);
+const music = [
+  "starter",
+  "cruise",
+  "velocity",
+  "rush",
+  "overdrive",
+  "redline",
+  "burrow",
+].map((level) => new URL("music/" + level + ".mp3", assets).href);
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) =>
-    Promise.allSettled(music.map((url) => cache.add(url))),
-  ));
+  event.waitUntil(
+    caches
+      .open(cacheName)
+      .then((cache) =>
+        Promise.allSettled([...music, ...coreArt].map((url) => cache.add(url))),
+      ),
+  );
   event.waitUntil(
     caches
       .open(cacheName)
