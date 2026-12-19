@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v15`;
+const cacheName = `${prefix}v16`;
 const shell = new URL("index.html", scope).href;
 const engine =
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -14,6 +14,7 @@ const files = [
   "levels.js",
   "lives.js",
   "boost.js",
+  "music.js",
   "art.js",
   "visuals.js",
   "updates.js",
@@ -26,7 +27,15 @@ const files = [
 // they are fetched instead of at install
 const assets = new URL("assets/", scope).href;
 
+// Cache the six loops for offline level unlocks. A failed audio request
+// should never block installation of the game itself.
+const music = ["starter", "cruise", "velocity", "rush", "overdrive", "redline"]
+  .map((level) => new URL("music/" + level + ".mp3", assets).href);
+
 self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(cacheName).then((cache) =>
+    Promise.allSettled(music.map((url) => cache.add(url))),
+  ));
   event.waitUntil(
     caches
       .open(cacheName)
