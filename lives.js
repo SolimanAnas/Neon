@@ -13,8 +13,12 @@
   const GEM_RATE = 0.5 * OPENING_GEM_RATE;
 
   function heartAngle(obstacle, previous, seconds, index, lastAngle, api) {
-    if (!Number.isFinite(previous) || obstacle.spin ||
-        !Number.isFinite(obstacle.gap)) return null;
+    if (
+      !Number.isFinite(previous) ||
+      obstacle.spin ||
+      !Number.isFinite(obstacle.gap)
+    )
+      return null;
 
     // Reserve time for the ship to turn and settle. Boost multiplies both
     // steering and distance by the same factor, so use unboosted seconds.
@@ -26,10 +30,18 @@
         if (Math.abs(api.wrap(angle - previous)) > budget) continue;
         if (index < 2 && Math.abs(angle) < 0.36) continue;
         // Don't let one steering position collect both early hearts.
-        if (index === 1 && Math.abs(api.wrap(angle - lastAngle)) < 2 * HEART_TOLERANCE) continue;
-        if (obstacle.parts.every(
-          (p) => Math.abs(api.wrap(angle - p.c)) >= p.w + api.HIT + SAFE_MARGIN,
-        )) return angle;
+        if (
+          index === 1 &&
+          Math.abs(api.wrap(angle - lastAngle)) < 2 * HEART_TOLERANCE
+        )
+          continue;
+        if (
+          obstacle.parts.every(
+            (p) =>
+              Math.abs(api.wrap(angle - p.c)) >= p.w + api.HIT + SAFE_MARGIN,
+          )
+        )
+          return angle;
       }
     }
     return null;
@@ -45,8 +57,19 @@
     function next(obstacle, seconds) {
       gate++;
       let angle = null;
-      if (offered < MAX_HEARTS && gate >= MILESTONES[offered] && gate - lastDrop >= 2) {
-        angle = heartAngle(obstacle, previous, seconds, offered, lastAngle, api);
+      if (
+        offered < MAX_HEARTS &&
+        gate >= MILESTONES[offered] &&
+        gate - lastDrop >= 2
+      ) {
+        angle = heartAngle(
+          obstacle,
+          previous,
+          seconds,
+          offered,
+          lastAngle,
+          api,
+        );
         if (angle !== null) {
           lastAngle = angle;
           lastDrop = gate;
@@ -60,8 +83,14 @@
   }
 
   const api = {
-    MAX_HEARTS, MILESTONES, HEART_LEAD, HEART_TOLERANCE, SAFE_MARGIN,
-    OPENING_GEM_RATE, GEM_RATE, createPlanner,
+    MAX_HEARTS,
+    MILESTONES,
+    HEART_LEAD,
+    HEART_TOLERANCE,
+    SAFE_MARGIN,
+    OPENING_GEM_RATE,
+    GEM_RATE,
+    createPlanner,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonRailLives = api;

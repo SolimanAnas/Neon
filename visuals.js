@@ -67,20 +67,31 @@ window.NeonRailVisuals = (() => {
   // Three tapered ribbons in ship-local coordinates. The centre and
   // outboard nozzles sit at different depths on the glider models.
   function exhaust(THREE) {
-    const positions = [], uv = [];
+    const positions = [],
+      uv = [];
     for (const nozzle of [-1, 0, 1]) {
-      for (const [x, t] of [[-1,0],[1,0],[-1,1],[1,0],[1,1],[-1,1]]) {
-        positions.push(nozzle, .027, nozzle ? .229 : .191);
+      for (const [x, t] of [
+        [-1, 0],
+        [1, 0],
+        [-1, 1],
+        [1, 0],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        positions.push(nozzle, 0.027, nozzle ? 0.229 : 0.191);
         uv.push(x, t);
       }
     }
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(positions, 3),
+    );
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     const material = new THREE.ShaderMaterial({
       uniforms: {
         tint: { value: new THREE.Color() },
-        width: { value: .052 },
+        width: { value: 0.052 },
         thrust: { value: 0 },
         clock: { value: 0 },
       },
@@ -164,7 +175,8 @@ window.NeonRailVisuals = (() => {
     uniforms.tint = { value: new THREE.Color(0x04efff) };
     uniforms.glints = { value: map };
     return new THREE.ShaderMaterial({
-      uniforms, fog: true,
+      uniforms,
+      fog: true,
       vertexShader: `
         #include <fog_pars_vertex>
         varying vec3 n;

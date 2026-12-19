@@ -29,7 +29,7 @@
       start: 13,
       ramp: 0.24,
       spacing: 1.13,
-      floor: 0.60,
+      floor: 0.6,
       density: 0.011,
       pattern: 1,
     }),
@@ -49,7 +49,7 @@
       start: 16,
       ramp: 0.29,
       spacing: 0.96,
-      floor: 0.50,
+      floor: 0.5,
       density: 0.012,
       pattern: 1.28,
     }),
@@ -80,10 +80,15 @@
     if (end < 0) return false;
     for (let i = 2; i <= end; i++) {
       const req = requirement(order[i]);
-      const earned = req.seconds ? times?.[req.previous] : points?.[req.previous];
-      if (!Number.isFinite(earned) ||
-          (!req.seconds && !Number.isSafeInteger(earned)) ||
-          earned < (req.seconds || req.points)) return false;
+      const earned = req.seconds
+        ? times?.[req.previous]
+        : points?.[req.previous];
+      if (
+        !Number.isFinite(earned) ||
+        (!req.seconds && !Number.isSafeInteger(earned)) ||
+        earned < (req.seconds || req.points)
+      )
+        return false;
     }
     return true;
   };

@@ -78,8 +78,7 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  if (!appEntry && request.url !== engine && !files.includes(url.href))
-    return;
+  if (!appEntry && request.url !== engine && !files.includes(url.href)) return;
   event.respondWith(
     caches
       .open(cacheName)

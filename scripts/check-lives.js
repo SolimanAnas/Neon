@@ -28,7 +28,10 @@ for (const profile of Object.values(levels.profiles)) {
   for (let seed = 0; seed < 40; seed++) {
     const generator = O.createGenerator(randomFor(seed));
     plan.reset();
-    let offered = 0, lastDrop = 0, previous = 0, firstAngle;
+    let offered = 0,
+      lastDrop = 0,
+      previous = 0,
+      firstAngle;
     for (let i = 1; i <= 40; i++) {
       const t = (i - 1) * profile.spacing;
       const speed = levels.speed(profile, t);
@@ -45,10 +48,14 @@ for (const profile of Object.values(levels.profiles)) {
         if (offered === 1)
           assert(Math.abs(O.wrap(angle - firstAngle)) >= 2 * L.HEART_TOLERANCE);
         assert(!ob.spin && previous !== null);
-        assert(Math.abs(O.wrap(angle - previous)) <=
-          (seconds - 0.16) * O.TURN * O.SAFETY);
+        assert(
+          Math.abs(O.wrap(angle - previous)) <=
+            (seconds - 0.16) * O.TURN * O.SAFETY,
+        );
         for (const part of ob.parts)
-          assert(Math.abs(O.wrap(angle - part.c)) >= part.w + O.HIT + L.SAFE_MARGIN);
+          assert(
+            Math.abs(O.wrap(angle - part.c)) >= part.w + O.HIT + L.SAFE_MARGIN,
+          );
         lastDrop = i;
         offered++;
         checked++;
@@ -58,4 +65,6 @@ for (const profile of Object.values(levels.profiles)) {
     assert.equal(offered, L.MAX_HEARTS, profile.label + " seed " + seed);
   }
 }
-console.log(checked + " reachable hearts across all six levels and 35% gem rate passed.");
+console.log(
+  checked + " reachable hearts across all six levels and 35% gem rate passed.",
+);

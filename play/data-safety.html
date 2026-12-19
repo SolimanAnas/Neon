@@ -1,187 +1,750 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Neon Rail · Google Play Data safety worksheet</title>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #f0f4fa; color: #172440; font: 16px/1.55 system-ui, sans-serif; }
-  header { padding: 36px 0; background: linear-gradient(110deg,#050921,#15234c); color: #ebf3ff; }
-  main, header div { width: min(92%,900px); margin: auto; }
-  h1 { font-size: clamp(28px,5vw,44px); letter-spacing: -.045em; margin: 6px 0; line-height: 1.15; }
-  header b { text-transform: uppercase; font-size: 13px; letter-spacing: .15em; color: #67efff; }
-  section { padding: clamp(16px,4vw,30px); margin: 20px 0; background: white; border: 1px solid #d6dfed; border-radius: 16px; }
-  h2, h3 { margin: 0 0 .7rem; line-height: 1.2; }
-  h2 { font-size: 21px; }
-  h3 { color: #114888; font-size: 17px; }
-  li + li, label + label { margin-top: .55rem; }
-  ul { padding-left: 1.25rem; }
-  a { color: #124f99; }
-  .summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 14px; }
-  .summary div { padding: 14px; background: #ecf6ff; border-radius: 10px; }
-  .summary strong { display: block; }
-  label, legend { display: block; font-weight: 600; }
-  fieldset { margin: 1rem 0; padding: 0; border: 0; min-width: 0; }
-  fieldset label { font-weight: 400; }
-  input { width: 18px; height: 18px; vertical-align: middle; accent-color: #1047ab; }
-  select, button { font: inherit; width: 100%; padding: .7rem; margin: 6px 0; border-radius: 8px; }
-  select { color: inherit; border: 1px solid #9eb0c4; background: white; }
-  button { background: #114ba5; border: 0; color: white; font-weight: bold; cursor: pointer; }
-  article { border-top: 1px solid #cad6e7; padding-top: 20px; margin-top: 24px; }
-  output { display: block; color: #9c3917; font-weight: 600; }
-  small { color: #465872; }
-  footer { margin: 0 0 2rem; }
-  @media print { header,body { background: white; color: black; } button { display:none; } }
-</style>
-</head>
-<body>
-<header><div><b>Neon Rail · Google Play</b>
-  <h1>Data safety worksheet</h1>
-  Soliman Ana · Hosted PWA · Android package pending
-</div></header>
-<main>
-  <section>
-    <h2>What the web game does today</h2>
-    <div class="summary">
-      <div><strong>Account creation</strong>None. Play without sign-in.</div>
-      <div><strong>Advertising</strong>No ads or ad SDK in the game.</div>
-      <div><strong>Records and settings</strong>Stored on the device only.</div>
-    </div>
-    <p>Best times, gate records, unlocked levels, sound, theme and ship choice stay in browser storage. Steering, display size and memory checks run locally. The game has no analytics or crash reporting integration. No camera, mic, contacts or GPS access appears in the game code.</p>
-    <p><strong>Still to check before answering the first question</strong></p>
-    <ul>
-      <li>Run the signed PWABuilder release and inspect the Android manifest, dependencies and network traffic. Cover every live version in the same Play package.</li>
-      <li>Review hosting logs, Google Fonts and Cloudflare cdnjs. Requests expose IP and request metadata. Check for location inferred from IP, browser or device identifiers, diagnostics and any analytics. Classify IP use by purpose. An IP address by itself does not establish location tracking.</li>
-      <li>Data transmitted off device can count even when processed briefly. Only select ephemeral processing for real-time, memory-only use. Transfers to a provider acting solely on your behalf may qualify for the sharing exception. Still assess collection.</li>
-      <li>Check the final HTTPS deployment and redirects. Clearing local saves is separate from requesting deletion of collected data. Confirm the scope and availability of any deletion process before claiming it.</li>
-    </ul>
-    <p>Contact for privacy and support is <a href="mailto:solimananas.dev@gmail.com">solimananas.dev@gmail.com</a>. The game offers no in-app account creation. A link to an external email app lets the user initiate contact.</p>
-  </section>
-  <form id="review" autocomplete="off">
-    <section>
-      <h2>1. Collection and security</h2>
-      <label>Does the app collect or share any required data types?
-        <select id="collect" required>
-          <option value="">Pending build and provider review</option>
-          <option value="TRUE">Yes</option>
-          <option value="FALSE">No</option>
-        </select>
-      </label>
-      <div id="security" hidden>
-        <label>Is all collected user data encrypted in transit?
-          <select id="encrypted"><option value="">Choose</option><option value="TRUE">Yes</option><option value="FALSE">No</option></select>
-        </label>
-        <label>Can users request deletion of collected data?
-          <select id="deletion"><option value="">Choose</option><option value="TRUE">Yes</option><option value="FALSE">No</option></select>
-        </label>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Neon Rail · Google Play Data safety worksheet</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f0f4fa;
+        color: #172440;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      header {
+        padding: 36px 0;
+        background: linear-gradient(110deg, #050921, #15234c);
+        color: #ebf3ff;
+      }
+      main,
+      header div {
+        width: min(92%, 900px);
+        margin: auto;
+      }
+      h1 {
+        font-size: clamp(28px, 5vw, 44px);
+        letter-spacing: -0.045em;
+        margin: 6px 0;
+        line-height: 1.15;
+      }
+      header b {
+        text-transform: uppercase;
+        font-size: 13px;
+        letter-spacing: 0.15em;
+        color: #67efff;
+      }
+      section {
+        padding: clamp(16px, 4vw, 30px);
+        margin: 20px 0;
+        background: white;
+        border: 1px solid #d6dfed;
+        border-radius: 16px;
+      }
+      h2,
+      h3 {
+        margin: 0 0 0.7rem;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 21px;
+      }
+      h3 {
+        color: #114888;
+        font-size: 17px;
+      }
+      li + li,
+      label + label {
+        margin-top: 0.55rem;
+      }
+      ul {
+        padding-left: 1.25rem;
+      }
+      a {
+        color: #124f99;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+      }
+      .summary div {
+        padding: 14px;
+        background: #ecf6ff;
+        border-radius: 10px;
+      }
+      .summary strong {
+        display: block;
+      }
+      label,
+      legend {
+        display: block;
+        font-weight: 600;
+      }
+      fieldset {
+        margin: 1rem 0;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+      }
+      fieldset label {
+        font-weight: 400;
+      }
+      input {
+        width: 18px;
+        height: 18px;
+        vertical-align: middle;
+        accent-color: #1047ab;
+      }
+      select,
+      button {
+        font: inherit;
+        width: 100%;
+        padding: 0.7rem;
+        margin: 6px 0;
+        border-radius: 8px;
+      }
+      select {
+        color: inherit;
+        border: 1px solid #9eb0c4;
+        background: white;
+      }
+      button {
+        background: #114ba5;
+        border: 0;
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      article {
+        border-top: 1px solid #cad6e7;
+        padding-top: 20px;
+        margin-top: 24px;
+      }
+      output {
+        display: block;
+        color: #9c3917;
+        font-weight: 600;
+      }
+      small {
+        color: #465872;
+      }
+      footer {
+        margin: 0 0 2rem;
+      }
+      @media print {
+        header,
+        body {
+          background: white;
+          color: black;
+        }
+        button {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <b>Neon Rail · Google Play</b>
+        <h1>Data safety worksheet</h1>
+        Soliman Ana · Hosted PWA · Android package pending
       </div>
-    </section>
-    <section id="data" hidden>
-      <h2>2. Data types and purposes</h2>
-      <p>Select each applicable type, then complete its handling details below.</p>
-      <div id="types"></div>
-      <div id="answers"></div>
-    </section>
-    <section>
-      <h2>Export for review</h2>
-      <p>Uses Google’s sample CSV format. This page works locally. Closing or refreshing clears your selections. No answers are sent to Google.</p>
-      <label><input type="checkbox" id="verified" required> I checked the final package, providers, and all distribution tracks against the current Play Console questions.</label>
-      <button>Download Data safety CSV</button>
-      <output id="notice" role="status"></output>
-      <small>Import replaces existing answers. Back up any existing form first. Check every row in the live Console, including newer questions absent from the sample, before submitting.</small>
-    </section>
-  </form>
-  <noscript>Enable JavaScript to answer questions and export a CSV.</noscript>
-  <footer><a href="https://support.google.com/googleplay/android-developer/answer/10787469?hl=en">Google’s Data safety guidance and sample CSV</a> · <a href="https://support.google.com/googleplay/android-developer/answer/10144311?hl=en">User Data policy</a></footer>
-</main>
-<script>
-"use strict";
-// Question IDs, response IDs and labels from the Google Play sample CSV.
-// Reuse the same 19 handling rows for each type. No sample answers are retained.
-const header = ["Question ID (machine readable)", "Response ID (machine readable)", "Response value", "Answer requirement", "Human-friendly question label"];
-const questions = [
-  ["PSL_DATA_COLLECTION_COLLECTS_PERSONAL_DATA", "", "", "REQUIRED", "Does your app collect or share any of the required user data types?"],
-  ["PSL_DATA_COLLECTION_ENCRYPTED_IN_TRANSIT", "", "", "MAYBE_REQUIRED", "Is all of the user data collected by your app encrypted in transit?"],
-  ["PSL_DATA_COLLECTION_USER_REQUEST_DELETE", "", "", "MAYBE_REQUIRED", "Do you provide a way for users to request that their data is deleted?"]
-];
-const types = [
-  ["PSL_DATA_TYPES_PERSONAL", "PSL_NAME", "", "MULTIPLE_CHOICE", "Personal info\nName"],
-  ["PSL_DATA_TYPES_PERSONAL", "PSL_EMAIL", "", "MULTIPLE_CHOICE", "Personal info\nEmail address"],
-  ["PSL_DATA_TYPES_PERSONAL", "PSL_USER_ACCOUNT", "", "MULTIPLE_CHOICE", "Personal info\nPersonal identifiers"],
-  ["PSL_DATA_TYPES_PERSONAL", "PSL_ADDRESS", "", "MULTIPLE_CHOICE", "Personal info\nAddress"],
-  ["PSL_DATA_TYPES_PERSONAL", "PSL_PHONE", "", "MULTIPLE_CHOICE", "Personal info\nPhone number"],
-  ["PSL_DATA_TYPES_PERSONAL", "PSL_RACE_ETHNICITY", "", "MULTIPLE_CHOICE", "Personal info\nRace and ethnicity"],
-  ["PSL_DATA_TYPES_PERSONAL", "PSL_POLITICAL_RELIGIOUS", "", "MULTIPLE_CHOICE", "Personal info\nPolitical or religious beliefs"],
-  ["PSL_DATA_TYPES_PERSONAL", "PSL_SEXUAL_ORIENTATION_GENDER_IDENTITY", "", "MULTIPLE_CHOICE", "Personal info\nSexual orientation or gender identity"],
-  ["PSL_DATA_TYPES_PERSONAL", "PSL_OTHER_PERSONAL", "", "MULTIPLE_CHOICE", "Personal info\nOther personal info"],
-  ["PSL_DATA_TYPES_FINANCIAL", "PSL_PURCHASE_HISTORY", "", "MULTIPLE_CHOICE", "Financial info\nPurchase history"],
-  ["PSL_DATA_TYPES_FINANCIAL", "PSL_CREDIT_SCORE", "", "MULTIPLE_CHOICE", "Financial info\nCredit info"],
-  ["PSL_DATA_TYPES_FINANCIAL", "PSL_CREDIT_DEBIT_BANK_ACCOUNT_NUMBER", "", "MULTIPLE_CHOICE", "Financial info\nCredit card, debit card, or bank account number"],
-  ["PSL_DATA_TYPES_FINANCIAL", "PSL_OTHER", "", "MULTIPLE_CHOICE", "Financial info\nOther financial info"],
-  ["PSL_DATA_TYPES_LOCATION", "PSL_APPROX_LOCATION", "", "MULTIPLE_CHOICE", "Location\nApproximate location"],
-  ["PSL_DATA_TYPES_LOCATION", "PSL_PRECISE_LOCATION", "", "MULTIPLE_CHOICE", "Location\nPrecise location"],
-  ["PSL_DATA_TYPES_SEARCH_AND_BROWSING", "PSL_WEB_BROWSING_HISTORY", "", "MULTIPLE_CHOICE", "Web browsing\nWeb browsing history"],
-  ["PSL_DATA_TYPES_EMAIL_AND_TEXT", "PSL_EMAILS", "", "MULTIPLE_CHOICE", "Messages\nEmails"],
-  ["PSL_DATA_TYPES_EMAIL_AND_TEXT", "PSL_SMS_CALL_LOG", "", "MULTIPLE_CHOICE", "Messages\nSMS or MMS messages"],
-  ["PSL_DATA_TYPES_EMAIL_AND_TEXT", "PSL_OTHER_MESSAGES", "", "MULTIPLE_CHOICE", "Messages\nOther in-app messages"],
-  ["PSL_DATA_TYPES_PHOTOS_AND_VIDEOS", "PSL_PHOTOS", "", "MULTIPLE_CHOICE", "Photos and videos\nPhotos"],
-  ["PSL_DATA_TYPES_PHOTOS_AND_VIDEOS", "PSL_VIDEOS", "", "MULTIPLE_CHOICE", "Photos and videos\nVideos"],
-  ["PSL_DATA_TYPES_AUDIO", "PSL_AUDIO", "", "MULTIPLE_CHOICE", "Audio files\nVoice or sound recordings"],
-  ["PSL_DATA_TYPES_AUDIO", "PSL_MUSIC", "", "MULTIPLE_CHOICE", "Audio files\nMusic files"],
-  ["PSL_DATA_TYPES_AUDIO", "PSL_OTHER_AUDIO", "", "MULTIPLE_CHOICE", "Audio files\nOther audio files"],
-  ["PSL_DATA_TYPES_HEALTH_AND_FITNESS", "PSL_HEALTH", "", "MULTIPLE_CHOICE", "Health and fitness\nHealth information"],
-  ["PSL_DATA_TYPES_HEALTH_AND_FITNESS", "PSL_FITNESS", "", "MULTIPLE_CHOICE", "Health and fitness\nFitness information"],
-  ["PSL_DATA_TYPES_CONTACTS", "PSL_CONTACTS", "", "MULTIPLE_CHOICE", "Contacts\nContacts"],
-  ["PSL_DATA_TYPES_CALENDAR", "PSL_CALENDAR", "", "MULTIPLE_CHOICE", "Calendar\nCalendar events"],
-  ["PSL_DATA_TYPES_APP_PERFORMANCE", "PSL_CRASH_LOGS", "", "MULTIPLE_CHOICE", "App info and performance\nCrash logs"],
-  ["PSL_DATA_TYPES_APP_PERFORMANCE", "PSL_PERFORMANCE_DIAGNOSTICS", "", "MULTIPLE_CHOICE", "App info and performance\nDiagnostics"],
-  ["PSL_DATA_TYPES_APP_PERFORMANCE", "PSL_OTHER_PERFORMANCE", "", "MULTIPLE_CHOICE", "App info and performance\nOther app performance data"],
-  ["PSL_DATA_TYPES_FILES_AND_DOCS", "PSL_FILES_AND_DOCS", "", "MULTIPLE_CHOICE", "Files and docs\nFiles and docs"],
-  ["PSL_DATA_TYPES_APP_ACTIVITY", "PSL_USER_INTERACTION", "", "MULTIPLE_CHOICE", "App activity\nPage views and taps in app"],
-  ["PSL_DATA_TYPES_APP_ACTIVITY", "PSL_IN_APP_SEARCH_HISTORY", "", "MULTIPLE_CHOICE", "App activity\nIn-app search history"],
-  ["PSL_DATA_TYPES_APP_ACTIVITY", "PSL_APPS_ON_DEVICE", "", "MULTIPLE_CHOICE", "App activity\nInstalled apps"],
-  ["PSL_DATA_TYPES_APP_ACTIVITY", "PSL_USER_GENERATED_CONTENT", "", "MULTIPLE_CHOICE", "App activity\nOther user-generated content"],
-  ["PSL_DATA_TYPES_APP_ACTIVITY", "PSL_OTHER_APP_ACTIVITY", "", "MULTIPLE_CHOICE", "App activity\nOther actions"],
-  ["PSL_DATA_TYPES_IDENTIFIERS", "PSL_DEVICE_ID", "", "MULTIPLE_CHOICE", "Device or other identifiers\nDevice or other identifiers"]
-];
-const handling = [
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:PSL_DATA_USAGE_COLLECTION_AND_SHARING", "PSL_DATA_USAGE_ONLY_COLLECTED", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nIs this data collected, shared, or both?\nCollected"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:PSL_DATA_USAGE_COLLECTION_AND_SHARING", "PSL_DATA_USAGE_ONLY_SHARED", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nIs this data collected, shared, or both?\nShared"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:PSL_DATA_USAGE_EPHEMERAL", "", "", "MAYBE_REQUIRED", "Data usage and handling (Name)\nIs this data processed ephemerally?"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_USER_CONTROL", "PSL_DATA_USAGE_USER_CONTROL_OPTIONAL", "", "SINGLE_CHOICE", "Data usage and handling (Name)\nIs this data required for your app, or can users choose whether it's collected?\nUsers can choose whether this data is collected"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_USER_CONTROL", "PSL_DATA_USAGE_USER_CONTROL_REQUIRED", "", "SINGLE_CHOICE", "Data usage and handling (Name)\nIs this data required for your app, or can users choose whether it's collected?\nData collection is required (users can't turn off this data collection)"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE", "PSL_APP_FUNCTIONALITY", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nApp functionality"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE", "PSL_ANALYTICS", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nAnalytics"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE", "PSL_DEVELOPER_COMMUNICATIONS", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nDeveloper communications"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE", "PSL_FRAUD_PREVENTION_SECURITY", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nFraud prevention, security, and compliance"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE", "PSL_ADVERTISING", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nAdvertising or marketing"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE", "PSL_PERSONALIZATION", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nPersonalization"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE", "PSL_ACCOUNT_MANAGEMENT", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nAccount management"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE", "PSL_APP_FUNCTIONALITY", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nApp functionality"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE", "PSL_ANALYTICS", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nAnalytics"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE", "PSL_DEVELOPER_COMMUNICATIONS", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nDeveloper communications"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE", "PSL_FRAUD_PREVENTION_SECURITY", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nFraud prevention, security, and compliance"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE", "PSL_ADVERTISING", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nAdvertising or marketing"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE", "PSL_PERSONALIZATION", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nPersonalization"],
-  ["PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE", "PSL_ACCOUNT_MANAGEMENT", "", "MULTIPLE_CHOICE", "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nAccount management"]
-];
+    </header>
+    <main>
+      <section>
+        <h2>What the web game does today</h2>
+        <div class="summary">
+          <div>
+            <strong>Account creation</strong>None. Play without sign-in.
+          </div>
+          <div><strong>Advertising</strong>No ads or ad SDK in the game.</div>
+          <div>
+            <strong>Records and settings</strong>Stored on the device only.
+          </div>
+        </div>
+        <p>
+          Best times, gate records, unlocked levels, sound, theme and ship
+          choice stay in browser storage. Steering, display size and memory
+          checks run locally. The game has no analytics or crash reporting
+          integration. No camera, mic, contacts or GPS access appears in the
+          game code.
+        </p>
+        <p>
+          <strong>Still to check before answering the first question</strong>
+        </p>
+        <ul>
+          <li>
+            Run the signed PWABuilder release and inspect the Android manifest,
+            dependencies and network traffic. Cover every live version in the
+            same Play package.
+          </li>
+          <li>
+            Review hosting logs, Google Fonts and Cloudflare cdnjs. Requests
+            expose IP and request metadata. Check for location inferred from IP,
+            browser or device identifiers, diagnostics and any analytics.
+            Classify IP use by purpose. An IP address by itself does not
+            establish location tracking.
+          </li>
+          <li>
+            Data transmitted off device can count even when processed briefly.
+            Only select ephemeral processing for real-time, memory-only use.
+            Transfers to a provider acting solely on your behalf may qualify for
+            the sharing exception. Still assess collection.
+          </li>
+          <li>
+            Check the final HTTPS deployment and redirects. Clearing local saves
+            is separate from requesting deletion of collected data. Confirm the
+            scope and availability of any deletion process before claiming it.
+          </li>
+        </ul>
+        <p>
+          Contact for privacy and support is
+          <a href="mailto:solimananas.dev@gmail.com"
+            >solimananas.dev@gmail.com</a
+          >. The game offers no in-app account creation. A link to an external
+          email app lets the user initiate contact.
+        </p>
+      </section>
+      <form id="review" autocomplete="off">
+        <section>
+          <h2>1. Collection and security</h2>
+          <label
+            >Does the app collect or share any required data types?
+            <select id="collect" required>
+              <option value="">Pending build and provider review</option>
+              <option value="TRUE">Yes</option>
+              <option value="FALSE">No</option>
+            </select>
+          </label>
+          <div id="security" hidden>
+            <label
+              >Is all collected user data encrypted in transit?
+              <select id="encrypted">
+                <option value="">Choose</option>
+                <option value="TRUE">Yes</option>
+                <option value="FALSE">No</option>
+              </select>
+            </label>
+            <label
+              >Can users request deletion of collected data?
+              <select id="deletion">
+                <option value="">Choose</option>
+                <option value="TRUE">Yes</option>
+                <option value="FALSE">No</option>
+              </select>
+            </label>
+          </div>
+        </section>
+        <section id="data" hidden>
+          <h2>2. Data types and purposes</h2>
+          <p>
+            Select each applicable type, then complete its handling details
+            below.
+          </p>
+          <div id="types"></div>
+          <div id="answers"></div>
+        </section>
+        <section>
+          <h2>Export for review</h2>
+          <p>
+            Uses Google’s sample CSV format. This page works locally. Closing or
+            refreshing clears your selections. No answers are sent to Google.
+          </p>
+          <label
+            ><input type="checkbox" id="verified" required /> I checked the
+            final package, providers, and all distribution tracks against the
+            current Play Console questions.</label
+          >
+          <button>Download Data safety CSV</button>
+          <output id="notice" role="status"></output>
+          <small
+            >Import replaces existing answers. Back up any existing form first.
+            Check every row in the live Console, including newer questions
+            absent from the sample, before submitting.</small
+          >
+        </section>
+      </form>
+      <noscript
+        >Enable JavaScript to answer questions and export a CSV.</noscript
+      >
+      <footer>
+        <a
+          href="https://support.google.com/googleplay/android-developer/answer/10787469?hl=en"
+          >Google’s Data safety guidance and sample CSV</a
+        >
+        ·
+        <a
+          href="https://support.google.com/googleplay/android-developer/answer/10144311?hl=en"
+          >User Data policy</a
+        >
+      </footer>
+    </main>
+    <script>
+      "use strict";
+      // Question IDs, response IDs and labels from the Google Play sample CSV.
+      // Reuse the same 19 handling rows for each type. No sample answers are retained.
+      const header = [
+        "Question ID (machine readable)",
+        "Response ID (machine readable)",
+        "Response value",
+        "Answer requirement",
+        "Human-friendly question label",
+      ];
+      const questions = [
+        [
+          "PSL_DATA_COLLECTION_COLLECTS_PERSONAL_DATA",
+          "",
+          "",
+          "REQUIRED",
+          "Does your app collect or share any of the required user data types?",
+        ],
+        [
+          "PSL_DATA_COLLECTION_ENCRYPTED_IN_TRANSIT",
+          "",
+          "",
+          "MAYBE_REQUIRED",
+          "Is all of the user data collected by your app encrypted in transit?",
+        ],
+        [
+          "PSL_DATA_COLLECTION_USER_REQUEST_DELETE",
+          "",
+          "",
+          "MAYBE_REQUIRED",
+          "Do you provide a way for users to request that their data is deleted?",
+        ],
+      ];
+      const types = [
+        [
+          "PSL_DATA_TYPES_PERSONAL",
+          "PSL_NAME",
+          "",
+          "MULTIPLE_CHOICE",
+          "Personal info\nName",
+        ],
+        [
+          "PSL_DATA_TYPES_PERSONAL",
+          "PSL_EMAIL",
+          "",
+          "MULTIPLE_CHOICE",
+          "Personal info\nEmail address",
+        ],
+        [
+          "PSL_DATA_TYPES_PERSONAL",
+          "PSL_USER_ACCOUNT",
+          "",
+          "MULTIPLE_CHOICE",
+          "Personal info\nPersonal identifiers",
+        ],
+        [
+          "PSL_DATA_TYPES_PERSONAL",
+          "PSL_ADDRESS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Personal info\nAddress",
+        ],
+        [
+          "PSL_DATA_TYPES_PERSONAL",
+          "PSL_PHONE",
+          "",
+          "MULTIPLE_CHOICE",
+          "Personal info\nPhone number",
+        ],
+        [
+          "PSL_DATA_TYPES_PERSONAL",
+          "PSL_RACE_ETHNICITY",
+          "",
+          "MULTIPLE_CHOICE",
+          "Personal info\nRace and ethnicity",
+        ],
+        [
+          "PSL_DATA_TYPES_PERSONAL",
+          "PSL_POLITICAL_RELIGIOUS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Personal info\nPolitical or religious beliefs",
+        ],
+        [
+          "PSL_DATA_TYPES_PERSONAL",
+          "PSL_SEXUAL_ORIENTATION_GENDER_IDENTITY",
+          "",
+          "MULTIPLE_CHOICE",
+          "Personal info\nSexual orientation or gender identity",
+        ],
+        [
+          "PSL_DATA_TYPES_PERSONAL",
+          "PSL_OTHER_PERSONAL",
+          "",
+          "MULTIPLE_CHOICE",
+          "Personal info\nOther personal info",
+        ],
+        [
+          "PSL_DATA_TYPES_FINANCIAL",
+          "PSL_PURCHASE_HISTORY",
+          "",
+          "MULTIPLE_CHOICE",
+          "Financial info\nPurchase history",
+        ],
+        [
+          "PSL_DATA_TYPES_FINANCIAL",
+          "PSL_CREDIT_SCORE",
+          "",
+          "MULTIPLE_CHOICE",
+          "Financial info\nCredit info",
+        ],
+        [
+          "PSL_DATA_TYPES_FINANCIAL",
+          "PSL_CREDIT_DEBIT_BANK_ACCOUNT_NUMBER",
+          "",
+          "MULTIPLE_CHOICE",
+          "Financial info\nCredit card, debit card, or bank account number",
+        ],
+        [
+          "PSL_DATA_TYPES_FINANCIAL",
+          "PSL_OTHER",
+          "",
+          "MULTIPLE_CHOICE",
+          "Financial info\nOther financial info",
+        ],
+        [
+          "PSL_DATA_TYPES_LOCATION",
+          "PSL_APPROX_LOCATION",
+          "",
+          "MULTIPLE_CHOICE",
+          "Location\nApproximate location",
+        ],
+        [
+          "PSL_DATA_TYPES_LOCATION",
+          "PSL_PRECISE_LOCATION",
+          "",
+          "MULTIPLE_CHOICE",
+          "Location\nPrecise location",
+        ],
+        [
+          "PSL_DATA_TYPES_SEARCH_AND_BROWSING",
+          "PSL_WEB_BROWSING_HISTORY",
+          "",
+          "MULTIPLE_CHOICE",
+          "Web browsing\nWeb browsing history",
+        ],
+        [
+          "PSL_DATA_TYPES_EMAIL_AND_TEXT",
+          "PSL_EMAILS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Messages\nEmails",
+        ],
+        [
+          "PSL_DATA_TYPES_EMAIL_AND_TEXT",
+          "PSL_SMS_CALL_LOG",
+          "",
+          "MULTIPLE_CHOICE",
+          "Messages\nSMS or MMS messages",
+        ],
+        [
+          "PSL_DATA_TYPES_EMAIL_AND_TEXT",
+          "PSL_OTHER_MESSAGES",
+          "",
+          "MULTIPLE_CHOICE",
+          "Messages\nOther in-app messages",
+        ],
+        [
+          "PSL_DATA_TYPES_PHOTOS_AND_VIDEOS",
+          "PSL_PHOTOS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Photos and videos\nPhotos",
+        ],
+        [
+          "PSL_DATA_TYPES_PHOTOS_AND_VIDEOS",
+          "PSL_VIDEOS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Photos and videos\nVideos",
+        ],
+        [
+          "PSL_DATA_TYPES_AUDIO",
+          "PSL_AUDIO",
+          "",
+          "MULTIPLE_CHOICE",
+          "Audio files\nVoice or sound recordings",
+        ],
+        [
+          "PSL_DATA_TYPES_AUDIO",
+          "PSL_MUSIC",
+          "",
+          "MULTIPLE_CHOICE",
+          "Audio files\nMusic files",
+        ],
+        [
+          "PSL_DATA_TYPES_AUDIO",
+          "PSL_OTHER_AUDIO",
+          "",
+          "MULTIPLE_CHOICE",
+          "Audio files\nOther audio files",
+        ],
+        [
+          "PSL_DATA_TYPES_HEALTH_AND_FITNESS",
+          "PSL_HEALTH",
+          "",
+          "MULTIPLE_CHOICE",
+          "Health and fitness\nHealth information",
+        ],
+        [
+          "PSL_DATA_TYPES_HEALTH_AND_FITNESS",
+          "PSL_FITNESS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Health and fitness\nFitness information",
+        ],
+        [
+          "PSL_DATA_TYPES_CONTACTS",
+          "PSL_CONTACTS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Contacts\nContacts",
+        ],
+        [
+          "PSL_DATA_TYPES_CALENDAR",
+          "PSL_CALENDAR",
+          "",
+          "MULTIPLE_CHOICE",
+          "Calendar\nCalendar events",
+        ],
+        [
+          "PSL_DATA_TYPES_APP_PERFORMANCE",
+          "PSL_CRASH_LOGS",
+          "",
+          "MULTIPLE_CHOICE",
+          "App info and performance\nCrash logs",
+        ],
+        [
+          "PSL_DATA_TYPES_APP_PERFORMANCE",
+          "PSL_PERFORMANCE_DIAGNOSTICS",
+          "",
+          "MULTIPLE_CHOICE",
+          "App info and performance\nDiagnostics",
+        ],
+        [
+          "PSL_DATA_TYPES_APP_PERFORMANCE",
+          "PSL_OTHER_PERFORMANCE",
+          "",
+          "MULTIPLE_CHOICE",
+          "App info and performance\nOther app performance data",
+        ],
+        [
+          "PSL_DATA_TYPES_FILES_AND_DOCS",
+          "PSL_FILES_AND_DOCS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Files and docs\nFiles and docs",
+        ],
+        [
+          "PSL_DATA_TYPES_APP_ACTIVITY",
+          "PSL_USER_INTERACTION",
+          "",
+          "MULTIPLE_CHOICE",
+          "App activity\nPage views and taps in app",
+        ],
+        [
+          "PSL_DATA_TYPES_APP_ACTIVITY",
+          "PSL_IN_APP_SEARCH_HISTORY",
+          "",
+          "MULTIPLE_CHOICE",
+          "App activity\nIn-app search history",
+        ],
+        [
+          "PSL_DATA_TYPES_APP_ACTIVITY",
+          "PSL_APPS_ON_DEVICE",
+          "",
+          "MULTIPLE_CHOICE",
+          "App activity\nInstalled apps",
+        ],
+        [
+          "PSL_DATA_TYPES_APP_ACTIVITY",
+          "PSL_USER_GENERATED_CONTENT",
+          "",
+          "MULTIPLE_CHOICE",
+          "App activity\nOther user-generated content",
+        ],
+        [
+          "PSL_DATA_TYPES_APP_ACTIVITY",
+          "PSL_OTHER_APP_ACTIVITY",
+          "",
+          "MULTIPLE_CHOICE",
+          "App activity\nOther actions",
+        ],
+        [
+          "PSL_DATA_TYPES_IDENTIFIERS",
+          "PSL_DEVICE_ID",
+          "",
+          "MULTIPLE_CHOICE",
+          "Device or other identifiers\nDevice or other identifiers",
+        ],
+      ];
+      const handling = [
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:PSL_DATA_USAGE_COLLECTION_AND_SHARING",
+          "PSL_DATA_USAGE_ONLY_COLLECTED",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nIs this data collected, shared, or both?\nCollected",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:PSL_DATA_USAGE_COLLECTION_AND_SHARING",
+          "PSL_DATA_USAGE_ONLY_SHARED",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nIs this data collected, shared, or both?\nShared",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:PSL_DATA_USAGE_EPHEMERAL",
+          "",
+          "",
+          "MAYBE_REQUIRED",
+          "Data usage and handling (Name)\nIs this data processed ephemerally?",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_USER_CONTROL",
+          "PSL_DATA_USAGE_USER_CONTROL_OPTIONAL",
+          "",
+          "SINGLE_CHOICE",
+          "Data usage and handling (Name)\nIs this data required for your app, or can users choose whether it's collected?\nUsers can choose whether this data is collected",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_USER_CONTROL",
+          "PSL_DATA_USAGE_USER_CONTROL_REQUIRED",
+          "",
+          "SINGLE_CHOICE",
+          "Data usage and handling (Name)\nIs this data required for your app, or can users choose whether it's collected?\nData collection is required (users can't turn off this data collection)",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE",
+          "PSL_APP_FUNCTIONALITY",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nApp functionality",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE",
+          "PSL_ANALYTICS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nAnalytics",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE",
+          "PSL_DEVELOPER_COMMUNICATIONS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nDeveloper communications",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE",
+          "PSL_FRAUD_PREVENTION_SECURITY",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nFraud prevention, security, and compliance",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE",
+          "PSL_ADVERTISING",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nAdvertising or marketing",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE",
+          "PSL_PERSONALIZATION",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nPersonalization",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_COLLECTION_PURPOSE",
+          "PSL_ACCOUNT_MANAGEMENT",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data collected? Select all that apply.\nAccount management",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE",
+          "PSL_APP_FUNCTIONALITY",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nApp functionality",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE",
+          "PSL_ANALYTICS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nAnalytics",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE",
+          "PSL_DEVELOPER_COMMUNICATIONS",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nDeveloper communications",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE",
+          "PSL_FRAUD_PREVENTION_SECURITY",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nFraud prevention, security, and compliance",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE",
+          "PSL_ADVERTISING",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nAdvertising or marketing",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE",
+          "PSL_PERSONALIZATION",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nPersonalization",
+        ],
+        [
+          "PSL_DATA_USAGE_RESPONSES:PSL_NAME:DATA_USAGE_SHARING_PURPOSE",
+          "PSL_ACCOUNT_MANAGEMENT",
+          "",
+          "MULTIPLE_CHOICE",
+          "Data usage and handling (Name)\nWhy is this user data shared? Select all that apply.\nAccount management",
+        ],
+      ];
 
-const byId = id => document.getElementById(id);
-const yes = () => byId("collect").value === "TRUE";
-const selected = new Map();
-const choices = list => list.map(([id, label]) =>
-  `<label><input type="checkbox" value="${id}"> ${label}</label>`).join("");
-const purposes = handling.slice(5, 12).map(row => [row[1], row[4].split("\n").pop()]);
+      const byId = (id) => document.getElementById(id);
+      const yes = () => byId("collect").value === "TRUE";
+      const selected = new Map();
+      const choices = (list) =>
+        list
+          .map(
+            ([id, label]) =>
+              `<label><input type="checkbox" value="${id}"> ${label}</label>`,
+          )
+          .join("");
+      const purposes = handling
+        .slice(5, 12)
+        .map((row) => [row[1], row[4].split("\n").pop()]);
 
-function toggleType(id, name) {
-  if (selected.has(id)) {
-    selected.get(id).remove();
-    selected.delete(id);
-    return;
-  }
-  const item = document.createElement("article");
-  item.innerHTML = `<h3>${name}</h3>
+      function toggleType(id, name) {
+        if (selected.has(id)) {
+          selected.get(id).remove();
+          selected.delete(id);
+          return;
+        }
+        const item = document.createElement("article");
+        item.innerHTML = `<h3>${name}</h3>
     <label>Handling<select required><option value="">Choose</option>
       <option value="collect">Collected only</option><option value="share">Shared only</option>
       <option value="both">Collected and shared</option></select></label>
@@ -191,94 +754,112 @@ function toggleType(id, name) {
       <fieldset><legend>Reasons for collecting</legend>${choices(purposes)}</fieldset>
     </div>
     <fieldset hidden><legend>Reasons for sharing</legend>${choices(purposes)}</fieldset>`;
-  const [mode, ephemeral, control] = item.querySelectorAll("select");
-  mode.onchange = () => {
-    const collect = ["collect", "both"].includes(mode.value);
-    item.querySelector("div").hidden = !collect;
-    ephemeral.required = control.required = collect;
-    item.lastElementChild.hidden = !["share", "both"].includes(mode.value);
-  };
-  selected.set(id, item);
-  byId("answers").append(item);
-}
-for (const [, id,,, label] of types) {
-  const [group, name] = label.split("\n");
-  const row = document.createElement("label");
-  const box = document.createElement("input");
-  box.type = "checkbox";
-  box.onchange = () => toggleType(id, name);
-  row.append(box, " " + (group === name ? name : group + " · " + name));
-  byId("types").append(row);
-}
-byId("collect").onchange = () => {
-  byId("data").hidden = byId("security").hidden = !yes();
-  byId("encrypted").required = byId("deletion").required = yes();
-  // Ignore previously selected types after switching to No.
-  for (const input of byId("data").querySelectorAll("select")) input.disabled = !yes();
-};
-byId("review").onchange = () => { byId("notice").textContent = ""; };
-byId("review").onsubmit = event => {
-  event.preventDefault();
-  const notice = byId("notice");
-  if (yes() && !selected.size) {
-    notice.textContent = "Select at least one data type.";
-    return;
-  }
-  const rows = [header, ...questions.map((row, i) => {
-    const field = ["collect", "encrypted", "deletion"][i];
-    return withValue(row, i === 0 || yes() ? byId(field).value : "");
-  })];
-  const mark = value => value ? "TRUE" : "";
-  for (const row of types) rows.push(withValue(row, mark(yes() && selected.has(row[1]))));
-  for (const [, id,,, label] of types) {
-    const name = label.split("\n").pop();
-    const item = yes() && selected.get(id);
-    const values = Array(handling.length).fill("");
-    if (item) {
-      const [mode, ephemeral, control] = item.querySelectorAll("select");
-      const collect = mode.value !== "share";
-      const share = mode.value !== "collect";
-      values[0] = mark(collect);
-      values[1] = mark(share);
-      if (collect) {
-        values[2] = ephemeral.value;
-        values[3] = mark(control.value === "optional");
-        values[4] = mark(control.value === "required");
+        const [mode, ephemeral, control] = item.querySelectorAll("select");
+        mode.onchange = () => {
+          const collect = ["collect", "both"].includes(mode.value);
+          item.querySelector("div").hidden = !collect;
+          ephemeral.required = control.required = collect;
+          item.lastElementChild.hidden = !["share", "both"].includes(
+            mode.value,
+          );
+        };
+        selected.set(id, item);
+        byId("answers").append(item);
       }
-      const fields = item.querySelectorAll("fieldset");
-      for (const [i, active] of [collect, share].entries()) {
-        if (!active) continue;
-        if (!fields[i].querySelector(":checked")) {
-          notice.textContent = "Choose a purpose for " + name + " (" + fields[i].querySelector("legend").textContent + ").";
-          fields[i].querySelector("input").focus();
+      for (const [, id, , , label] of types) {
+        const [group, name] = label.split("\n");
+        const row = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.onchange = () => toggleType(id, name);
+        row.append(box, " " + (group === name ? name : group + " · " + name));
+        byId("types").append(row);
+      }
+      byId("collect").onchange = () => {
+        byId("data").hidden = byId("security").hidden = !yes();
+        byId("encrypted").required = byId("deletion").required = yes();
+        // Ignore previously selected types after switching to No.
+        for (const input of byId("data").querySelectorAll("select"))
+          input.disabled = !yes();
+      };
+      byId("review").onchange = () => {
+        byId("notice").textContent = "";
+      };
+      byId("review").onsubmit = (event) => {
+        event.preventDefault();
+        const notice = byId("notice");
+        if (yes() && !selected.size) {
+          notice.textContent = "Select at least one data type.";
           return;
         }
-        fields[i].querySelectorAll("input").forEach((box, j) => {
-          values[5 + i * purposes.length + j] = mark(box.checked);
-        });
+        const rows = [
+          header,
+          ...questions.map((row, i) => {
+            const field = ["collect", "encrypted", "deletion"][i];
+            return withValue(row, i === 0 || yes() ? byId(field).value : "");
+          }),
+        ];
+        const mark = (value) => (value ? "TRUE" : "");
+        for (const row of types)
+          rows.push(withValue(row, mark(yes() && selected.has(row[1]))));
+        for (const [, id, , , label] of types) {
+          const name = label.split("\n").pop();
+          const item = yes() && selected.get(id);
+          const values = Array(handling.length).fill("");
+          if (item) {
+            const [mode, ephemeral, control] = item.querySelectorAll("select");
+            const collect = mode.value !== "share";
+            const share = mode.value !== "collect";
+            values[0] = mark(collect);
+            values[1] = mark(share);
+            if (collect) {
+              values[2] = ephemeral.value;
+              values[3] = mark(control.value === "optional");
+              values[4] = mark(control.value === "required");
+            }
+            const fields = item.querySelectorAll("fieldset");
+            for (const [i, active] of [collect, share].entries()) {
+              if (!active) continue;
+              if (!fields[i].querySelector(":checked")) {
+                notice.textContent =
+                  "Choose a purpose for " +
+                  name +
+                  " (" +
+                  fields[i].querySelector("legend").textContent +
+                  ").";
+                fields[i].querySelector("input").focus();
+                return;
+              }
+              fields[i].querySelectorAll("input").forEach((box, j) => {
+                values[5 + i * purposes.length + j] = mark(box.checked);
+              });
+            }
+          }
+          handling.forEach((template, i) => {
+            const row = withValue(template, values[i]);
+            row[0] = row[0].replace(":PSL_NAME:", ":" + id + ":");
+            row[4] = row[4].replace("(Name)", "(" + name + ")");
+            rows.push(row);
+          });
+        }
+        const quote = (s) => '"' + s.replaceAll('"', '""') + '"';
+        const csv =
+          rows.map((row) => row.map(quote).join(",")).join("\r\n") + "\r\n";
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(
+          new Blob([csv], { type: "text/csv;charset=utf-8" }),
+        );
+        link.download = "Neon-Rail-data-safety.csv";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        notice.textContent =
+          "CSV generated locally. Review in Play Console before submitting.";
+      };
+      function withValue(row, value) {
+        const copy = row.slice();
+        copy[2] = value;
+        return copy;
       }
-    }
-    handling.forEach((template, i) => {
-      const row = withValue(template, values[i]);
-      row[0] = row[0].replace(":PSL_NAME:", ":" + id + ":");
-      row[4] = row[4].replace("(Name)", "(" + name + ")");
-      rows.push(row);
-    });
-  }
-  const quote = s => '"' + s.replaceAll('"', '""') + '"';
-  const csv = rows.map(row => row.map(quote).join(",")).join("\r\n") + "\r\n";
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  link.download = "Neon-Rail-data-safety.csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-  notice.textContent = "CSV generated locally. Review in Play Console before submitting.";
-};
-function withValue(row, value) {
-  const copy = row.slice();
-  copy[2] = value;
-  return copy;
-}
-</script>
-</body>
+    </script>
+  </body>
 </html>
