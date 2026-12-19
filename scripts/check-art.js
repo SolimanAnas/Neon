@@ -48,8 +48,12 @@ for (const [file, width, height] of [
   ["assets/ui/feature-graphic.png", 1024, 500],
 ]) {
   const image = fs.readFileSync(path.join(root, file));
-  if (image.length < 24 || image.toString("ascii", 1, 4) !== "PNG" ||
-      image.readUInt32BE(16) !== width || image.readUInt32BE(20) !== height)
+  if (
+    image.length < 24 ||
+    image.toString("ascii", 1, 4) !== "PNG" ||
+    image.readUInt32BE(16) !== width ||
+    image.readUInt32BE(20) !== height
+  )
     fail(file + " must be a " + width + " × " + height + " PNG");
 }
 
@@ -132,15 +136,20 @@ for (const [name, check] of Object.entries(expect)) {
   }
 }
 
-
 // Keep the atlas windows in sync with the 256 px animation cells. A wrong
 // grid can still decode successfully and bleed adjacent frames into play.
-for (const [name, rows] of [["shield", 2], ["crash", 3]]) {
+for (const [name, rows] of [
+  ["shield", 2],
+  ["crash", 3],
+]) {
   const file = path.join(root, "assets/fx/fx-" + name + ".png");
   if (!fs.existsSync(file)) continue;
   const data = fs.readFileSync(file);
-  if (data.length < 24 || data.readUInt32BE(16) !== 1024 ||
-      data.readUInt32BE(20) !== rows * 256)
+  if (
+    data.length < 24 ||
+    data.readUInt32BE(16) !== 1024 ||
+    data.readUInt32BE(20) !== rows * 256
+  )
     fail(name + " must use a 4 by " + rows + " sheet of 256 px frames");
 }
 

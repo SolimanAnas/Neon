@@ -25,7 +25,7 @@ assert(!L.unlocked("redline", { cruise: 9 }, times));
 assert(!L.unlocked("redline", points, { ...times, rush: Infinity }));
 assert(!L.unlocked("redline", points, { ...times, rush: "60" }));
 assert(!L.unlocked("redline", points, { ...times, velocity: 25, rush: 20 }));
-const oldStart = [1.59, 1.50, 1.45, 1.36, 1.27, 1.16];
+const oldStart = [1.59, 1.5, 1.45, 1.36, 1.27, 1.16];
 for (const [i, key] of L.order.entries()) {
   const p = L.get(key);
   const next = L.nextGate(p, 0, L.firstGateZ);
@@ -34,4 +34,6 @@ for (const [i, key] of L.order.entries()) {
   assert(next.arrival > 0);
   assert(L.interval(p, 250) < L.interval(p, 0));
 }
-console.log("Level order, tighter opening gaps, and exact 60-second thresholds passed.");
+console.log(
+  "Level order, tighter opening gaps, and exact 60-second thresholds passed.",
+);

@@ -77,7 +77,7 @@ function playRun(seed) {
     omega = 0;
   const obs = [];
   function spawn(z, secs, arrival = 0) {
-    const ob = gen.next(arrival * profile.pattern, secs);
+    const ob = gen.next(arrival * profile.pattern, secs, profile);
     const extra = ob.extraSecs * L.speed(profile, arrival);
     obs.push({
       z: z - extra,
@@ -87,7 +87,7 @@ function playRun(seed) {
       hit: false,
       ob,
     });
-    log.push({ secs, ob });
+    log.push({ secs, ob, at: arrival * profile.pattern });
   }
   gen.reset(0);
   spawn(L.firstGateZ, 2);
@@ -163,7 +163,7 @@ for (let run = 0; run < RUNS; run++) {
 
   let prev = null,
     prevGap = 0;
-  for (const { secs, ob } of res.log) {
+  for (const { secs, ob, at } of res.log) {
     obstacles++;
     types[ob.type] = (types[ob.type] || 0) + 1;
     if (ob.extraSecs > 0) pushed++;
@@ -174,7 +174,10 @@ for (let run = 0; run < RUNS; run++) {
       layoutFails.push({ seed, type: ob.type, why: "open arc " + open });
     if (!ob.spin) {
       const need = prev ? O.steerNeeded(O.passMask(prev), free) : 0;
-      if (need > O.TURN * O.SAFETY * (secs + ob.extraSecs) + 1e-9)
+      if (
+        need >
+        O.TURN * O.steerShare(profile, at) * (secs + ob.extraSecs) + 1e-9
+      )
         layoutFails.push({
           seed,
           type: ob.type,

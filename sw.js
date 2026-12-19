@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v14`;
+const cacheName = `${prefix}v15`;
 const shell = new URL("index.html", scope).href;
 const engine =
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -78,8 +78,7 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  if (!appEntry && request.url !== engine && !files.includes(url.href))
-    return;
+  if (!appEntry && request.url !== engine && !files.includes(url.href)) return;
   event.respondWith(
     caches
       .open(cacheName)

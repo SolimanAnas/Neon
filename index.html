@@ -334,12 +334,22 @@
         fill: currentColor;
         filter: drop-shadow(0 0 4px var(--a));
       }
-      .pip.on .cut { fill: #fff; stroke: none; }
-      .pip.on .shade { fill: #021635; stroke: none; }
+      .pip.on .cut {
+        fill: #fff;
+        stroke: none;
+      }
+      .pip.on .shade {
+        fill: #021635;
+        stroke: none;
+      }
       @media (prefers-reduced-motion: no-preference) {
-        .pip.on { animation: charge 320ms ease-out; }
+        .pip.on {
+          animation: charge 320ms ease-out;
+        }
         @keyframes charge {
-          40% { transform: translateY(-2px) scale(1.25); }
+          40% {
+            transform: translateY(-2px) scale(1.25);
+          }
         }
       }
       #shieldIcon {
@@ -353,7 +363,10 @@
         font-weight: 700;
         color: #daedff;
       }
-      #shieldIcon svg { width: 15px; height: 17px; }
+      #shieldIcon svg {
+        width: 15px;
+        height: 17px;
+      }
       #shieldIcon.on {
         color: var(--a);
         text-shadow: 0 0 8px var(--a);
@@ -525,7 +538,9 @@
       }
       .ship-choice[aria-checked="true"] {
         border-color: var(--a);
-        box-shadow: inset 0 0 0 1px var(--a), inset 0 0 18px color-mix(in srgb, var(--a) 30%, transparent);
+        box-shadow:
+          inset 0 0 0 1px var(--a),
+          inset 0 0 18px color-mix(in srgb, var(--a) 30%, transparent);
       }
       .ship-choice:focus-visible {
         outline: 2px solid var(--ink);
@@ -685,7 +700,9 @@
         padding: 8px 12px 9px;
         border: 1px solid #d0efff30;
         background: linear-gradient(110deg, #071227f5, #0d1d35ed, #071227f5);
-        box-shadow: inset 0 1px #ffffff14, 0 6px 18px #02061585;
+        box-shadow:
+          inset 0 1px #ffffff14,
+          0 6px 18px #02061585;
         border-radius: 12px;
         pointer-events: none;
       }
@@ -709,7 +726,11 @@
         height: 7px;
         margin: 5px 0 4px;
         transform: skewX(-22deg);
-        mask-image: repeating-linear-gradient(to right, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
+        mask-image: repeating-linear-gradient(
+          to right,
+          black 0 calc(5% - 2px),
+          transparent calc(5% - 2px) 5%
+        );
         border-radius: 6px;
         background: #c9eaff30;
         overflow: hidden;
@@ -843,7 +864,7 @@
         border: 1px solid #88b3da52;
         border-radius: 15px;
         padding: 3px;
-        background: linear-gradient(160deg,#102444f7,#040e22f7);
+        background: linear-gradient(160deg, #102444f7, #040e22f7);
       }
       .level-choices button {
         appearance: none;
@@ -879,7 +900,11 @@
       }
       .level-choices button[aria-checked="true"] {
         border-color: var(--a);
-        background: linear-gradient(125deg, color-mix(in srgb, var(--a) 34%, #091426), #071324);
+        background: linear-gradient(
+          125deg,
+          color-mix(in srgb, var(--a) 34%, #091426),
+          #071324
+        );
         box-shadow: inset 0 -2px var(--a);
         color: #fff;
       }
@@ -978,10 +1003,8 @@
         display: grid;
         grid-template-rows: minmax(0, 1fr) 16cqh auto;
         gap: 3px;
-        padding: max(8px, var(--safe-top))
-          max(12px, var(--safe-right))
-          calc(16px + var(--safe-bottom))
-          max(12px, var(--safe-left));
+        padding: max(8px, var(--safe-top)) max(12px, var(--safe-right))
+          calc(16px + var(--safe-bottom)) max(12px, var(--safe-left));
       }
       #menu .card {
         width: min(100%, 640px);
@@ -992,7 +1015,9 @@
         touch-action: pan-y;
         padding: 7px 3px;
       }
-      #launchPad { align-self: stretch; }
+      #launchPad {
+        align-self: stretch;
+      }
       .home-dock {
         width: min(100%, 368px);
       }
@@ -1009,8 +1034,14 @@
       }
       #menu #play {
         min-height: 54px;
-        background: linear-gradient(170deg, color-mix(in srgb, var(--a) 60%, white), var(--a) 60%);
-        box-shadow: inset 0 -3px #07142744, inset 0 1px #ffffff7d;
+        background: linear-gradient(
+          170deg,
+          color-mix(in srgb, var(--a) 60%, white),
+          var(--a) 60%
+        );
+        box-shadow:
+          inset 0 -3px #07142744,
+          inset 0 1px #ffffff7d;
         font-size: 19px;
         letter-spacing: 0.04em;
         border-radius: 15px;
@@ -1049,8 +1080,12 @@
         justify-content: center;
         align-items: center;
       }
-      .menu-links a { text-decoration: underline; text-underline-offset: 3px; }
-      .menu-links a, #checkUpdate {
+      .menu-links a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .menu-links a,
+      #checkUpdate {
         display: block;
         margin: 6px 0 0;
         padding: 7px 9px;
@@ -1061,7 +1096,10 @@
         border: 0;
         cursor: pointer;
       }
-      #checkUpdate[hidden], #updateToast[hidden] { display: none; }
+      #checkUpdate[hidden],
+      #updateToast[hidden] {
+        display: none;
+      }
       #updateToast {
         position: fixed;
         top: calc(var(--safe-top) + 12px);
@@ -1079,7 +1117,9 @@
         align-items: center;
         font-size: 14px;
       }
-      #updateMessage { flex: 1; }
+      #updateMessage {
+        flex: 1;
+      }
       #updateToast button {
         font: inherit;
         cursor: pointer;
@@ -1101,16 +1141,29 @@
         border-radius: 22px;
         padding: 24px 16px;
         border: 1px solid #7fa5d680;
-        background: linear-gradient(145deg,#122947,#050d22);
-        width: min(92vw,380px);
+        background: linear-gradient(145deg, #122947, #050d22);
+        width: min(92vw, 380px);
         box-shadow: 0 20px 64px #000a;
       }
-      #exitDialog::backdrop { background: #010614d9; }
-      #exitDialog h2 { margin: 0; }
-      #exitDialog p { color: #bfdaef; margin: 8px 0 22px; }
-      #exitDialog button { padding-inline: 15px; }
-      body.rotated #exitDialog { transform: rotate(90deg); }
-      #pause .btns { margin-top: 18px; }
+      #exitDialog::backdrop {
+        background: #010614d9;
+      }
+      #exitDialog h2 {
+        margin: 0;
+      }
+      #exitDialog p {
+        color: #bfdaef;
+        margin: 8px 0 22px;
+      }
+      #exitDialog button {
+        padding-inline: 15px;
+      }
+      body.rotated #exitDialog {
+        transform: rotate(90deg);
+      }
+      #pause .btns {
+        margin-top: 18px;
+      }
       @container (orientation: landscape) {
         #flightActions {
           bottom: calc(9px + var(--safe-bottom));
@@ -1119,45 +1172,104 @@
           border-radius: 9px;
           background: #041128cd;
         }
-        .boost-readout { font-size: 10px; letter-spacing: .04em; }
-        .boost-track { margin: 3px 0 0; height: 4px; }
-        #boostTip { display: none; }
-        #hint { bottom: calc(48px + var(--safe-bottom)); font-size: 12px; }
-        #score #time { font-size: 28px; }
-        #score #bestl, #runPoints { font-size: 11px; }
-        #lifeHud { font-size: 14px; }
-        #pauseRun { top: calc(44px + var(--safe-top)); }
-        .side { bottom: calc(12px + var(--safe-bottom)); }
-        #menu .home-dock { width: min(96%,360px); }
+        .boost-readout {
+          font-size: 10px;
+          letter-spacing: 0.04em;
+        }
+        .boost-track {
+          margin: 3px 0 0;
+          height: 4px;
+        }
+        #boostTip {
+          display: none;
+        }
+        #hint {
+          bottom: calc(48px + var(--safe-bottom));
+          font-size: 12px;
+        }
+        #score #time {
+          font-size: 28px;
+        }
+        #score #bestl,
+        #runPoints {
+          font-size: 11px;
+        }
+        #lifeHud {
+          font-size: 14px;
+        }
+        #pauseRun {
+          top: calc(44px + var(--safe-top));
+        }
+        .side {
+          bottom: calc(12px + var(--safe-bottom));
+        }
+        #menu .home-dock {
+          width: min(96%, 360px);
+        }
       }
       @container (max-height: 640px) and (orientation: landscape) {
         body.art-logo #menu #logo {
-          --logo-w: min(48cqw,320px);
+          --logo-w: min(48cqw, 320px);
           margin: -16px auto -10px;
         }
-        #menu .card { width: min(100%,660px); }
-        #menu .themes, #menu #ships { margin-block: 2px; }
-        #menu .run-level { margin: 2px 0; }
-        #menu .keys { font-size: 11px; }
-        #menu .home-dock { width: min(64%, 360px); }
-        .menu-links a, #checkUpdate {
+        #menu .card {
+          width: min(100%, 660px);
+        }
+        #menu .themes,
+        #menu #ships {
+          margin-block: 2px;
+        }
+        #menu .run-level {
+          margin: 2px 0;
+        }
+        #menu .keys {
+          font-size: 11px;
+        }
+        #menu .home-dock {
+          width: min(64%, 360px);
+        }
+        .menu-links a,
+        #checkUpdate {
           position: absolute;
           text-align: center;
           bottom: calc(12px + var(--safe-bottom));
           width: min(16%, 145px);
           padding: 5px;
         }
-        .menu-links a { left: max(4px, var(--safe-left)); }
-        #checkUpdate { right: max(4px, var(--safe-right)); }
-        #themeName, #shipName { font-size: 11px; margin: 0; }
-        .level-choices button { min-width: 0; }
-        #over .card { max-height: 100%; overflow: auto; }
-        #final { font-size: 40px; }
-        #over .sub { margin-block: 3px; }
+        .menu-links a {
+          left: max(4px, var(--safe-left));
+        }
+        #checkUpdate {
+          right: max(4px, var(--safe-right));
+        }
+        #themeName,
+        #shipName {
+          font-size: 11px;
+          margin: 0;
+        }
+        .level-choices button {
+          min-width: 0;
+        }
+        #over .card {
+          max-height: 100%;
+          overflow: auto;
+        }
+        #final {
+          font-size: 40px;
+        }
+        #over .sub {
+          margin-block: 3px;
+        }
       }
       @container (max-height: 690px) and (orientation: portrait) {
-        #menu .themes, #menu #ships, #menu .keys { margin-top: 7px; }
-        #menu .run-level { margin-bottom: 4px; }
+        #menu .themes,
+        #menu #ships,
+        #menu .keys {
+          margin-top: 7px;
+        }
+        #menu .run-level {
+          margin-bottom: 4px;
+        }
       }
       @container (max-height: 375px) and (min-width: 520px) and (orientation: landscape) {
         #menu .card {
@@ -1169,12 +1281,26 @@
             "difficulty ships"
             "keys shipName";
         }
-        body.art-logo #menu #logo { --logo-w: 244px; }
-        #menu .level-caption { display: none; }
-        #menu .run-level { margin: 0; }
-        #menu .keys { margin: 0; font-size: 10px; line-height: 1.15; }
-        #menu #levelHint { font-size: 11px; }
-        #menu .level-choices button { min-height: 38px; }
+        body.art-logo #menu #logo {
+          --logo-w: 244px;
+        }
+        #menu .level-caption {
+          display: none;
+        }
+        #menu .run-level {
+          margin: 0;
+        }
+        #menu .keys {
+          margin: 0;
+          font-size: 10px;
+          line-height: 1.15;
+        }
+        #menu #levelHint {
+          font-size: 11px;
+        }
+        #menu .level-choices button {
+          min-height: 38px;
+        }
       }
     </style>
   </head>
@@ -1207,18 +1333,22 @@
     </button>
     <template id="gemPip">
       <svg class="pip" viewBox="0 0 22 19" aria-hidden="true">
-        <path d="M5 1H17L21 7 11 18 1 7Z"/>
-        <path class="cut" opacity=".85" d="M1 7L5 1H11L7 7ZM7 7H15L11 1Z"/>
-        <path class="shade" opacity=".45" d="M15 7L11 18 21 7ZM11 1H17L15 7Z"/>
-        <path class="cut" opacity=".5" d="M1 7H7L11 18Z"/>
+        <path d="M5 1H17L21 7 11 18 1 7Z" />
+        <path class="cut" opacity=".85" d="M1 7L5 1H11L7 7ZM7 7H15L11 1Z" />
+        <path class="shade" opacity=".45" d="M15 7L11 18 21 7ZM11 1H17L15 7Z" />
+        <path class="cut" opacity=".5" d="M1 7H7L11 18Z" />
       </svg>
     </template>
     <div class="hud" id="gems" role="img" aria-label="0 of 5 gems">
       <span id="shieldIcon">
         <svg viewBox="0 0 18 20" aria-hidden="true">
-          <path d="M9 1 17 4V9Q17 15 9 19Q1 15 1 9V4Z"
-            stroke="currentColor" stroke-width="1.6" fill="none"/>
-          <path d="M9 4V16Q14 13 14 9V6Z" fill="currentColor"/>
+          <path
+            d="M9 1 17 4V9Q17 15 9 19Q1 15 1 9V4Z"
+            stroke="currentColor"
+            stroke-width="1.6"
+            fill="none"
+          />
+          <path d="M9 4V16Q14 13 14 9V6Z" fill="currentColor" />
         </svg>
         <span id="gemCount">0/5</span>
       </span>
@@ -1391,7 +1521,9 @@
         </div>
         <nav class="menu-links" aria-label="Game information">
           <a href="privacy.html">Privacy policy</a>
-          <button type="button" hidden id="checkUpdate">Check for updates</button>
+          <button type="button" hidden id="checkUpdate">
+            Check for updates
+          </button>
         </nav>
       </div>
     </div>
@@ -1432,9 +1564,15 @@
       </div>
     </div>
 
-    <dialog id="exitDialog" aria-labelledby="exitTitle" aria-describedby="exitNote">
+    <dialog
+      id="exitDialog"
+      aria-labelledby="exitTitle"
+      aria-describedby="exitNote"
+    >
       <h2 id="exitTitle">Exit this run?</h2>
-      <p id="exitNote">You’ll return to the menu and lose this run’s hearts and shield.</p>
+      <p id="exitNote">
+        You’ll return to the menu and lose this run’s hearts and shield.
+      </p>
       <form method="dialog" class="btns">
         <button class="big" value="stay" autofocus>Stay</button>
         <button class="big ghost" value="exit">Exit run</button>
@@ -2105,7 +2243,10 @@
             new THREE.Float32BufferAttribute(vertices, 3),
           );
           trim.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-          trim.setAttribute("toEnd", new THREE.Float32BufferAttribute(toEnd, 1));
+          trim.setAttribute(
+            "toEnd",
+            new THREE.Float32BufferAttribute(toEnd, 1),
+          );
           return trim;
         }
 
@@ -2152,7 +2293,9 @@
         let gemMat = new THREE.MeshBasicMaterial({ color: 0xf2f8ff });
         let gemEdge = new THREE.EdgesGeometry(gemGeo);
         const gemLine = new THREE.LineBasicMaterial({
-          color: 0xd9ffff, transparent: true, opacity: 0.32,
+          color: 0xd9ffff,
+          transparent: true,
+          opacity: 0.32,
         });
         const gemHalo = heartHalo.clone();
         gemHalo.opacity = 0.6;
@@ -2182,7 +2325,8 @@
           $("runPoints").textContent = points + " PTS";
           if (cleared <= (levelPoints[levelKey] || 0)) return;
           const next = levelRules.order[levelRules.order.indexOf(levelKey) + 1];
-          const wasOpen = next && levelRules.unlocked(next, levelPoints, bestTimes);
+          const wasOpen =
+            next && levelRules.unlocked(next, levelPoints, bestTimes);
           levelPoints[levelKey] = cleared;
           try {
             localStorage.setItem(
@@ -2193,7 +2337,11 @@
           announceUnlock(next, wasOpen);
         }
         function announceUnlock(next, wasOpen) {
-          if (next && !wasOpen && levelRules.unlocked(next, levelPoints, bestTimes)) {
+          if (
+            next &&
+            !wasOpen &&
+            levelRules.unlocked(next, levelPoints, bestTimes)
+          ) {
             unlockedThisRun = levelRules.get(next).label;
             hint(unlockedThisRun + " unlocked!", 2.4);
           }
@@ -2353,7 +2501,8 @@
           curveSegments: 8,
         });
         heartGeo.scale(0.19, 0.19, 0.19);
-        const heartMat = visuals?.heart(THREE) ??
+        const heartMat =
+          visuals?.heart(THREE) ??
           new THREE.MeshBasicMaterial({ color: 0xff417e });
 
         function addHeart(z, angle) {
@@ -2394,8 +2543,12 @@
             heart.mesh.rotation.z = -theta;
             heart.mesh.rotation.y = Math.sin(now / 450) * 0.3;
             const collected = boostRules.sweptHit(
-              previousZ, dz, 0.3, previousTheta - heart.angle,
-              theta - previousTheta, lifeRules.HEART_TOLERANCE,
+              previousZ,
+              dz,
+              0.3,
+              previousTheta - heart.angle,
+              theta - previousTheta,
+              lifeRules.HEART_TOLERANCE,
             );
             if (collected && lives < lifeRules.MAX_HEARTS) {
               lives++;
@@ -2417,11 +2570,13 @@
         const gen = window.NeonRailObstacles.createGenerator();
         const heartPlan = lifeRules.createPlanner(window.NeonRailObstacles);
         function spawn(z, secs, arrival = 0) {
-          const ob = gen.next(arrival * runProfile.pattern, secs);
-          const gateZ = z - ob.extraSecs * levelRules.speed(runProfile, arrival);
+          const ob = gen.next(arrival * runProfile.pattern, secs, runProfile);
+          const gateZ =
+            z - ob.extraSecs * levelRules.speed(runProfile, arrival);
           const heartZ = gateZ + lifeRules.HEART_LEAD;
           const previousZ = lastGate?.z ?? 0;
-          const approach = (previousZ - 0.4 - heartZ) /
+          const approach =
+            (previousZ - 0.4 - heartZ) /
             levelRules.speed(runProfile, arrival + secs + ob.extraSecs);
           const angle = heartPlan.next(ob, approach);
           lastGate = addObstacle(gateZ, ob.parts, ob.spin, ob.rot);
@@ -2431,7 +2586,11 @@
         function fillTrack() {
           while (lastGate.z > SPAWN_Z) {
             const before = lastGate.z;
-            const { secs, distance, arrival } = levelRules.nextGate(runProfile, t, before);
+            const { secs, distance, arrival } = levelRules.nextGate(
+              runProfile,
+              t,
+              before,
+            );
             spawn(before - distance, secs, arrival);
             if (Math.random() < lifeRules.GEM_RATE)
               addGem((before + lastGate.z) / 2, theta + rnd(-1.4, 1.4));
@@ -2489,7 +2648,8 @@
           state = "play";
           gen.reset(0);
           spawn(levelRules.firstGateZ, 2);
-          if (Math.random() < lifeRules.OPENING_GEM_RATE) addGem(-38, rnd(-1, 1));
+          if (Math.random() < lifeRules.OPENING_GEM_RATE)
+            addGem(-38, rnd(-1, 1));
           fillTrack();
           last = performance.now();
         }
@@ -2599,11 +2759,14 @@
           pips.forEach((pip, i) => pip.classList.toggle("on", i < gems));
           $("shieldIcon").classList.toggle("on", shield);
           $("gemCount").textContent = shield ? "ON" : gems + "/5";
-          $("gems").setAttribute("aria-label",
-            (shield ? "Shield active. " : "") + gems + " of 5 gems");
+          $("gems").setAttribute(
+            "aria-label",
+            (shield ? "Shield active. " : "") + gems + " of 5 gems",
+          );
           shieldMesh.visible = shield;
         }
-        const runTime = (seconds) => (Math.floor(seconds * 100) / 100).toFixed(2);
+        const runTime = (seconds) =>
+          (Math.floor(seconds * 100) / 100).toFixed(2);
         function showBest() {
           $("bestl").textContent = "BEST " + runTime(best);
           $("overbest").textContent =
@@ -2633,9 +2796,12 @@
           const req = levelRules.requirement(next);
           $("levelHint").textContent =
             req && !levelRules.unlocked(next, levelPoints, bestTimes)
-              ? (req.seconds ? "Survive 60 seconds" : "Clear " + req.points +
-                  " gates") + " in one run to unlock " +
-                levelRules.get(next).label + "."
+              ? (req.seconds
+                  ? "Survive 60 seconds"
+                  : "Clear " + req.points + " gates") +
+                " in one run to unlock " +
+                levelRules.get(next).label +
+                "."
               : levelRules.get(levelKey).hint;
           showBest();
         }
@@ -2643,8 +2809,13 @@
           if (req.seconds) {
             const previous = levelRules.get(req.previous).label;
             const earned = bestTimes[req.previous] || 0;
-            return "Survive 60 seconds in one " + previous +
-              " run. Best: " + runTime(earned) + "s.";
+            return (
+              "Survive 60 seconds in one " +
+              previous +
+              " run. Best: " +
+              runTime(earned) +
+              "s."
+            );
           }
           const earned = levelPoints[req.previous] || 0;
           return (
@@ -2660,7 +2831,9 @@
         function selectLevel(button) {
           if (state !== "menu" || !levelRules.valid(button.dataset.level))
             return;
-          if (!levelRules.unlocked(button.dataset.level, levelPoints, bestTimes)) {
+          if (
+            !levelRules.unlocked(button.dataset.level, levelPoints, bestTimes)
+          ) {
             $("levelHint").textContent = lockHint(
               levelRules.requirement(button.dataset.level),
             );
@@ -2757,7 +2930,7 @@
         function impactSound() {
           if (!soundOn || ac?.state !== "running") return;
           // Low impact, a brief metallic crack, and a quieter rebound.
-          tone(110, 0.40, "sine", 0.26, 38);
+          tone(110, 0.4, "sine", 0.26, 38);
           tone(710, 0.075, "triangle", 0.12, 135);
           tone(230, 0.22, "triangle", 0.09, 54);
           try {
@@ -2765,8 +2938,10 @@
             const buffer = ac.createBuffer(1, length, ac.sampleRate);
             const samples = buffer.getChannelData(0);
             for (let i = 0; i < length; i++) samples[i] = Math.random() * 2 - 1;
-            const noise = ac.createBufferSource(), filter = ac.createBiquadFilter();
-            const gain = ac.createGain(), now = ac.currentTime;
+            const noise = ac.createBufferSource(),
+              filter = ac.createBiquadFilter();
+            const gain = ac.createGain(),
+              now = ac.currentTime;
             noise.buffer = buffer;
             filter.type = "lowpass";
             filter.frequency.setValueAtTime(2600, now);
@@ -2789,7 +2964,9 @@
         addEventListener("blur", resetInput);
         const touch = $("touch");
         function pointerSide(e) {
-          const left = rotated ? e.clientY < innerHeight / 2 : e.clientX < innerWidth / 2;
+          const left = rotated
+            ? e.clientY < innerHeight / 2
+            : e.clientX < innerWidth / 2;
           return left ? -1 : 1;
         }
         touch.addEventListener("pointerdown", (e) => {
@@ -2858,7 +3035,9 @@
         const exitDialog = $("exitDialog");
         function guardRun() {
           if (history.state?.neonRun) return;
-          try { history.pushState({ neonRun: true }, ""); } catch {}
+          try {
+            history.pushState({ neonRun: true }, "");
+          } catch {}
         }
         function askExit() {
           if (exitDialog.open || state === "menu") return;
@@ -3004,9 +3183,12 @@
           shipOptions[next].focus();
         });
         const fullscreenButton = $("fs");
-        let landscapeMode = false, rotated = false;
+        let landscapeMode = false,
+          rotated = false;
         const inFullscreen = () =>
-          Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+          Boolean(
+            document.fullscreenElement || document.webkitFullscreenElement,
+          );
 
         function syncFullscreen() {
           const active = inFullscreen() || landscapeMode;
@@ -3020,7 +3202,9 @@
 
         function endLandscape() {
           landscapeMode = false;
-          try { screen.orientation?.unlock?.(); } catch {}
+          try {
+            screen.orientation?.unlock?.();
+          } catch {}
           syncFullscreen();
           resize();
         }
@@ -3035,7 +3219,8 @@
               if (inFullscreen()) await exit.call(document);
               endLandscape();
             } catch {
-              $("menuFeedback").textContent = "Use your device’s full-screen control to exit.";
+              $("menuFeedback").textContent =
+                "Use your device’s full-screen control to exit.";
             }
             return;
           }
@@ -3180,10 +3365,10 @@
               for (const offset of [-Math.PI / 8, Math.PI / 8]) {
                 const angle = (side * TAU) / 4 + offset;
                 const vertices = [
-                  [angle - 0.050, -128, -1],
-                  [angle + 0.050, -128, 1],
-                  [angle - 0.050, 7, -1],
-                  [angle + 0.050, 7, 1],
+                  [angle - 0.05, -128, -1],
+                  [angle + 0.05, -128, 1],
+                  [angle - 0.05, 7, -1],
+                  [angle + 0.05, 7, 1],
                 ];
                 for (const i of [0, 1, 2, 2, 1, 3]) {
                   const [a, z, u] = vertices[i];
@@ -3209,8 +3394,7 @@
               },
               vertexShader:
                 "varying vec2 stripe; void main(){stripe=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-              fragmentShader:
-                `uniform vec3 hue;
+              fragmentShader: `uniform vec3 hue;
                 uniform float travel, boost;
                 varying vec2 stripe;
                 void main() {
@@ -3239,8 +3423,13 @@
               const surface = embedded(m, "mr");
               const mat = new THREE.MeshStandardMaterial({
                 map: embedded(m, "base", { grey: true, maxSize: 0 }),
-                emissiveMap: embedded(m, "emissive", { grey: true, maxSize: 0 }),
-                normalMap: embedded(m, "normal", { maxSize: lowMemory ? 512 : 0 }),
+                emissiveMap: embedded(m, "emissive", {
+                  grey: true,
+                  maxSize: 0,
+                }),
+                normalMap: embedded(m, "normal", {
+                  maxSize: lowMemory ? 512 : 0,
+                }),
                 roughnessMap: surface,
                 metalnessMap: surface,
                 metalness: 0.35,
@@ -3518,7 +3707,8 @@
                     shader.fragmentShader = shader.fragmentShader
                       .replace(
                         "#include <fog_pars_fragment>",
-                        "uniform vec3 duskFog;\n" + THREE.ShaderChunk.fog_pars_fragment,
+                        "uniform vec3 duskFog;\n" +
+                          THREE.ShaderChunk.fog_pars_fragment,
                       )
                       .replace(
                         "#include <fog_fragment>",
@@ -3575,7 +3765,9 @@
               parts.gem.uniforms.tint.value.setHex(T.ship[0]);
             if (parts.fx) {
               parts.fx.shieldFx.mat.color.setHex(T.ship[0]);
-              parts.fx.crashFx.mat.color.setHex(0xffbc78).lerp(new THREE.Color(T.solid[1]), 0.25);
+              parts.fx.crashFx.mat.color
+                .setHex(0xffbc78)
+                .lerp(new THREE.Color(T.solid[1]), 0.25);
             }
             if (parts.lines) parts.lines.mat.color.setHex(T.mote);
             const sunset = themeKey === "sun";
@@ -3610,7 +3802,7 @@
             if (!parts.fx) return;
             parts.fx.crashAt = 0;
             const { sprite, show } = parts.fx.crashFx;
-            sprite.position.set(0, R + 0.20, Math.max(0.18, z + 0.47));
+            sprite.position.set(0, R + 0.2, Math.max(0.18, z + 0.47));
             const size = 1.55 + strength * 0.55;
             sprite.scale.set(size, size, 1);
             sprite.visible = true;
@@ -3691,20 +3883,30 @@
         const far = new THREE.Vector3();
         const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
         const pad = $("launchPad");
-        let menuZ = 0, launchZ = 0;
+        let menuZ = 0,
+          launchZ = 0;
         function placeMenuShip() {
           if (!pad.offsetHeight) return;
           // Intersect the ray through the empty menu row with the flight
           // plane. Local offsets also work when CSS rotates the whole game.
           const y = pad.offsetTop + pad.offsetHeight / 2;
           $("menu").style.setProperty("--launch-center", y + "px");
-          const ray = new THREE.Vector3(0, 1 - 2 * y / $("menu").clientHeight, 0)
-            .unproject(cam).sub(CAM_POS);
+          const ray = new THREE.Vector3(
+            0,
+            1 - (2 * y) / $("menu").clientHeight,
+            0,
+          )
+            .unproject(cam)
+            .sub(CAM_POS);
           menuZ = THREE.MathUtils.clamp(
-            CAM_POS.z + (R + 0.1 - CAM_POS.y) * ray.z / ray.y, 0, 1.5,
+            CAM_POS.z + ((R + 0.1 - CAM_POS.y) * ray.z) / ray.y,
+            0,
+            1.5,
           );
         }
-        new ResizeObserver(placeMenuShip).observe(document.querySelector(".home-dock"));
+        new ResizeObserver(placeMenuShip).observe(
+          document.querySelector(".home-dock"),
+        );
         function resize() {
           const rotate = landscapeMode && innerHeight > innerWidth;
           if (rotated !== rotate) resetInput();
@@ -3766,10 +3968,15 @@
             const previousTheta = theta;
             t += dt;
             speed = levelRules.speed(runProfile, t);
-            const next = levelRules.order[levelRules.order.indexOf(levelKey) + 1];
+            const next =
+              levelRules.order[levelRules.order.indexOf(levelKey) + 1];
             const req = levelRules.requirement(next);
-            if (req?.seconds && previousTime < req.seconds &&
-                t >= req.seconds && best < req.seconds) {
+            if (
+              req?.seconds &&
+              previousTime < req.seconds &&
+              t >= req.seconds &&
+              best < req.seconds
+            ) {
               const wasOpen = levelRules.unlocked(next, levelPoints, bestTimes);
               best = bestTimes[levelKey] = t;
               save();
@@ -3848,16 +4055,26 @@
             }
 
             if (state === "play") fillTrack();
-            for (let i = state === "play" ? gemList.length - 1 : -1; i >= 0; i--) {
+            for (
+              let i = state === "play" ? gemList.length - 1 : -1;
+              i >= 0;
+              i--
+            ) {
               const g = gemList[i];
               g.z += dz;
               g.m.position.z = g.z;
               g.m.rotation.z = -theta;
               g.m.rotation.y += dt * 2.6;
-              if (boostRules.sweptHit(
-                g.z - dz, dz, 0.45, previousTheta - g.a,
-                theta - previousTheta, 0.3,
-              )) {
+              if (
+                boostRules.sweptHit(
+                  g.z - dz,
+                  dz,
+                  0.45,
+                  previousTheta - g.a,
+                  theta - previousTheta,
+                  0.3,
+                )
+              ) {
                 world.remove(g.m);
                 gemList.splice(i, 1);
                 gems = Math.min(5, gems + 1);
@@ -3915,8 +4132,10 @@
           glow.material.opacity = 0.42 + boostPower * 0.38;
           ship.visible = true;
           if (shield) shieldMesh.rotation.y += dt * 2;
-          ship.position.z = state === "menu" ? menuZ :
-            launchZ * (1 - THREE.MathUtils.smoothstep(t, 0, 0.65));
+          ship.position.z =
+            state === "menu"
+              ? menuZ
+              : launchZ * (1 - THREE.MathUtils.smoothstep(t, 0, 0.65));
           ship.position.y = R + 0.1 + (inv > 0 ? Math.sin(now / 40) * 0.02 : 0);
 
           cam.position.copy(CAM_POS);
@@ -3931,7 +4150,7 @@
             ship.rotation.x = -rebound * scale;
             ship.rotation.z = impact.direction * rebound * 0.75 * scale;
             const kick = Math.exp(-age * 12) * scale;
-            cam.position.x += Math.sin(age * 72) * kick * 0.10;
+            cam.position.x += Math.sin(age * 72) * kick * 0.1;
             cam.position.y += Math.cos(age * 59) * kick * 0.06;
             cam.position.z += rebound * 0.27;
           }

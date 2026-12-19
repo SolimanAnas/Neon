@@ -2,7 +2,12 @@
 // their runs even if this window chooses to switch versions.
 (() => {
   "use strict";
-  if (!("serviceWorker" in navigator) || !window.isSecureContext || location.protocol === "file:") return;
+  if (
+    !("serviceWorker" in navigator) ||
+    !window.isSecureContext ||
+    location.protocol === "file:"
+  )
+    return;
 
   const byId = (id) => document.getElementById(id);
   const menu = byId("menu");
@@ -13,7 +18,10 @@
   const feedback = byId("menuFeedback");
   const status = byId("updateMessage");
   const workers = navigator.serviceWorker;
-  let registration, dismissed, applying, lastCheck = 0;
+  let registration,
+    dismissed,
+    applying,
+    lastCheck = 0;
   let refreshReady = false;
   const atMenu = () => !menu.classList.contains("hide");
 
@@ -35,7 +43,8 @@
     check.focus({ preventScroll: true });
   });
   new MutationObserver(offer).observe(menu, {
-    attributes: true, attributeFilter: ["class"],
+    attributes: true,
+    attributeFilter: ["class"],
   });
 
   // Do not reload on the very first installation or for another tab's
@@ -86,20 +95,31 @@
     check.disabled = true;
     try {
       if (!registration) {
-        registration = await workers.register("./sw.js", { updateViaCache: "none" });
-        registration.addEventListener("updatefound", () => track(registration.installing));
+        registration = await workers.register("./sw.js", {
+          updateViaCache: "none",
+        });
+        registration.addEventListener("updatefound", () =>
+          track(registration.installing),
+        );
         track(registration.installing);
-      } else if (!registration.waiting && !registration.installing && !refreshReady) {
+      } else if (
+        !registration.waiting &&
+        !registration.installing &&
+        !refreshReady
+      ) {
         await registration.update();
       }
       if (manual) {
-        feedback.textContent = workers.controller && registration.installing
-          ? "Downloading update…"
-          : "You’re up to date.";
+        feedback.textContent =
+          workers.controller && registration.installing
+            ? "Downloading update…"
+            : "You’re up to date.";
       }
       offer();
     } catch {
-      if (manual) feedback.textContent = "Couldn’t check for updates. Check your connection.";
+      if (manual)
+        feedback.textContent =
+          "Couldn’t check for updates. Check your connection.";
     } finally {
       check.disabled = false;
     }
@@ -112,7 +132,10 @@
     if (!document.hidden) checkForUpdate(false);
   });
   window.addEventListener("online", () => checkForUpdate(false));
-  setInterval(() => {
-    if (!document.hidden) checkForUpdate(false);
-  }, 15 * 60 * 1000);
+  setInterval(
+    () => {
+      if (!document.hidden) checkForUpdate(false);
+    },
+    15 * 60 * 1000,
+  );
 })();
