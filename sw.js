@@ -1,9 +1,7 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v19`;
+const cacheName = `${prefix}v20`;
 const shell = new URL("index.html", scope).href;
-const engine =
-  "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
 const files = [
   "index.html",
   "privacy.html",
@@ -32,6 +30,9 @@ const files = [
   "icons/favicon-32.png",
   "icons/apple-touch-icon.png",
   "assets/ui/ui-icons.svg",
+  "vendor/three.min.js",
+  "vendor/fonts/chakra-petch-500.woff2",
+  "vendor/fonts/chakra-petch-700.woff2",
 ].map((path) => new URL(path, scope).href);
 const assets = new URL("assets/", scope).href;
 
@@ -74,10 +75,7 @@ self.addEventListener("install", (event) => {
     caches
       .open(cacheName)
       .then((cache) =>
-        cache.addAll([
-          ...files.map((url) => new Request(url, { cache: "reload" })),
-          new Request(engine, { mode: "cors" }),
-        ]),
+        cache.addAll(files.map((url) => new Request(url, { cache: "reload" }))),
       ),
   );
 });
@@ -121,7 +119,7 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  if (!appEntry && request.url !== engine && !files.includes(url.href)) return;
+  if (!appEntry && !files.includes(url.href)) return;
   event.respondWith(
     caches
       .open(cacheName)

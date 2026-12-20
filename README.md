@@ -49,7 +49,7 @@ node scripts/check-gaps.js [runs] [seconds]
 
 It checks every generated obstacle for a 60° opening, then has a bot play the game's real movement and collision rules without using a shield. It exits with an error if any obstacle is too narrow or the bot crashes.
 
-Built with [Three.js](https://threejs.org/) r128, loaded from cdnjs. No build step.
+Built with [Three.js](https://threejs.org/) r128, self-hosted in `vendor/`. No build step.
 
 ## Roadmap
 
