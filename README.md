@@ -5,7 +5,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 ## How to play
 
 - **Steer:** hold the left or right side of the screen (or use ← →).
-- **Boost:** Touch the left and right sides together, or press B or Space, for 2.4 seconds at double speed. All coloured walls must be dodged.
+- **Boost:** Hold the left and right sides together, or hold B or Space, for up to 2.4 seconds at double speed. Release to stop. All coloured walls must be dodged.
 - **Gems:** collect 5 to charge a shield that saves you from one crash.
 - **Hearts:** collect up to five per run. Spend one to continue after crashing.
 
@@ -65,7 +65,7 @@ Built with [Three.js](https://threejs.org/) r128, self-hosted in `vendor/`. No b
 
 The five themes tint the same cloud deck and skyline independently. The skyline banks gently while the rail and obstacles still rotate with steering. Sunset’s sky and sun follow the skyline, and its towers use a separate dusk haze so the windows remain visible. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
 
-Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. Touch both sides at once to trigger it, then lift one finger to steer, or use B or Space. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. The Velocity unlock counts gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
+Boost travels at 2× speed while you hold both sides of the screen (or B or Space), for up to 2.4 seconds. Lift either finger to stop immediately and steer with the other. Recharge takes 5 seconds from the end of Boost. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. The Velocity unlock counts gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
 
 ### Level soundtracks
 
@@ -120,6 +120,10 @@ These WebGL captures use fixed obstacle and pickup placements for review. The ga
 Choose from six numbered levels on the home screen: Starter, Cruise, Velocity, Rush, Overdrive, and Redline. Velocity is the original pace and keeps existing best times. Each other level has its own record.
 
 Starter and Cruise start unlocked. Clear 10 gates in one Cruise run to unlock Velocity. Survive 60 seconds in one run on Velocity, Rush, or Overdrive to unlock Rush, Overdrive, or Redline respectively. Records are saved on the device. Existing best times count; old gate totals don’t substitute for the new time milestones. Obstacles start closer together and tighten as the run progresses.
+
+### Tilt steering
+
+Touch is the default. During a run, open Pause and turn on **Tilt Steering**. Hold the phone as you normally play, then use **Recenter** to reset neutral and **Sensitivity** to change how much tilt is needed. One touch overrides tilt for steering; holding opposite sides still boosts while tilt steers. If motion access is denied or readings stop, touch and arrow keys still work. Only slider sensitivity is saved on the device.
 
 ### Difficulty
 

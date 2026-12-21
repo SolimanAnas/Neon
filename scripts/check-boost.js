@@ -23,6 +23,20 @@ assert.equal(b.trigger(10), false);
 b.reset();
 assert.equal(b.total, 0);
 assert.equal(b.ready, 0);
+// A release only cancels the input that actually started the Boost.
+assert.equal(b.trigger(12, "touch"), true);
+assert.equal(b.release(12.1, "key:b"), false);
+assert.equal(b.active(12.1), true);
+assert.equal(b.advance(12, 12.25), 0.5);
+assert.equal(b.release(12.25, "touch"), true);
+assert.equal(b.active(12.25), false);
+assert.equal(b.advance(12.25, 12.5), 0.25);
+assert.equal(b.total, 0.25);
+assert.equal(b.trigger(12.25 + RECHARGE - 0.01, "touch"), false);
+assert.equal(b.trigger(12.25 + RECHARGE, "key:b"), true);
+assert.equal(b.release(18, "touch"), false);
+assert.equal(b.release(18, "key:b"), true);
+assert.equal(b.active(18), false);
 const fingers = (...p) =>
   new Map(p.map(([side, finger], i) => [i, { side, finger }]));
 assert.equal(hasChord(fingers([-1, true], [-1, true])), false);
