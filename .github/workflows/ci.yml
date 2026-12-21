@@ -30,3 +30,4 @@ jobs:
           node scripts/check-vault.js
           node scripts/check-pilot.js
           node scripts/check-boost.js
+          node scripts/check-tilt.js

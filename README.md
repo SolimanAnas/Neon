@@ -120,6 +120,10 @@ Choose from six numbered levels on the home screen: Starter, Cruise, Velocity, R
 
 Starter and Cruise start unlocked. Clear 10 gates in one Cruise run to unlock Velocity. Survive 60 seconds in one run on Velocity, Rush, or Overdrive to unlock Rush, Overdrive, or Redline respectively. Records are saved on the device. Existing best times count; old gate totals don’t substitute for the new time milestones. Obstacles start closer together and tighten as the run progresses.
 
+### Tilt steering
+
+Touch is the default. During a run, open Pause and turn on **Tilt Steering**. Hold the phone as you normally play, then use **Recenter** to reset neutral and **Sensitivity** to change how much tilt is needed. One touch overrides tilt for steering; holding opposite sides still boosts while tilt steers. If motion access is denied or readings stop, touch and arrow keys still work. Only slider sensitivity is saved on the device.
+
 ### Difficulty
 
 Each level sets how far the opening has to move between gates (`drift`) and how much of the full steering speed the gap timing assumes (`steer`). The opening zig-zags away from your line, blades are aimed at the line you are flying, gates narrow and spinners speed up as a run goes on, and speed keeps climbing after 100 seconds at 40 % of the early rate. Every gate still leaves a 60° opening you can reach in time; `node scripts/check-gaps.js` checks this on every level.
