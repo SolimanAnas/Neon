@@ -92,7 +92,7 @@ Earn 2 XP per full second of unassisted flight in a life, 3 XP per clean gate (5
 Open **Missions** for three daily and three weekly objectives. Each daily goal pays 35 XP and 4 gems, with 10 extra gems for finishing all three. Each weekly goal pays 150 XP and 20 gems. Rewards are automatic. Daily goals reset at local midnight and weekly goals reset on Monday. There is no streak requirement.
 
 Open **Hangar → Ships** to select a starter ship or check progress toward a new one.
-The six unlockable ships share wing panels, running lights and canopy dimensions between their Hangar icons and flight models. Their handling and collision rules are identical.
+The six unlockable ships use tapered fuselages, curved canopies, swept airfoils and recessed exhausts. The Hangar icons use the same wing stations and canopy sizes as the flight models. Handling and collision rules are identical across ships. Run `node scripts/check-fleet.js` to check the meshes and engine alignment.
 
 | Ship      | Unlock                                    |
 | --------- | ----------------------------------------- |

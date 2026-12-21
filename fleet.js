@@ -1,251 +1,174 @@
-// Mirrored wing profiles in hundredths of a metre. The same outlines drive
-// the Hangar silhouettes and the flight meshes, including the outer fins.
+// Flight coordinates in centimetres. Forward is -Z, up is +Y.
+// Each wing station gives span, leading and trailing Z, lift and half-thickness.
+// Separate fore and aft wings allow real gaps between the blades.
 window.NeonFleet = (() => {
-  const profiles = {
-    viper: [
-      "Viper",
-      5.2,
-      [
-        [0, -25],
-        [4, -9],
-        [9, 6],
-        [12, 3],
-        [14, 15],
-        [13, 22],
-        [6, 16],
-        [3, 19],
+  const ships = {
+    viper: {
+      label: "Viper", width: 0.052, nose: -26, beam: 3.6, canopy: [2.5, 10],
+      wings: [
+        [[2, -12, 14, 1, 1.6], [8, 2, 16, 0, 1], [13, 13, 20, 1, 0.5], [14, 17, 22, 4, 0.2]],
       ],
-    ],
-    falcon: [
-      "Falcon",
-      6.3,
-      [
-        [0, -22],
-        [5, -7],
-        [19, -5],
-        [15, 4],
-        [10, 7],
-        [15, 7],
-        [16, 18],
-        [8, 15],
-        [6, 22],
-        [3, 18],
+      fin: [5.4, 9, 19, 8, 11, 6],
+    },
+    falcon: {
+      label: "Falcon", width: 0.063, nose: -23, beam: 4.2, canopy: [3, 8],
+      wings: [
+        [[2, -5, 13, 1, 2], [9, -3, 10, 0, 1.4], [16, -7, 4, -1, 0.7], [20, -10, -5, 1, 0.2]],
+        [[4, 10, 18, 1, 1], [14, 13, 18, 2, 0.3]],
       ],
-    ],
-    spectre: [
-      "Spectre",
-      5,
-      [
-        [0, -24],
-        [6, -7],
-        [19, 6],
-        [19, 14],
-        [11, 10],
-        [8, 18],
-        [4, 15],
-        [3, 21],
+      fin: [1, 6, 17, 3, 10, 5],
+    },
+    spectre: {
+      label: "Spectre", width: 0.05, nose: -25, beam: 4.6, canopy: [3.2, 10],
+      wings: [
+        [[1, -20, 17, 1, 2], [7, -8, 16, 1, 1.6], [12, 0, 11, 0, 0.9],
+         [18, 7, 15, -1, 0.5], [21, 11, 14, -2, 0.18]],
       ],
-    ],
-    titan: [
-      "Titan",
-      7,
-      [
-        [0, -19],
-        [5, -15],
-        [6, -5],
-        [10, -15],
-        [15, -10],
-        [15, -3],
-        [18, 0],
-        [18, 13],
-        [16, 16],
-        [11, 21],
-        [5, 20],
-        [3, 16],
+      fin: [7, 4, 14, 14, 5.5, 4],
+    },
+    titan: {
+      label: "Titan", width: 0.07, nose: -21, beam: 5.4, canopy: [4, 8],
+      wings: [
+        [[3, -10, 16, 1, 2], [10, -13, 18, 1, 2.2], [15, -5, 16, 1, 1.5], [18, 2, 12, 3, 0.6]],
       ],
-    ],
-    eclipse: [
-      "Eclipse",
-      5.7,
-      [
-        [0, -19],
-        [4, -8],
-        [10, -3],
-        [14, -19],
-        [18, -9],
-        [18, -1],
-        [15, 9],
-        [8, 20],
-        [4, 17],
-        [3, 20],
+      fin: [12, 3, 15, 14, 10, 7],
+    },
+    eclipse: {
+      label: "Eclipse", width: 0.057, nose: -22, beam: 3.9, canopy: [2.9, 9],
+      wings: [
+        [[3, 2, 18, 1, 1.5], [9, -1, 17, 1, 1.3], [14, -9, 12, 2, 1],
+         [16, -18, 8, 3, 0.8], [18, -12, 4, 4, 0.5], [19, -7, -2, 5, 0.2]],
       ],
-    ],
-    phantomX: [
-      "Phantom X",
-      7.5,
-      [
-        [0, -24],
-        [5, -5],
-        [18, -18],
-        [14, -4],
-        [9, 4],
-        [19, 22],
-        [13, 21],
-        [7, 15],
-        [4, 21],
+      fin: [5, 9, 18, 10, 8, 3],
+    },
+    phantomX: {
+      label: "Phantom X", width: 0.075, nose: -26, beam: 4, canopy: [3.1, 11],
+      wings: [
+        [[2, -7, 9, 1, 1.6], [10, -9, 3, 2, 1], [16, -17, -8, 5, 0.6], [19, -21, -16, 7, 0.2]],
+        [[3, -3, 13, 2, 1.5], [11, 6, 17, 3, 1.1], [19, 17, 22, 7, 0.25]],
       ],
-    ],
+      fin: [6, 6, 17, 10, 11, 5],
+    },
   };
-  // Each pair describes a raised wing plate and its running light.
-  // Mirror these in both renderers so the card matches the flying model.
-  const wings = {
-    viper: [
-      [[4, -7], [9, 8], [12, 5], [13, 20], [8, 14]],
-      [[5, -3], [10, 10], [12, 18], [9, 13]],
-    ],
-    falcon: [
-      [[5, -5], [18, -4], [14, 3], [8, 7], [15, 9], [15, 16], [7, 12]],
-      [[6, -3], [17, -3], [13, 0], [9, 0], [7, 5]],
-    ],
-    spectre: [
-      [[4, -10], [18, 6], [18, 12], [10, 8], [7, 12]],
-      [[5, -6], [17, 7], [17, 10], [10, 5]],
-    ],
-    titan: [
-      [[7, -5], [10, -13], [14, -9], [14, -2], [17, 1], [17, 12], [11, 19], [10, 5]],
-      [[11, -10], [13, -8], [13, 0], [15, 2], [15, 10], [12, 14]],
-    ],
-    eclipse: [
-      [[14, -16], [17, -8], [17, 0], [14, 8], [8, 16], [6, 6], [11, -2]],
-      [[14, -13], [15, -5], [13, 3], [8, 10], [11, 1]],
-    ],
-    phantomX: [
-      [[6, -4], [17, -16], [13, -4], [8, 4], [17, 20], [12, 18], [4, 5]],
-      [[6, -2], [15, -12], [7, 3], [16, 19], [5, 5]],
-    ],
-  };
-  // Half-width and half-length of each canopy, in centimetres.
-  const canopies = {
-    viper: [2.5, 13],
-    falcon: [3.4, 9],
-    spectre: [3, 12],
-    titan: [4.5, 8],
-    eclipse: [3.3, 11],
-    phantomX: [4, 12],
-  };
-  const ships = {};
-  for (const [id, [label, width, side]] of Object.entries(profiles)) {
-    const mirror = side
-      .slice(1)
-      .reverse()
-      .map(([x, z]) => [-x, z]);
-    const [plate, light] = wings[id];
-    const panels = [];
-    for (const dir of [-1, 1]) {
-      const add = (finish, points) =>
-        panels.push({ finish, points: points.map(([x, z]) => [dir * x, z]) });
-      add("armor", plate);
-      add("trim", light);
-      add("hull", [[width, -3], [width + 2, 11], [width + 2, 21],
-        [width - 2, 21], [width - 2, 11]]);
-      add("glass", [[width, 2], [width + 1.5, 13], [width + 1.5, 20],
-        [width - 1.5, 20], [width - 1.5, 13]]);
-      add("burner", [[width, 9], [width + 1, 19], [width - 1, 19]]);
-    }
-    ships[id] = {
-      panels,
-      canopy: canopies[id],
-      label,
-      width: width / 100,
-      hulls: [[...side, ...mirror]],
-      side,
-    };
-  }
 
-  function build(THREE, spec, hullGeometry) {
+  function build(THREE, spec) {
     const group = new THREE.Group();
-    const hull = new THREE.MeshStandardMaterial({
-      color: 0x5374b0,
-      roughness: 0.74,
-      metalness: 0.34,
-      emissive: 0x00ffff,
-      emissiveIntensity: 0.09,
-    });
-    group.userData.hull = hull;
-    const glass = new THREE.MeshStandardMaterial({
-      color: 0x062446,
-      metalness: 0.6,
-      roughness: 0.18,
-      emissive: 0x071932,
-    });
-    const trim = new THREE.MeshBasicMaterial({ color: 0x66ffff });
-    group.userData.trim = trim;
-    function panel(points, depth, height, material) {
-      const geometry = hullGeometry(points, depth, height);
-      group.add(new THREE.Mesh(geometry, material));
-      return geometry;
-    }
-    const base = panel(spec.hulls[0], 0.044, 0.022, hull);
-    const edges = new THREE.LineBasicMaterial();
-    group.userData.edges = edges;
-    group.add(new THREE.LineSegments(new THREE.EdgesGeometry(base), edges));
+    const { nose, beam, canopy, width } = spec;
+    const metal = (color, roughness, metalness) =>
+      new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    const hull = metal(0x5374b0, 0.42, 0.36);
+    hull.emissiveIntensity = 0.09;
+    const silver = metal(0xb3cde9, 0.35, 0.38);
+    const dark = metal(0x152238, 0.5, 0.42);
+    const glass = metal(0x063766, 0.16, 0.25);
+    glass.emissive.setHex(0x032044);
+    const trim = new THREE.MeshBasicMaterial({ color: 0x64ffff });
+    const core = new THREE.MeshBasicMaterial({ color: 0xf1ffff });
+    group.userData = { hull, trim };
 
-    // Raised spine and faceted glass cockpit above the wing deck.
-    const [radius, length] = spec.canopy;
-    panel(
-      [
-        [0, -18],
-        [Math.max(4, radius + 0.5), 2],
-        [3, 18],
-        [-3, 18],
-        [-Math.max(4, radius + 0.5), 2],
-      ],
-      0.018,
-      0.039,
-      hull,
-    );
-    const cabin = new THREE.Mesh(new THREE.OctahedronGeometry(1), glass);
-    cabin.scale.set(radius / 100, 0.038, length / 100);
-    cabin.position.set(0, 0.041, 0.01);
-    group.add(cabin);
-    panel(
-      [
-        [0, 1 - length * 0.6],
-        [0.35, 2],
-        [0, 1 + length * 0.6],
-        [-0.35, 2],
-      ],
-      0.003,
-      0.079,
-      trim,
-    );
-    const armor = new THREE.MeshStandardMaterial({
-      color: 0x91abd2,
-      metalness: 0.45,
-      roughness: 0.38,
-    });
-    // Depth and top surface in metres, ordered from wing to engine ridge.
-    const layers = {
-      armor: [0.009, 0.031, armor],
-      trim: [0.002, 0.033, trim],
-      hull: [0.031, 0.052, hull],
-      glass: [0.003, 0.054, glass],
-      burner: [0.003, 0.056, trim],
-    };
-    for (const { finish, points } of spec.panels)
-      panel(points, ...layers[finish]);
-    for (const dir of [-1, 0, 1]) {
-      const nozzle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.018, 0.021, 0.043, 10),
-        glass,
-      );
-      nozzle.rotation.x = Math.PI / 2;
-      nozzle.position.set(dir * spec.width, 0.024, dir ? 0.206 : 0.173);
-      group.add(nozzle);
-      const core = new THREE.Mesh(new THREE.CircleGeometry(0.012, 12), trim);
-      core.position.copy(nozzle.position);
-      core.position.z += 0.022;
-      group.add(core);
+    // Batch surfaces by material. Each section is wound around its axis.
+    const batches = new Map();
+    // Shared vertices at a tip collapse a quad to one triangle.
+    function quad(material, a, b, c, d, reverse = false) {
+      if (!batches.has(material)) batches.set(material, []);
+      const out = batches.get(material);
+      if (a !== b && b !== c && a !== c) {
+        if (reverse) out.push(...a, ...c, ...b);
+        else out.push(...a, ...b, ...c);
+      }
+      if (c !== d && a !== d && a !== c) {
+        if (reverse) out.push(...a, ...d, ...c);
+        else out.push(...a, ...c, ...d);
+      }
+    }
+    function join(a, b, finish, reverse = false) {
+      for (let i = 0; i < a.length; i++) {
+        const j = (i + 1) % a.length;
+        quad(Array.isArray(finish) ? finish[i] : finish, a[i], a[j], b[j], b[i], reverse);
+      }
+    }
+
+    // Loft elliptical cross sections along the keel. Rolling the profile
+    // inward at the exhaust forms the lip and the recessed combustion chamber.
+    function loft(x, sections, count = 16) {
+      let last;
+      for (const [z, y, rx, ry, finish] of sections) {
+        const ring = rx === 0 ? Array(count).fill([x, y, z]) : Array.from({ length: count }, (_, i) => {
+          const angle = (2 * Math.PI * i) / count;
+          return [x + rx * Math.cos(angle), y + ry * Math.sin(angle), z];
+        });
+        if (last) join(last, ring, finish);
+        last = ring;
+      }
+    }
+    // Inlaid light strips follow the curvature of the nose and nacelles.
+    const stripe = Array(16).fill(hull);
+    stripe[3] = stripe[4] = trim;
+    const casing = Array(16).fill(hull);
+    casing[1] = casing[6] = silver;
+    casing[3] = casing[4] = trim;
+    loft(0, [
+      [nose, 1, 0, 0], [nose + 4, 1, 1.3, 1, silver],
+      [-9, 1, beam * 0.81, 2.6, stripe], [1, 1, beam, 3.6, hull],
+      [9, 1.5, beam, 3.5, hull], [16, 2.7, 2.4, 2.4, silver],
+    ]);
+    const [r, l] = canopy;
+    loft(0, [
+      [-l - 4, 2.5, 0, 0], [-l, 3.4, r * 0.59, 1.35, silver],
+      [-3, 4, r, 3.2, glass], [1, 4, r, 3.35, glass],
+      [1.55, 4, r, 3.32, silver], [l * 0.62, 4, r * 0.8, 2.7, glass],
+      [l + 3, 3.6, 0, 0, hull],
+    ]);
+    function engine(x, end, size) {
+      const tube = [
+        [end - 12, 1.15], [end - 5, 1.05, dark], [end - 4.3, 1.07, trim],
+        [end - 2, 1.04, hull], [end - 0.4, 0.94, dark], [end, 0.9, silver],
+        [end, 0.77, silver], [end - 0.4, 0.72, trim], [end - 1, 0.62, dark],
+        [end - 1, 0.3, trim], [end - 1, 0, core],
+      ];
+      loft(x, tube.map(([z, scale, m]) => [z, 2.7, size * scale, size * scale, m]));
+    }
+    engine(0, 19.1, 2.2);
+
+    // The same airfoil can be swept across a wing or up a canted tail.
+    // Each pair is chord fraction and relative height above the chord.
+    const foil = [[0, 0], [0.07, 0.48], [0.13, 0.68], [0.36, 1],
+      [0.72, 0.52], [0.78, 0.41], [0.91, 0.2], [1, 0], [0.38, -0.65]];
+    function wing(stations, dir, vertical = false) {
+      const finish = [silver, trim, hull, hull, dark, silver, trim, dark, hull];
+      let last;
+      for (const [span, front, back, lift, thickness] of stations) {
+        const ring = foil.map(([u, v]) => {
+          const z = front + (back - front) * u;
+          const h = thickness * v;
+          return vertical ? [dir * (span + h), lift, z] : [dir * span, lift + h, z];
+        });
+        const reverse = vertical ? dir > 0 : dir < 0;
+        if (last) join(last, ring, finish, reverse);
+        last = ring;
+      }
+      const center = last.map(() => last[3]);
+      join(last, center, silver, vertical ? dir > 0 : dir < 0);
+    }
+    for (const dir of [-1, 1]) {
+      for (const stations of spec.wings) wing(stations, dir);
+      const [root, front, back, tip, height, chord] = spec.fin;
+      wing([[root, front, back, 1.5, 0.85], [tip, back - chord, back + 1, height, 0.2]], dir, true);
+      const x = dir * width * 100;
+      const size = beam > 5 ? 3.35 : 2.48;
+      loft(x, [
+        [-8, 1, 0, 0], [-3, 1.5, size * 0.75, size * 0.8, silver],
+        [4, 2, size * 1.16, size * 1.18, casing], [10, 2.7, size * 1.2, size * 1.2, casing],
+        [11, 2.7, size * 1.15, size * 1.15, silver],
+      ]);
+      engine(x, 22.9, size);
+    }
+    for (const [material, positions] of batches) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.scale(0.01, 0.01, 0.01);
+      geometry.computeVertexNormals();
+      group.add(new THREE.Mesh(geometry, material));
     }
     return group;
   }
