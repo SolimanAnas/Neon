@@ -1176,6 +1176,52 @@
         color: #e5efff;
         font-size: 14px;
       }
+      .tilt-controls {
+        padding-bottom: 10px;
+      }
+      .tilt-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .tilt-controls button {
+        min-height: 44px;
+        border: 1px solid #9ce6ff54;
+        border-radius: 12px;
+        padding: 0 11px;
+        background: #102442;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      #tiltToggle[aria-pressed="true"] {
+        background: var(--a);
+        color: #061124;
+      }
+      #tiltSensitivity {
+        width: 100%;
+        height: 34px;
+        margin: 0;
+        accent-color: var(--a);
+      }
+      #tiltSettings {
+        border-top: 1px solid #9ce6ff30;
+        margin-top: 9px;
+        padding-top: 9px;
+      }
+      #tiltStatus {
+        margin: 7px 0 0;
+        color: #bfdaef;
+        font-size: 12px;
+        text-align: left;
+      }
+      #tiltRecenter:disabled {
+        opacity: 0.55;
+      }
+      #tiltRecenter {
+        margin-top: 4px;
+      }
       #pauseSound {
         display: flex;
         align-items: center;
@@ -1249,6 +1295,22 @@
         margin-top: 18px;
       }
       @container (orientation: landscape) {
+        #pause .card {
+          display: grid;
+          width: min(100%, 640px);
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+          align-items: start;
+        }
+        #pause h1,
+        #pause .btns {
+          grid-column: 1 / -1;
+          margin: 0;
+        }
+        #pause .music-control {
+          margin: 0;
+          justify-self: center;
+        }
         #flightActions {
           bottom: calc(9px + var(--safe-bottom));
           width: clamp(168px, 34%, 196px);
@@ -1735,6 +1797,23 @@
             />
           </div>
         </div>
+        <div class="music-control tilt-controls">
+          <div class="tilt-heading">
+            <strong>Tilt Steering</strong>
+            <button type="button" id="tiltToggle" aria-label="Tilt Steering" aria-pressed="false">
+              Off
+            </button>
+          </div>
+          <div id="tiltSettings" hidden>
+            <label for="tiltSensitivity">
+              <span>Sensitivity</span>
+              <output id="tiltValue" for="tiltSensitivity">50%</output>
+            </label>
+            <input type="range" id="tiltSensitivity" min="0" max="100" step="5" value="50" />
+            <button type="button" id="tiltRecenter" disabled>Recenter</button>
+          </div>
+          <p id="tiltStatus" role="status">Touch steering is on.</p>
+        </div>
         <div class="btns">
           <button class="big" id="resume">Continue</button>
           <button class="big ghost" id="exitRun">Exit run</button>
@@ -1766,6 +1845,7 @@
     <script src="levels.js"></script>
     <script src="lives.js"></script>
     <script src="boost.js"></script>
+    <script src="tilt.js"></script>
     <script src="pilot.js"></script>
     <script src="fleet.js"></script>
     <script src="hangar.js"></script>
@@ -3475,6 +3555,90 @@
         touch.addEventListener("pointercancel", up);
         touch.addEventListener("lostpointercapture", up);
         continueHeart.addEventListener("click", resumeWithHeart);
+        const tilt = new window.NeonRailTilt.Tilt();
+        const tiltToggle = $("tiltToggle");
+        const tiltSensitivity = $("tiltSensitivity");
+        let tiltEnabled = false;
+        let hasTiltSample = false;
+        let tiltTimeout;
+        try {
+          const saved = localStorage.getItem("neonrail-tilt-sensitivity");
+          if (saved !== null) tiltSensitivity.value = saved;
+        } catch {}
+        function setTiltSensitivity() {
+          tilt.sensitivity = Number(tiltSensitivity.value);
+          $("tiltValue").value = tiltSensitivity.value + "%";
+        }
+        setTiltSensitivity();
+        tiltSensitivity.addEventListener("input", () => {
+          setTiltSensitivity();
+          try {
+            localStorage.setItem("neonrail-tilt-sensitivity", tiltSensitivity.value);
+          } catch {}
+        });
+        function setTiltStatus(message) {
+          $("tiltStatus").textContent = message;
+        }
+        function onTilt(event) {
+          const angle = screen.orientation?.angle ?? window.orientation ?? 0;
+          if (!tilt.sample(event.beta, event.gamma, angle + (rotated ? 90 : 0), performance.now()))
+            return;
+          if (!hasTiltSample) {
+            hasTiltSample = true;
+            $("tiltRecenter").disabled = false;
+            clearTimeout(tiltTimeout);
+            setTiltStatus("Tilt to steer. One finger still overrides tilt.");
+          }
+        }
+        function disableTilt(message) {
+          tiltEnabled = hasTiltSample = false;
+          clearTimeout(tiltTimeout);
+          removeEventListener("deviceorientation", onTilt);
+          tilt.reset();
+          tiltToggle.setAttribute("aria-pressed", "false");
+          tiltToggle.textContent = "Off";
+          $("tiltSettings").hidden = true;
+          $("tiltRecenter").disabled = true;
+          setTiltStatus(message);
+        }
+        tiltToggle.addEventListener("click", async () => {
+          if (tiltEnabled) {
+            disableTilt("Touch steering is on.");
+            return;
+          }
+          const motion = window.DeviceOrientationEvent;
+          if (!motion || !window.isSecureContext) {
+            setTiltStatus("Tilt isn’t available here. Use touch or arrow keys.");
+            return;
+          }
+          tiltToggle.disabled = true;
+          try {
+            if (typeof motion.requestPermission === "function" &&
+                (await motion.requestPermission()) !== "granted") {
+              setTiltStatus("Motion access is off. Touch still works.");
+              return;
+            }
+            tilt.reset();
+            tiltEnabled = true;
+            tiltToggle.setAttribute("aria-pressed", "true");
+            tiltToggle.textContent = "On";
+            $("tiltSettings").hidden = false;
+            setTiltStatus("Hold the phone in your normal playing position.");
+            addEventListener("deviceorientation", onTilt);
+            tiltTimeout = setTimeout(() => {
+              if (!hasTiltSample)
+                disableTilt("No motion readings. Touch still works.");
+            }, 2400);
+          } catch {
+            disableTilt("Motion access is unavailable. Touch still works.");
+          } finally {
+            tiltToggle.disabled = false;
+          }
+        });
+        $("tiltRecenter").addEventListener("click", () => {
+          tilt.recenter(performance.now());
+          setTiltStatus("Centered. Tilt left or right to steer.");
+        });
         function steer() {
           let l = keyL,
             r = keyR;
@@ -3482,11 +3646,17 @@
             if (p.side < 0) l = true;
             else r = true;
           }
-          return (r ? 1 : 0) - (l ? 1 : 0);
+          if (l !== r) return r ? 1 : -1;
+          if (l && r && !boostRules.hasChord(ptrs)) return 0;
+          return tiltEnabled ? tilt.steering(performance.now()) : 0;
         }
         addEventListener("keydown", (e) => {
           if (exitDialog.open || $("vault").open || $("hangar").open) return;
-          if (e.target === volume && e.key !== "Escape") return;
+          if (
+            (e.target === volume || e.target === tiltSensitivity) &&
+            e.key !== "Escape"
+          )
+            return;
           const k = e.key;
           if (k === "Escape" && !e.repeat) {
             if (state === "play") pauseRun();
