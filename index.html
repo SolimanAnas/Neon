@@ -1022,6 +1022,51 @@
       .home-dock {
         width: min(100%, 368px);
       }
+      #homeTiltToggle {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        margin: 0 auto 5px;
+        padding: 0 12px;
+        border: 1px solid #8fb0d052;
+        border-radius: 14px;
+        background: #081427ed;
+        color: #eef8ff;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #homeTiltToggle:focus-visible {
+        outline: 2px solid var(--a);
+        outline-offset: 2px;
+      }
+      #homeTiltToggle:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+      #homeTiltState {
+        min-width: 33px;
+        padding: 3px 6px;
+        border-radius: 7px;
+        background: #243c58;
+        color: #fff;
+        text-align: center;
+      }
+      #homeTiltToggle[aria-pressed="true"] #homeTiltState {
+        background: var(--a);
+        color: #061124;
+      }
+      #homeTiltStatus:not(:empty) {
+        margin: 0 0 5px;
+        text-align: center;
+        color: #d7eaff;
+        font-size: 12px;
+      }
+      #homeTiltStatus:empty {
+        margin: 0;
+      }
       .home-actions {
         display: grid;
         grid-template-columns: 48px minmax(0, 1fr) 48px;
@@ -1670,6 +1715,10 @@
       <div id="launchPad" aria-hidden="true"></div>
       <div class="home-dock">
         <p id="menuFeedback" role="status"></p>
+        <button id="homeTiltToggle" type="button" aria-pressed="false">
+          <span>Tilt Steering</span><span id="homeTiltState" aria-hidden="true">Off</span>
+        </button>
+        <p id="homeTiltStatus" role="status"></p>
         <div class="home-actions">
           <button
             class="big ghost menu-toggle"
@@ -3557,6 +3606,8 @@
         continueHeart.addEventListener("click", resumeWithHeart);
         const tilt = new window.NeonRailTilt.Tilt();
         const tiltToggle = $("tiltToggle");
+        const homeTiltToggle = $("homeTiltToggle");
+        const tiltToggles = [tiltToggle, homeTiltToggle];
         const tiltSensitivity = $("tiltSensitivity");
         let tiltEnabled = false;
         let hasTiltSample = false;
@@ -3576,8 +3627,18 @@
             localStorage.setItem("neonrail-tilt-sensitivity", tiltSensitivity.value);
           } catch {}
         });
-        function setTiltStatus(message) {
+        function setTiltStatus(message, showOnHome = false) {
           $("tiltStatus").textContent = message;
+          $("homeTiltStatus").textContent = showOnHome ? message : "";
+        }
+        function syncTiltControls() {
+          const state = tiltEnabled ? "On" : "Off";
+          for (const button of tiltToggles)
+            button.setAttribute("aria-pressed", String(tiltEnabled));
+          tiltToggle.textContent = state;
+          $("homeTiltState").textContent = state;
+          $("tiltSettings").hidden = !tiltEnabled;
+          $("tiltRecenter").disabled = !hasTiltSample;
         }
         function onTilt(event) {
           const angle = screen.orientation?.angle ?? window.orientation ?? 0;
@@ -3585,56 +3646,52 @@
             return;
           if (!hasTiltSample) {
             hasTiltSample = true;
-            $("tiltRecenter").disabled = false;
+            syncTiltControls();
             clearTimeout(tiltTimeout);
             setTiltStatus("Tilt to steer. One finger still overrides tilt.");
           }
         }
-        function disableTilt(message) {
+        function disableTilt(message, showOnHome = false) {
           tiltEnabled = hasTiltSample = false;
           clearTimeout(tiltTimeout);
           removeEventListener("deviceorientation", onTilt);
           tilt.reset();
-          tiltToggle.setAttribute("aria-pressed", "false");
-          tiltToggle.textContent = "Off";
-          $("tiltSettings").hidden = true;
-          $("tiltRecenter").disabled = true;
-          setTiltStatus(message);
+          syncTiltControls();
+          setTiltStatus(message, showOnHome);
         }
-        tiltToggle.addEventListener("click", async () => {
+        async function toggleTilt() {
           if (tiltEnabled) {
             disableTilt("Touch steering is on.");
             return;
           }
           const motion = window.DeviceOrientationEvent;
           if (!motion || !window.isSecureContext) {
-            setTiltStatus("Tilt isn’t available here. Use touch or arrow keys.");
+            setTiltStatus("Tilt isn’t available here. Use touch or arrow keys.", true);
             return;
           }
-          tiltToggle.disabled = true;
+          for (const button of tiltToggles) button.disabled = true;
           try {
             if (typeof motion.requestPermission === "function" &&
                 (await motion.requestPermission()) !== "granted") {
-              setTiltStatus("Motion access is off. Touch still works.");
+              setTiltStatus("Motion access is off. Touch still works.", true);
               return;
             }
             tilt.reset();
             tiltEnabled = true;
-            tiltToggle.setAttribute("aria-pressed", "true");
-            tiltToggle.textContent = "On";
-            $("tiltSettings").hidden = false;
-            setTiltStatus("Hold the phone in your normal playing position.");
+            syncTiltControls();
+            setTiltStatus("Hold the phone in your normal playing position.", true);
             addEventListener("deviceorientation", onTilt);
             tiltTimeout = setTimeout(() => {
               if (!hasTiltSample)
-                disableTilt("No motion readings. Touch still works.");
+                disableTilt("No motion readings. Touch still works.", true);
             }, 2400);
           } catch {
-            disableTilt("Motion access is unavailable. Touch still works.");
+            disableTilt("Motion access is unavailable. Touch still works.", true);
           } finally {
-            tiltToggle.disabled = false;
+            for (const button of tiltToggles) button.disabled = false;
           }
-        });
+        }
+        for (const button of tiltToggles) button.addEventListener("click", toggleTilt);
         $("tiltRecenter").addEventListener("click", () => {
           tilt.recenter(performance.now());
           setTiltStatus("Centered. Tilt left or right to steer.");

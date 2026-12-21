@@ -55,7 +55,7 @@ Built with [Three.js](https://threejs.org/) r128, self-hosted in `vendor/`. No b
 
 ## Roadmap
 
-- [ ] Tilt steering (needs a native wrapper such as Capacitor)
+- [x] Optional tilt steering on browsers that provide motion readings
 - [x] Original electronic soundtrack for each level and layered crash effects
 - [ ] Curved rail sections
 - [x] Installable PWA with offline play and update prompts
@@ -123,7 +123,7 @@ Starter and Cruise start unlocked. Clear 10 gates in one Cruise run to unlock Ve
 
 ### Tilt steering
 
-Touch is the default. During a run, open Pause and turn on **Tilt Steering**. Hold the phone as you normally play, then use **Recenter** to reset neutral and **Sensitivity** to change how much tilt is needed. One touch overrides tilt for steering; holding opposite sides still boosts while tilt steers. If motion access is denied or readings stop, touch and arrow keys still work. Only slider sensitivity is saved on the device.
+Touch is the default every time the game loads. Turn on **Tilt Steering** on the home screen before pressing Play, or toggle it during a run from Pause. Sensitivity and recentering are in Pause. Hold the phone as you normally play, then use **Recenter** to reset neutral and **Sensitivity** to change how much tilt is needed. One touch overrides tilt for steering; holding opposite sides still boosts while tilt steers. If motion access is denied or readings stop, touch and arrow keys still work. Only slider sensitivity is saved on the device.
 
 ### Difficulty
 
