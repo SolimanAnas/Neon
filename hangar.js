@@ -23,15 +23,15 @@ window.NeonHangar = function (pilot, ships, loadout) {
   }
   function menu() {
     pilot.refresh();
-    const { rank, title, persistent } = pilot.status();
+    const { rank, persistent } = pilot.status();
     $("shipName").innerHTML = persistent
-      ? `Rank ${rank} · ${title} &nbsp; ${gem} ${pilot.data.gems}`
+      ? `<span>Rank ${rank}</span><span>${gem} ${pilot.data.gems}</span>`
       : "Storage unavailable · session only";
     $("hangarShip").textContent = ships[loadout.ship()].label;
     const count = ["daily", "weekly"]
       .flatMap(pilot.missions)
       .filter((g) => g.done).length;
-    $("missionCount").textContent = count + " / 6 done";
+    $("missionCount").textContent = count + "/6";
   }
   function icon(spec) {
     if (spec.wings) {
@@ -73,7 +73,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
       .map(([id, spec]) => {
         const active = loadout.ship() === id;
         return `<button data-ship="${id}" aria-pressed="${active}" ${locks[id] ? "disabled" : ""}>
-        ${icon(spec)}<strong>${spec.label}</strong>
+        ${icon(spec)}<strong>${locks[id] ? "🔒 " : ""}${spec.label}</strong>
         <small>${locks[id] || (active ? "Equipped" : "Equip")}</small></button>`;
       })
       .join("");

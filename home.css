@@ -1,0 +1,271 @@
+/* A single clear lane between the selectors and the thumb controls. */
+#menu:not(.hide) {
+  grid-template-rows: auto minmax(112px, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(5px, var(--safe-top)) max(12px, var(--safe-right))
+    max(8px, var(--safe-bottom)) max(12px, var(--safe-left));
+  overflow-y: auto;
+  background: linear-gradient(#020718bd, #050a2055 35%, transparent 55%, #01081c40 70%, #020919ed);
+  text-shadow: 0 2px 5px #020919;
+}
+#menu [hidden] { display: none; }
+#menu button:focus-visible, .sheet button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.home-top, .home-dock {
+  width: min(100%, 440px);
+  text-align: center;
+}
+.home-top button, #launchPad button, .sheet header button {
+  border: none;
+  background: transparent;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+  min-height: 44px;
+  text-shadow: inherit;
+}
+.pilot-bar, #menu #shipName, .sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#menu #shipName {
+  flex: 1;
+  margin: 0 8px;
+  font-size: clamp(13px, 1.9cqh, 17px);
+  letter-spacing: .02em;
+}
+#settings, #menu .arrow { width: 48px; height: 48px; }
+#settings svg, .arrow svg {
+  vertical-align: middle;
+  width: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 4px #02091a);
+}
+#menu .arrow:active { transform: scale(.88); color: var(--a); }
+body.art-logo #menu #logo {
+  --logo-w: min(83cqw, 41cqh, 388px);
+  margin: 0 auto;
+}
+#levelStrip, #launchPad {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  width: min(100%, 364px);
+  margin: auto;
+  touch-action: pan-y;
+}
+#allLevels { display: grid; justify-items: center; gap: 2px; }
+#levelNumber {
+  text-transform: uppercase;
+  font-size: clamp(12px, 1.8cqh, 16px);
+  letter-spacing: .25em;
+  font-weight: 600;
+}
+#levelTitle { font-size: clamp(22px, min(7.4cqw, 4.1cqh), 34px); line-height: 1.18; }
+#levelDots { display: flex; gap: 7px; margin: 7px auto; }
+#levelDots i { width: 13px; height: 4px; border-radius: 6px; background: #adc1ff61; }
+#levelDots .active { background: var(--a); box-shadow: 0 0 9px var(--a); }
+#chooseTheme {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 14px;
+}
+#chooseTheme i {
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(135deg, var(--b) 50%, var(--a) 50%);
+  box-shadow: 0 0 12px #9debff44;
+}
+#chooseTheme::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#menu #themeName { font-size: 16px; text-transform: none; letter-spacing: .03em; color: white; }
+#launchPad {
+  position: relative;
+  align-self: stretch;
+  margin: 0;
+  width: min(100%, max(410px, 52cqh));
+  padding-top: min(10cqh, 80px);
+}
+#launchPad .arrow {
+  border-radius: 50%;
+  background: radial-gradient(#020b22a6, transparent 73%);
+}
+#nextShip { grid-column: 3; }
+#shipPreview {
+  position: absolute;
+  bottom: calc(50% + clamp(36px, 6.5cqh, 85px) - min(5cqh, 40px));
+  inset-inline: 12px;
+  text-align: center;
+  color: white;
+  font-size: clamp(13px, 1.9cqh, 17px);
+  font-weight: 600;
+  text-shadow: 0 1px 4px black, 0 0 12px #01112f;
+  pointer-events: none;
+}
+#menu #ships {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 auto clamp(6px, 1.6cqh, 18px);
+  gap: 0;
+}
+#menu #ships button {
+  display: flex;
+  position: relative;
+  inset: auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px;
+  margin: 0;
+  width: 100%;
+  min-height: 50px;
+  color: white;
+  font: 600 clamp(13px, 1.9cqh, 17px) "Chakra Petch", system-ui, sans-serif;
+  text-shadow: inherit;
+  border: none;
+  background: transparent;
+}
+#menu #ships svg { width: 26px; height: 26px; color: var(--a); }
+#ships #hangarShip { display: none; }
+#ships #missionCount, #openVault.new-find::after {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 17px);
+  color: var(--a);
+  font-weight: bold;
+}
+#menu .home-actions, #menu .menu-toggle, #menu #homeTiltToggle {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0 auto;
+  box-shadow: none;
+}
+#menu .home-actions { column-gap: 7px; }
+#menu #play {
+  min-height: clamp(52px, 7cqh, 68px);
+  font-size: clamp(22px, 3.3cqh, 30px);
+  padding: 4px;
+  line-height: 1.1;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--a) 28%, transparent), inset 0 1px 2px white;
+}
+#playChoice { display: block; font: 600 12px system-ui, sans-serif; }
+#menu #homeTiltToggle { margin-top: 4px; gap: 10px; font-size: 14px; }
+#homeTiltState { min-width: 55px; border-radius: 18px; }
+#homeTiltState::before {
+  display: inline-block;
+  content: "";
+  width: 11px;
+  height: 11px;
+  background: #98aac5;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+#homeTiltToggle[aria-pressed="true"] #homeTiltState::before {
+  background: #041326;
+  float: right;
+  margin: 4px 0 0 4px;
+}
+.sheet {
+  color: #f1f9ff;
+  background: linear-gradient(155deg, #11294a, #050f23);
+  border: 1px solid #79dfff55;
+  border-radius: 22px;
+  width: min(94vw, 398px);
+  max-width: none;
+  padding: 12px 16px 20px;
+  max-height: 90dvh;
+  text-align: center;
+  overflow: auto;
+  touch-action: pan-y;
+}
+.sheet::backdrop { background: #01041abc; }
+.sheet header { font-size: 20px; margin-bottom: 12px; }
+.sheet header button { width: 44px; font-size: 26px; }
+.sheet #levelLabel { display: none; }
+.sheet .level-choices { width: 100%; }
+.sheet .level-choices button { min-width: 0; padding: 2px; }
+.sheet .level-choices button[aria-disabled=true] { color: white; }
+.sheet .level-choices button[aria-disabled=true] span::after { color: #ffda80; }
+.sheet #levelHint { margin-top: 10px; font-size: 14px; }
+.sheet .themes { margin: 0; gap: min(1.3vw, 6px); }
+#settingsSheet { text-align: left; font-size: 14px; }
+#settingsSheet h3 { color: var(--a); }
+#homeSensitivity { width: 100%; height: 36px; accent-color: var(--a); touch-action: none; }
+#homeValue { float: right; }
+#settingsSheet a, #settingsSheet #checkUpdate {
+  display: inline-block;
+  color: var(--a);
+  background: transparent;
+  font: inherit;
+  border: 0;
+  padding: 10px 8px 10px 0;
+  cursor: pointer;
+}
+#settingsSheet #checkUpdate[hidden], #updateFeedback:empty { display: none; }
+@container (orientation: landscape) and (max-height: 640px) {
+  #menu:not(.hide) { padding-block: max(2px, var(--safe-top)) max(3px, var(--safe-bottom)); }
+  .home-top, #menu .home-dock {
+    width: min(100%, 920px);
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1fr;
+    align-items: center;
+    gap: 4px;
+  }
+  .pilot-bar { grid-column: 1/-1; }
+  #menu #shipName { font-size: 13px; }
+  body.art-logo #menu #logo { --logo-w: min(26cqw, 205px); }
+  #menu #logo { font-size: 20px; }
+  #levelStrip { grid-template-columns: 40px 1fr 40px; }
+  #menu #levelStrip .arrow { width: 40px; }
+  #levelNumber { font-size: 10px; }
+  #levelTitle { font-size: clamp(14px, 2.7cqw, 20px); }
+  #levelDots { gap: 3px; margin: 2px; }
+  #levelDots i { width: 9px; height: 3px; }
+  #launchPad { padding: 0; width: min(70%, max(330px, 72cqh)); }
+  #shipPreview { bottom: calc(50% + 32px); font-size: 12px; inset-inline: -40px; }
+  #menu #ships { width: 100%; margin: 0; }
+  #menu #ships button { font-size: 11px; }
+  #menu #ships svg { width: 20px; height: 20px; }
+  #ships #missionCount { font-size: 10px; left: calc(50% + 10px); }
+  #menu .home-actions { width: 100%; grid-template-columns: 42px 1fr 42px; gap: 2px; }
+  #menu .menu-toggle { width: 42px; }
+  #menu #play { font-size: 20px; min-height: 46px; }
+  #menu #homeTiltToggle { font-size: 12px; gap: 4px; margin: 0 auto; }
+  #menuFeedback, #homeTiltStatus { grid-column: 1/-1; }
+}
+body.rotated .sheet {
+  inset: 50% auto auto 50%;
+  margin: 0;
+  width: min(94dvh, 398px);
+  max-height: 90vw;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+@container (max-height: 510px) and (orientation: portrait) {
+  #menu .home-top { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .pilot-bar, #menu #logo { grid-column: 1/-1; }
+  #menu #levelStrip { grid-template-columns: 36px 1fr 36px; }
+  #menu #levelStrip .arrow { width: 36px; }
+  #menu #levelTitle { font-size: 15px; }
+  #menu #chooseTheme { padding: 2px; gap: 5px; }
+  #menu #themeName { font-size: 12px; }
+  #launchPad { padding: 0; }
+  #shipPreview { bottom: calc(50% + 32px); }
+}

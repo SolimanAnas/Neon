@@ -156,24 +156,20 @@ body.rotated #hangar {
   cursor: default;
   color: #b4c8de;
 }
+#gearList.fleet button:disabled {
+  color: #eff9ff;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
 #gearList .craft {
   height: 54px;
   fill: #86f6ff;
   stroke: #beefff;
   filter: drop-shadow(0 3px 6px #38a4ff88);
 }
-#gearList button:disabled .craft {
-  fill: #29456d;
-  stroke: #698cb2;
-  filter: none;
-}
 #gearList .craft.custom {
   height: 68px;
   color: #56faff;
-}
-#gearList button:disabled .craft.custom {
-  color: #9abada;
-  opacity: 0.78;
 }
 #gearList .plume {
   display: block;

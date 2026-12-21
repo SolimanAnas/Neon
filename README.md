@@ -11,7 +11,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 
 ## Features
 
-- [x] Five themes: Midnight (default), Frost, Aurora, Acid and Sunset, picked with an animated toggle on the start screen
+- [x] Five themes: Midnight (default), Frost, Aurora, Acid and Sunset, picked by tapping the active theme on the home screen
 - [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, and a saved Hangar loadout
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
@@ -91,7 +91,7 @@ Earn 2 XP per full second of unassisted flight in a life, 3 XP per clean gate (5
 
 Open **Missions** for three daily and three weekly objectives. Each daily goal pays 35 XP and 4 gems, with 10 extra gems for finishing all three. Each weekly goal pays 150 XP and 20 gems. Rewards are automatic. Daily goals reset at local midnight and weekly goals reset on Monday. There is no streak requirement.
 
-Open **Hangar → Ships** to select a starter ship or check progress toward a new one.
+Use the arrows beside the ship to browse all nine models. Unlocked ships equip immediately. Locked ships appear in full color with a padlock and their unlock requirement. Play shows the equipped ship and level during a locked preview and always launches the saved selection. Open **Hangar → Ships** to see the full fleet and progress.
 The six unlockable ships use tapered fuselages, curved canopies, swept airfoils and recessed exhausts. The Hangar icons use the same wing stations and canopy sizes as the flight models. Handling and collision rules are identical across ships. Run `node scripts/check-fleet.js` to check the meshes and engine alignment.
 
 | Ship      | Unlock                                    |
@@ -117,13 +117,13 @@ The steel rail maps once per 10 m segment. Moving guide lights follow its panel 
 
 These WebGL captures use fixed obstacle and pickup placements for review. The game generates its own layouts during play. The ringed planet uses the theme colours in flight, while Sunset retains its sun. Devices reporting 4 GB of memory or less use smaller normal and sky maps. The adaptive render scale remains active.
 
-Choose from six numbered levels on the home screen: Starter, Cruise, Velocity, Rush, Overdrive, and Redline. Velocity is the original pace and keeps existing best times. Each other level has its own record.
+Swipe the level name or use the arrows to browse. Tap the name for the full list and unlock details. The six levels are Starter, Cruise, Velocity, Rush, Overdrive, and Redline. Velocity is the original pace and keeps existing best times. Each other level has its own record.
 
 Starter and Cruise start unlocked. Clear 10 gates in one Cruise run to unlock Velocity. Survive 60 seconds in one run on Velocity, Rush, or Overdrive to unlock Rush, Overdrive, or Redline respectively. Records are saved on the device. Existing best times count; old gate totals don’t substitute for the new time milestones. Obstacles start closer together and tighten as the run progresses.
 
 ### Tilt steering
 
-Touch is the default every time the game loads. Turn on **Tilt Steering** on the home screen before pressing Play, or toggle it during a run from Pause. Sensitivity and recentering are in Pause. Hold the phone as you normally play, then use **Recenter** to reset neutral and **Sensitivity** to change how much tilt is needed. One touch overrides tilt for steering; holding opposite sides still boosts while tilt steers. If motion access is denied or readings stop, touch and arrow keys still work. Only slider sensitivity is saved on the device.
+Touch is the default every time the game loads. Turn on **Tilt Steering** on the home screen before pressing Play, or toggle it during a run from Pause. Adjust sensitivity in Settings or Pause. Recentering is available in Pause. Hold the phone as you normally play, then use **Recenter** to reset neutral and **Sensitivity** to change how much tilt is needed. One touch overrides tilt for steering; holding opposite sides still boosts while tilt steers. If motion access is denied or readings stop, touch and arrow keys still work. Only slider sensitivity is saved on the device.
 
 ### Difficulty
 
@@ -173,12 +173,12 @@ Play moves the selected ship from above the button to its flight position. Reduc
 
 ### PWA updates
 
-Serve over HTTPS or localhost. Once the game has loaded online, the service worker can serve it offline. It caches core models and effects during installation and additional scenery as it loads. The game checks for updates automatically and offers a manual check on the menu. A ready update appears only at the menu. Choose Update to switch versions and reload, or Later to keep playing.
+Serve over HTTPS or localhost. Once the game has loaded online, the service worker can serve it offline. It caches core models and effects during installation and additional scenery as it loads. The game checks for updates automatically and offers a manual check in Settings. A ready update appears only at the menu. Choose Update to switch versions and reload, or Later to keep playing.
 
 Increment the cache version in `sw.js` with each release and deploy it alongside the changed files. Include new startup dependencies in the worker's file list. A browser still running a version without the update prompt may need all game tabs and installed windows closed once to activate this release.
 
 ### Google Play
 
-The menu links to the [privacy policy](privacy.html) and [player support](support.html#delete) is available from that page. Serve both pages with the game. The [Play release guide](play/README.md) includes store listing copy, the Data safety worksheet and PWABuilder checks.
+Settings includes steering instructions and the [privacy policy](privacy.html) and [player support](support.html#delete) is available from that page. Serve both pages with the game. The [Play release guide](play/README.md) includes store listing copy, the Data safety worksheet and PWABuilder checks.
 
 The share preview lives at `assets/ui/neon-rail-social.jpg`. Browser, Apple home-screen and maskable Android icons use the same ship artwork as the regular PWA icons.
