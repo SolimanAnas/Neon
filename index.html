@@ -2542,7 +2542,8 @@
           }
         }
         const DEPTH = 0.4,
-          SPAWN_Z = -86;
+          SPAWN_Z = -86,
+          REVIVE_ALIGN_SECS = 1.25;
         let state = "menu",
           t = 0,
           speed = 13,
@@ -2558,6 +2559,7 @@
           hearts = [],
           lives = 0;
         let crashedObstacle = null;
+        let reviveRemaining = 0;
         let crashOverlayTimer = 0,
           retryTimer = 0;
         let hintTimer = 0;
@@ -2625,7 +2627,13 @@
         }
 
         function boost() {
-          if (state !== "play" || finds.bonus || !boostRun.trigger(t)) return;
+          if (
+            state !== "play" ||
+            reviveRemaining > 0 ||
+            finds.bonus ||
+            !boostRun.trigger(t)
+          )
+            return;
           pilot.earn("boost");
           renderBoost();
           tone(240, 0.28, "triangle", 0.11, 640);
@@ -2698,6 +2706,7 @@
         }
 
         function clearWorld(firstPower) {
+          reviveRemaining = 0;
           finds.reset(false, firstPower);
           pickups.clear();
           setPhantom(false);
@@ -3175,7 +3184,9 @@
           state = "play";
           playMusic();
           last = performance.now();
-          hint("Back on track", 1.2);
+          reviveRemaining = REVIVE_ALIGN_SECS;
+          renderBoost();
+          hint("Steer into the next gap", reviveRemaining);
           tone(440, 0.18, "triangle", 0.09, 780);
         }
 
@@ -4383,7 +4394,14 @@
           }
           let dz = 0;
 
-          if (state === "play" && finds.bonus) {
+          if (state === "play" && reviveRemaining > 0) {
+            // Give the pilot time to line up without moving any gates or
+            // pickups, spending Boost, or awarding run/unlock time.
+            const step = Math.min(dt, reviveRemaining);
+            reviveRemaining -= step;
+            omega += (steer() * 3.3 - omega) * Math.min(1, step * 12);
+            theta += omega * step;
+          } else if (state === "play" && finds.bonus) {
             dz = flyBonus(dt);
           } else if (state === "play") {
             const previousTime = t;

@@ -155,6 +155,7 @@ let obstacles = 0,
   crashes = [],
   pushed = 0;
 const types = {};
+const wrappingWalls = new Set(["gate", "colour", "split", "colourgate"]);
 
 for (let run = 0; run < RUNS; run++) {
   const seed = 1000 + run;
@@ -172,6 +173,24 @@ for (let run = 0; run < RUNS; run++) {
     narrowest = Math.min(narrowest, open);
     if (open < O.MIN_OPEN - 1e-9)
       layoutFails.push({ seed, type: ob.type, why: "open arc " + open });
+    if (wrappingWalls.has(ob.type)) {
+      // Verify both exits against the actual collision arcs, including when
+      // a cutout crosses the ±π seam. Keep the second exit a tight fit.
+      const front = ob.gap;
+      const back = front + Math.PI;
+      if (
+        [-0.42, -0.21, 0, 0.21, 0.42].some(
+          (offset) => hitAt(ob, front + offset) || hitAt(ob, back + offset),
+        ) ||
+        !hitAt(ob, back - 0.60) ||
+        !hitAt(ob, back + 0.60)
+      )
+        layoutFails.push({
+          seed,
+          type: ob.type,
+          why: "missing or oversized wall cutout",
+        });
+    }
     if (!ob.spin) {
       const need = prev ? O.steerNeeded(O.passMask(prev), free) : 0;
       if (
