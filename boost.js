@@ -13,10 +13,12 @@
       this.end = 0;
       this.ready = 0;
       this.total = 0;
+      this.source = null;
     }
-    trigger(now) {
+    trigger(now, source = null) {
       if (now < this.ready) return false;
       this.start = now;
+      this.source = source;
       this.end = now + DURATION;
       this.ready = this.end + RECHARGE;
       return true;
@@ -36,10 +38,16 @@
       if (this.active(now)) return (this.end - now) / DURATION;
       return Math.max(0, Math.min(1, 1 - (this.ready - now) / RECHARGE));
     }
+    release(now, source) {
+      if (this.source !== source) return false;
+      return this.stop(now);
+    }
     stop(now) {
-      if (!this.active(now)) return;
+      this.source = null;
+      if (!this.active(now)) return false;
       this.end = now;
       this.ready = now + RECHARGE;
+      return true;
     }
   }
 

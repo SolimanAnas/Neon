@@ -5,7 +5,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 ## How to play
 
 - **Steer:** hold the left or right side of the screen (or use ← →).
-- **Boost:** Touch the left and right sides together, or press B or Space, for 2.4 seconds at double speed. All coloured walls must be dodged.
+- **Boost:** Hold the left and right sides together, or hold B or Space, for up to 2.4 seconds at double speed. Release to stop. All coloured walls must be dodged.
 - **Gems:** collect 5 to charge a shield that saves you from one crash.
 - **Hearts:** collect up to five per run. Spend one to continue after crashing.
 
@@ -65,7 +65,7 @@ Built with [Three.js](https://threejs.org/) r128, self-hosted in `vendor/`. No b
 
 The five themes tint the same cloud deck and skyline independently. The skyline banks gently while the rail and obstacles still rotate with steering. Sunset’s sky and sun follow the skyline, and its towers use a separate dusk haze so the windows remain visible. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
 
-Boost travels at 2× speed for 2.4 seconds, then takes 5 seconds to recharge. Touch both sides at once to trigger it, then lift one finger to steer, or use B or Space. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. The Velocity unlock counts gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
+Boost travels at 2× speed while you hold both sides of the screen (or B or Space), for up to 2.4 seconds. Lift either finger to stop immediately and steer with the other. Recharge takes 5 seconds from the end of Boost. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. The Velocity unlock counts gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
 
 ### Level soundtracks
 

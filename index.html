@@ -1482,8 +1482,8 @@
       </div>
       <div class="boost-track" aria-hidden="true"></div>
       <small id="boostTip">
-        <span class="desktop-keys">B or Space to boost</span>
-        <span class="touch-keys">Two fingers: one on each side</span>
+        <span class="desktop-keys">Hold B or Space to boost</span>
+        <span class="touch-keys">Hold one finger on each side</span>
       </small>
     </div>
     <div id="flash"></div>
@@ -1598,9 +1598,9 @@
         </div>
         <div id="shipName"></div>
         <p class="keys">
-          <span class="desktop-keys"><b>← →</b> steer · <b>B</b> boost</span>
+          <span class="desktop-keys"><b>← →</b> steer · Hold <b>B</b> to boost</span>
           <span class="touch-keys"
-            >Hold one side to steer · Touch both sides to boost</span
+            >Hold one side to steer · Hold both sides to boost</span
           >
           · <b>♥</b> continue · <b>5 ◆</b> shield
         </p>
@@ -2626,12 +2626,12 @@
           boostMeter.style.setProperty("--charge", boostRun.fraction(t));
         }
 
-        function boost() {
+        function boost(source) {
           if (
             state !== "play" ||
             reviveRemaining > 0 ||
             finds.bonus ||
-            !boostRun.trigger(t)
+            !boostRun.trigger(t, source)
           )
             return;
           pilot.earn("boost");
@@ -3094,7 +3094,6 @@
             direction: Math.sign(omega) || 1,
           };
           crashedObstacle = obstacle;
-          boostRun.stop(t);
           resetInput();
           clearCrashTimers();
           if (!reduceMotion.matches) art.crash(obstacle.z, impact.strength);
@@ -3432,6 +3431,15 @@
         function resetInput() {
           ptrs.clear();
           keyL = keyR = false;
+          if (boostRun.stop(t)) finishBoost();
+        }
+        function finishBoost() {
+          boostPower = 0;
+          renderBoost();
+        }
+        function releaseTouchBoost() {
+          if (!boostRules.hasChord(ptrs) && boostRun.release(t, "touch"))
+            finishBoost();
         }
         addEventListener("blur", resetInput);
         const touch = $("touch");
@@ -3449,7 +3457,7 @@
             side: pointerSide(e),
             finger: e.pointerType === "touch",
           });
-          if (!hadChord && boostRules.hasChord(ptrs)) boost();
+          if (!hadChord && boostRules.hasChord(ptrs)) boost("touch");
           try {
             touch.setPointerCapture(e.pointerId);
           } catch (er) {}
@@ -3458,8 +3466,11 @@
           const p = ptrs.get(e.pointerId);
           if (!p) return;
           p.side = pointerSide(e);
+          releaseTouchBoost();
         });
-        const up = (e) => ptrs.delete(e.pointerId);
+        const up = (e) => {
+          if (ptrs.delete(e.pointerId)) releaseTouchBoost();
+        };
         touch.addEventListener("pointerup", up);
         touch.addEventListener("pointercancel", up);
         touch.addEventListener("lostpointercapture", up);
@@ -3483,12 +3494,12 @@
           } else if (k === "ArrowLeft" || k === "a" || k === "A") keyL = true;
           else if (k === "ArrowRight" || k === "d" || k === "D") keyR = true;
           else if (k === "b" || k === "B") {
-            if (!e.repeat) boost();
+            if (!e.repeat) boost("key:b");
           } else if (k === " " || k === "ArrowUp" || k === "w" || k === "W") {
             if (k === " " && e.target instanceof HTMLButtonElement) return;
             e.preventDefault();
             if (e.repeat) return;
-            if (state === "play") boost();
+            if (state === "play") boost("key:" + k.toLowerCase());
             else if (state === "menu") start();
             else if (state === "dead" && !continueHeart.disabled)
               resumeWithHeart();
@@ -3500,6 +3511,7 @@
           const k = e.key;
           if (k === "ArrowLeft" || k === "a" || k === "A") keyL = false;
           else if (k === "ArrowRight" || k === "d" || k === "D") keyR = false;
+          else if (boostRun.release(t, "key:" + k.toLowerCase())) finishBoost();
         });
         $("play").addEventListener("click", start);
         $("again").addEventListener("click", start);
