@@ -34,27 +34,27 @@ window.NeonHangar = function (pilot, ships, loadout) {
     $("missionCount").textContent = count + " / 6 done";
   }
   function icon(spec) {
-    if (spec.panels) {
+    if (spec.wings) {
       const [radius, length] = spec.canopy;
-      const deck = Math.max(4, radius + 0.5);
-      const fills = {
-        armor: "#94aed5",
-        hull: "#52729b",
-        glass: "#03142e",
-        trim: "currentColor",
-        burner: "#fff",
-      };
-      const panels = spec.panels.map(({ finish, points }) =>
-        `<polygon fill="${fills[finish]}" points="${points.join(" ")}"/>`
-      ).join("");
-      return `<svg class="craft custom" viewBox="-21 -27 42 54" aria-hidden="true">
-        <polygon points="${spec.hulls[0].join(" ")}" fill="#23395d"
-          stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-        <g stroke="none">${panels}
-          <path fill="#bcd6ed" d="M0 -18 ${deck} 2 3 18H-3L-${deck} 2Z"/>
-          <path fill="#03142e" d="M0 ${1-length} ${radius} 1 0 ${1+length} -${radius} 1Z"/>
-          <path fill="currentColor" d="M0 ${1-length*0.6} 1.3 1 0 ${1+length*0.6} -1.3 1Z"/>
-          <path fill="white" d="M-2 15H2V17H-2Z"/>
+      const x = spec.width * 100;
+      const wings = spec.wings.map((stations) => {
+        const front = stations.map(([span, z]) => [span, z]);
+        const rear = stations.map(([span, , z]) => [span, z]).reverse();
+        return `<polygon points="${front.concat(rear).join(" ")}" fill="#56779f"
+          stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+          <polyline points="${rear.join(" ")}" fill="none" stroke="#bcd6ed" stroke-width="1.5"/>`;
+      }).join("");
+      const half = `${wings}
+        <path fill="#9ab7d8" d="M0 ${spec.nose} Q${spec.beam + 3} -1 2 19H0Z"/>
+        <g transform="translate(${x} 0)">
+          <path fill="#263957" d="M0 -8 Q4 0 2.2 22H-2.2Q-4 0 0 -8"/>
+          <path stroke="currentColor" stroke-width="1.4" d="M0 -2V10M-2 18H2"/>
+          <path stroke="white" stroke-width="1.5" d="M-2 22H2"/>
+        </g>`;
+      return `<svg class="craft custom" viewBox="-23 -28 46 56" aria-hidden="true">
+        <g stroke="none">${half}<g transform="scale(-1 1)">${half}</g>
+          <ellipse cy="-2" rx="${radius}" ry="${length}" fill="#03142e"/>
+          <path stroke="currentColor" stroke-width="1.5" d="M-${radius} 1H${radius}M-2 19H2"/>
         </g></svg>`;
     }
     const body = spec.hulls

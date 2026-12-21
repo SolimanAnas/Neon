@@ -2275,8 +2275,8 @@
         }
         const shipModels = {};
         for (const [key, spec] of Object.entries(SHIPS)) {
-          if (spec.side) {
-            const craft = window.NeonFleet.build(THREE, spec, hullGeometry);
+          if (spec.wings) {
+            const craft = window.NeonFleet.build(THREE, spec);
             craft.visible = shipKey === key;
             shipModels[key] = craft;
             ship.add(craft);
