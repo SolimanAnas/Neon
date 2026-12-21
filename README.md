@@ -137,7 +137,7 @@ Simulated runs without hearts or shields (40 runs per level, median survival):
 
 ### Pickups
 
-Each run can offer five hearts, starting at gates 2, 4, 7, 11 and 16. A heart waits for a clear approach through a stationary opening with enough time to steer. The first two require different steering positions. Each heart lets you continue after a crash, keeping time, points and remaining hearts. Run again starts fresh. Crashes freeze the rail while the ship recoils, with a layered impact sound and a short vibration on supported devices. The sound toggle also mutes crash vibration, and reduced motion disables the flash, recoil, and camera shake.
+Each run can offer five hearts, starting at gates 2, 4, 7, 11 and 16. A heart waits for a clear approach through a stationary opening with enough time to steer. The first two require different steering positions. Each heart lets you continue after a crash, keeping time, points and remaining hearts. Steer into the next opening during a brief hold before the track moves again. The hold does not count toward the run or unlock timers. Run again starts fresh. Crashes freeze the rail while the ship recoils, with a layered impact sound and a short vibration on supported devices. The sound toggle also mutes crash vibration, and reduced motion disables the flash, recoil, and camera shake.
 
 The five diamonds show progress toward a shield. The opening gem has a 70% chance of appearing. Later gem chances are 35% per spawn. Run `node scripts/check-lives.js` to check heart placement and pickup timing.
 
