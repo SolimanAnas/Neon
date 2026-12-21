@@ -34,6 +34,29 @@ window.NeonHangar = function (pilot, ships, loadout) {
     $("missionCount").textContent = count + " / 6 done";
   }
   function icon(spec) {
+    if (spec.panels) {
+      const [radius, length] = spec.canopy;
+      const deck = Math.max(4, radius + 0.5);
+      const fills = {
+        armor: "#94aed5",
+        hull: "#52729b",
+        glass: "#03142e",
+        trim: "currentColor",
+        burner: "#fff",
+      };
+      const panels = spec.panels.map(({ finish, points }) =>
+        `<polygon fill="${fills[finish]}" points="${points.join(" ")}"/>`
+      ).join("");
+      return `<svg class="craft custom" viewBox="-21 -27 42 54" aria-hidden="true">
+        <polygon points="${spec.hulls[0].join(" ")}" fill="#23395d"
+          stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+        <g stroke="none">${panels}
+          <path fill="#bcd6ed" d="M0 -18 ${deck} 2 3 18H-3L-${deck} 2Z"/>
+          <path fill="#03142e" d="M0 ${1-length} ${radius} 1 0 ${1+length} -${radius} 1Z"/>
+          <path fill="currentColor" d="M0 ${1-length*0.6} 1.3 1 0 ${1+length*0.6} -1.3 1Z"/>
+          <path fill="white" d="M-2 15H2V17H-2Z"/>
+        </g></svg>`;
+    }
     const body = spec.hulls
       .map(
         (h) =>

@@ -8,6 +8,8 @@ window.NeonFleet = (() => {
       [
         [0, -25],
         [4, -9],
+        [9, 6],
+        [12, 3],
         [14, 15],
         [13, 22],
         [6, 16],
@@ -20,8 +22,10 @@ window.NeonFleet = (() => {
       [
         [0, -22],
         [5, -7],
-        [17, -3],
-        [13, 9],
+        [19, -5],
+        [15, 4],
+        [10, 7],
+        [15, 7],
         [16, 18],
         [8, 15],
         [6, 22],
@@ -33,8 +37,9 @@ window.NeonFleet = (() => {
       5,
       [
         [0, -24],
-        [17, 6],
-        [17, 14],
+        [6, -7],
+        [19, 6],
+        [19, 14],
         [11, 10],
         [8, 18],
         [4, 15],
@@ -50,6 +55,9 @@ window.NeonFleet = (() => {
         [6, -5],
         [10, -15],
         [15, -10],
+        [15, -3],
+        [18, 0],
+        [18, 13],
         [16, 16],
         [11, 21],
         [5, 20],
@@ -64,7 +72,8 @@ window.NeonFleet = (() => {
         [4, -8],
         [10, -3],
         [14, -19],
-        [17, -1],
+        [18, -9],
+        [18, -1],
         [15, 9],
         [8, 20],
         [4, 17],
@@ -77,15 +86,52 @@ window.NeonFleet = (() => {
       [
         [0, -24],
         [5, -5],
-        [16, -16],
+        [18, -18],
         [14, -4],
         [9, 4],
-        [17, 22],
+        [19, 22],
         [13, 21],
         [7, 15],
         [4, 21],
       ],
     ],
+  };
+  // Each pair describes a raised wing plate and its running light.
+  // Mirror these in both renderers so the card matches the flying model.
+  const wings = {
+    viper: [
+      [[4, -7], [9, 8], [12, 5], [13, 20], [8, 14]],
+      [[5, -3], [10, 10], [12, 18], [9, 13]],
+    ],
+    falcon: [
+      [[5, -5], [18, -4], [14, 3], [8, 7], [15, 9], [15, 16], [7, 12]],
+      [[6, -3], [17, -3], [13, 0], [9, 0], [7, 5]],
+    ],
+    spectre: [
+      [[4, -10], [18, 6], [18, 12], [10, 8], [7, 12]],
+      [[5, -6], [17, 7], [17, 10], [10, 5]],
+    ],
+    titan: [
+      [[7, -5], [10, -13], [14, -9], [14, -2], [17, 1], [17, 12], [11, 19], [10, 5]],
+      [[11, -10], [13, -8], [13, 0], [15, 2], [15, 10], [12, 14]],
+    ],
+    eclipse: [
+      [[14, -16], [17, -8], [17, 0], [14, 8], [8, 16], [6, 6], [11, -2]],
+      [[14, -13], [15, -5], [13, 3], [8, 10], [11, 1]],
+    ],
+    phantomX: [
+      [[6, -4], [17, -16], [13, -4], [8, 4], [17, 20], [12, 18], [4, 5]],
+      [[6, -2], [15, -12], [7, 3], [16, 19], [5, 5]],
+    ],
+  };
+  // Half-width and half-length of each canopy, in centimetres.
+  const canopies = {
+    viper: [2.5, 13],
+    falcon: [3.4, 9],
+    spectre: [3, 12],
+    titan: [4.5, 8],
+    eclipse: [3.3, 11],
+    phantomX: [4, 12],
   };
   const ships = {};
   for (const [id, [label, width, side]] of Object.entries(profiles)) {
@@ -93,7 +139,22 @@ window.NeonFleet = (() => {
       .slice(1)
       .reverse()
       .map(([x, z]) => [-x, z]);
+    const [plate, light] = wings[id];
+    const panels = [];
+    for (const dir of [-1, 1]) {
+      const add = (finish, points) =>
+        panels.push({ finish, points: points.map(([x, z]) => [dir * x, z]) });
+      add("armor", plate);
+      add("trim", light);
+      add("hull", [[width, -3], [width + 2, 11], [width + 2, 21],
+        [width - 2, 21], [width - 2, 11]]);
+      add("glass", [[width, 2], [width + 1.5, 13], [width + 1.5, 20],
+        [width - 1.5, 20], [width - 1.5, 13]]);
+      add("burner", [[width, 9], [width + 1, 19], [width - 1, 19]]);
+    }
     ships[id] = {
+      panels,
+      canopy: canopies[id],
       label,
       width: width / 100,
       hulls: [[...side, ...mirror]],
@@ -130,96 +191,49 @@ window.NeonFleet = (() => {
     group.add(new THREE.LineSegments(new THREE.EdgesGeometry(base), edges));
 
     // Raised spine and faceted glass cockpit above the wing deck.
+    const [radius, length] = spec.canopy;
     panel(
       [
         [0, -18],
-        [4, 2],
+        [Math.max(4, radius + 0.5), 2],
         [3, 18],
         [-3, 18],
-        [-4, 2],
+        [-Math.max(4, radius + 0.5), 2],
       ],
       0.018,
       0.039,
       hull,
     );
     const cabin = new THREE.Mesh(new THREE.OctahedronGeometry(1), glass);
-    cabin.scale.set(0.034, 0.038, 0.105);
+    cabin.scale.set(radius / 100, 0.038, length / 100);
     cabin.position.set(0, 0.041, 0.01);
     group.add(cabin);
     panel(
       [
-        [0, -6],
+        [0, 1 - length * 0.6],
         [0.35, 2],
-        [0, 7],
+        [0, 1 + length * 0.6],
         [-0.35, 2],
       ],
       0.003,
       0.079,
       trim,
     );
-    for (let z = 12; z < 17; z += 2)
-      panel(
-        [
-          [-2, z],
-          [2, z],
-          [1.7, z + 1],
-          [-1.7, z + 1],
-        ],
-        0.002,
-        0.042,
-        glass,
-      );
-    const width = spec.width * 100;
-    for (const dir of [-1, 1]) {
-      const wing = (pts) => pts.map(([x, z]) => [dir * x, z]);
-      const strip = spec.side.slice(1);
-      panel(
-        wing([
-          ...strip,
-          ...strip
-            .slice()
-            .reverse()
-            .map(([x, z]) => [x * 0.84, z * 0.86 + 1]),
-        ]),
-        0.003,
-        0.025,
-        trim,
-      );
-      panel(
-        wing([
-          [width, 0],
-          [width + 2, 13],
-          [width + 1.5, 21],
-          [width - 1.5, 21],
-          [width - 2, 13],
-        ]),
-        0.031,
-        0.052,
-        hull,
-      );
-      panel(
-        wing([
-          [width, 3],
-          [width + 1.3, 14],
-          [width + 1, 20],
-          [width - 1, 20],
-          [width - 1.3, 14],
-        ]),
-        0.003,
-        0.054,
-        glass,
-      );
-      panel(
-        wing([
-          [width, -1],
-          [width + 0.6, 15],
-          [width - 0.6, 15],
-        ]),
-        0.003,
-        0.055,
-        trim,
-      );
-    }
+    const armor = new THREE.MeshStandardMaterial({
+      color: 0x91abd2,
+      metalness: 0.45,
+      roughness: 0.38,
+    });
+    // Depth and top surface in metres, ordered from wing to engine ridge.
+    const layers = {
+      armor: [0.009, 0.031, armor],
+      trim: [0.002, 0.033, trim],
+      hull: [0.031, 0.052, hull],
+      glass: [0.003, 0.054, glass],
+      burner: [0.003, 0.056, trim],
+    };
+    for (const { finish, points } of spec.panels)
+      panel(points, ...layers[finish]);
     for (const dir of [-1, 0, 1]) {
       const nozzle = new THREE.Mesh(
         new THREE.CylinderGeometry(0.018, 0.021, 0.043, 10),

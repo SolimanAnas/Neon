@@ -167,6 +167,14 @@ body.rotated #hangar {
   stroke: #698cb2;
   filter: none;
 }
+#gearList .craft.custom {
+  height: 68px;
+  color: #56faff;
+}
+#gearList button:disabled .craft.custom {
+  color: #9abada;
+  opacity: 0.78;
+}
 #gearList .plume {
   display: block;
   height: 38px;
