@@ -41,6 +41,8 @@ node scripts/check-art.js
 
 ## Obstacle check
 
+Walls that wrap around most of the rail have a second, narrower opening opposite the main gap. Both openings are real cutouts; hitting either edge still counts as a collision.
+
 Obstacle layouts come from `obstacles.js`. To confirm that no obstacle closes the rail, run:
 
 ```bash

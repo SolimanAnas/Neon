@@ -34,6 +34,7 @@
   const MAX_STEER = 0.78; // highest share of TURN any level may ask for
   const MIN_OPEN = Math.PI / 3; // 60 degrees
   const MIN_HALF_GAP = 0.62; // smallest gate half-gap: 2 * (0.62 - HIT) = 63 degrees
+  const NOTCH_HALF_GAP = 0.52; // second, tighter exit for walls that wrap the rail
   const VIEW = 1.5; // how far the main opening may move between obstacles
   const MAX_EXTRA = 0.9; // most extra seconds an obstacle may be pushed back
   const SPIN_BLADE = 0.27;
@@ -119,6 +120,17 @@
     return TAU / 3 - 2 * (SPIN_BLADE + HIT);
   }
 
+  // Open a real cutout in the wall opposite the main opening. Rendering and
+  // collision both use these two pieces, so there is no invisible middle wall.
+  function notchedWall(c, w, k, h) {
+    const half = (w - NOTCH_HALF_GAP) / 2;
+    const offset = NOTCH_HALF_GAP + half;
+    return [
+      { c: c - offset, w: half, k, h },
+      { c: c + offset, w: half, k, h },
+    ];
+  }
+
   function createGenerator(random) {
     random = random || Math.random;
     const rnd = (a, b) => a + random() * (b - a);
@@ -153,7 +165,7 @@
         };
       }
       if (type === "gate")
-        return { parts: [{ c: back, w: Math.PI - hg, k: "solid", h: 0.9 }] };
+        return { parts: notchedWall(back, Math.PI - hg, "solid", 0.9) };
       if (type === "spinner") {
         const c = random() * TAU;
         return {
@@ -169,10 +181,10 @@
         };
       }
       if (type === "colour")
-        return { parts: [{ c: back, w: Math.PI - hg, k: col(), h: 1.05 }] };
+        return { parts: notchedWall(back, Math.PI - hg, col(), 1.05) };
       if (type === "split") {
         const k = col(),
-          w = (Math.PI - hg) / 2;
+          w = (Math.PI - hg - NOTCH_HALF_GAP) / 2;
         return {
           parts: [
             { c: g + hg + w, w, k, h: 1.05 },
@@ -186,7 +198,7 @@
         k = col();
       return {
         parts: [
-          { c: back, w: sw, k: "solid", h: 0.95 },
+          ...notchedWall(back, sw, "solid", 0.95),
           { c: g + hg + w, w, k, h: 0.95 },
           { c: g - hg - w, w, k, h: 0.95 },
         ],
