@@ -15,7 +15,7 @@
   const apply = byId("applyUpdate");
   const toast = byId("updateToast");
   const later = byId("laterUpdate");
-  const feedback = byId("menuFeedback");
+  const feedback = byId("updateFeedback");
   const status = byId("updateMessage");
   const workers = navigator.serviceWorker;
   let registration,
@@ -34,13 +34,14 @@
     status.textContent = "A new version is ready.";
     feedback.textContent = "";
     apply.textContent = refreshReady ? "Reload" : "Update";
+    if (byId("settingsSheet").open) byId("settingsSheet").close();
     toast.hidden = false;
   }
 
   later.addEventListener("click", () => {
     dismissed = refreshReady ? workers.controller : registration?.waiting;
     toast.hidden = true;
-    check.focus({ preventScroll: true });
+    byId("settings").focus({ preventScroll: true });
   });
   new MutationObserver(offer).observe(menu, {
     attributes: true,
@@ -66,12 +67,12 @@
     applying = true;
     byId("play").disabled = check.disabled = true;
     toast.hidden = true;
-    feedback.textContent = "Updating…";
+    byId("menuFeedback").textContent = "Updating…";
     registration.waiting.postMessage({ type: "SKIP_WAITING" });
     setTimeout(() => {
       applying = false;
       byId("play").disabled = check.disabled = false;
-      feedback.textContent = "Update delayed. Check again when online.";
+      byId("menuFeedback").textContent = "Update delayed. Check again when online.";
     }, 12000);
   });
 

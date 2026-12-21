@@ -15,7 +15,7 @@
     <link rel="canonical" href="https://solimananas.github.io/Neon/" />
     <meta
       name="description"
-      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, three ships, and five themes."
+      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, nine ships, and five themes."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Neon Rail" />
@@ -792,27 +792,6 @@
         font-size: clamp(13px, 3.5vw, 15px);
         background: #071025ec;
       }
-      .ov#menu {
-        background: radial-gradient(
-          ellipse 48cqh 27cqh at 50% var(--launch-center, 76%),
-          transparent 20%,
-          #0307119c 65%,
-          #030711bb
-        );
-      }
-      @container (max-height: 480px) and (orientation: landscape) {
-        body.art-logo #logo {
-          --logo-w: min(60vw, 420px);
-          margin: -18px auto -12px;
-        }
-        #menu .themes,
-        #menu #ships {
-          margin-top: 7px;
-        }
-        #menu .keys {
-          margin-top: 7px;
-        }
-      }
       .run-level {
         display: grid;
         gap: 4px;
@@ -933,94 +912,9 @@
         font-size: 12px;
         line-height: 1.25;
       }
-      @container (max-height: 440px) and (orientation: landscape) {
-        #menu #logo {
-          margin-top: -18px;
-        }
-        #menu .run-level {
-          margin-block: 1px 7px;
-          gap: 2px;
-        }
-        #menu .keys {
-          margin-top: 3px;
-          font-size: 11px;
-        }
-        #menu .themes,
-        #menu #ships {
-          margin-top: 4px;
-        }
-      }
-      @container (max-height: 640px) and (min-width: 520px) and (orientation: landscape) {
-        #menu .card {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          grid-template-areas:
-            "logo logo"
-            "error error"
-            "difficulty themes"
-            "difficulty themeName"
-            "keys ships"
-            "keys shipName";
-          align-items: center;
-          column-gap: 8px;
-        }
-        #menu #logo {
-          grid-area: logo;
-          margin: -12px auto -8px;
-        }
-        #menu #startup-error {
-          grid-area: error;
-        }
-        #menu .run-level {
-          grid-area: difficulty;
-        }
-        #menu #themes {
-          grid-area: themes;
-          justify-self: center;
-        }
-        #menu #themeName {
-          grid-area: themeName;
-        }
-        #menu #ships {
-          grid-area: ships;
-        }
-        #menu #shipName {
-          grid-area: shipName;
-        }
-        #menu .keys {
-          grid-area: keys;
-          margin: 6px 0 0;
-        }
-        body.art-logo #menu #logo {
-          --logo-w: min(55vw, 350px);
-          margin: -12px auto -8px;
-        }
-      }
       html:has(#menu:not(.hide)),
       body:has(#menu:not(.hide)) {
         touch-action: pan-y;
-      }
-      #menu:not(.hide) {
-        display: grid;
-        grid-template-rows: minmax(0, 1fr) 16cqh auto;
-        gap: 3px;
-        padding: max(8px, var(--safe-top)) max(12px, var(--safe-right))
-          calc(16px + var(--safe-bottom)) max(12px, var(--safe-left));
-      }
-      #menu .card {
-        width: min(100%, 640px);
-        max-height: 100%;
-        overflow: auto;
-        scrollbar-width: thin;
-        overscroll-behavior: contain;
-        touch-action: pan-y;
-        padding: 7px 3px;
-      }
-      #launchPad {
-        align-self: stretch;
-      }
-      .home-dock {
-        width: min(100%, 368px);
       }
       #homeTiltToggle {
         display: flex;
@@ -1098,49 +992,6 @@
       }
       #menu #menuFeedback:empty {
         margin: 0;
-      }
-      @container (max-height: 640px) and (orientation: landscape) {
-        #menu:not(.hide) {
-          grid-template-rows: minmax(0, 1fr) 15cqh auto;
-          gap: 2px;
-          padding-bottom: calc(7px + var(--safe-bottom));
-        }
-        #menu .card {
-          padding-block: 0 4px;
-        }
-        #menu #play {
-          min-height: 46px;
-        }
-        #menu .home-actions {
-          padding: 3px;
-          border-radius: 19px;
-        }
-        #menu .menu-toggle {
-          width: 44px;
-          height: 44px;
-          justify-self: center;
-        }
-      }
-      .menu-links {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-      }
-      .menu-links a {
-        text-decoration: underline;
-        text-underline-offset: 3px;
-      }
-      .menu-links a,
-      #checkUpdate {
-        display: block;
-        margin: 6px 0 0;
-        padding: 7px 9px;
-        color: #b6d6f0;
-        font: inherit;
-        font-size: 12px;
-        background: transparent;
-        border: 0;
-        cursor: pointer;
       }
       #checkUpdate[hidden],
       #updateToast[hidden] {
@@ -1394,50 +1245,8 @@
         .side {
           bottom: calc(12px + var(--safe-bottom));
         }
-        #menu .home-dock {
-          width: min(96%, 360px);
-        }
       }
       @container (max-height: 640px) and (orientation: landscape) {
-        body.art-logo #menu #logo {
-          --logo-w: min(48cqw, 320px);
-          margin: -16px auto -10px;
-        }
-        #menu .card {
-          width: min(100%, 660px);
-        }
-        #menu .themes,
-        #menu #ships {
-          margin-block: 2px;
-        }
-        #menu .run-level {
-          margin: 2px 0;
-        }
-        #menu .keys {
-          font-size: 11px;
-        }
-        #menu .home-dock {
-          width: min(64%, 360px);
-        }
-        .menu-links a,
-        #checkUpdate {
-          position: absolute;
-          text-align: center;
-          bottom: calc(12px + var(--safe-bottom));
-          width: min(16%, 145px);
-          padding: 5px;
-        }
-        .menu-links a {
-          left: max(4px, var(--safe-left));
-        }
-        #checkUpdate {
-          right: max(4px, var(--safe-right));
-        }
-        #themeName,
-        #shipName {
-          font-size: 11px;
-          margin: 0;
-        }
         .level-choices button {
           min-width: 0;
         }
@@ -1452,50 +1261,10 @@
           margin-block: 3px;
         }
       }
-      @container (max-height: 690px) and (orientation: portrait) {
-        #menu .themes,
-        #menu #ships,
-        #menu .keys {
-          margin-top: 7px;
-        }
-        #menu .run-level {
-          margin-bottom: 4px;
-        }
-      }
-      @container (max-height: 375px) and (min-width: 520px) and (orientation: landscape) {
-        #menu .card {
-          grid-template-areas:
-            "logo logo"
-            "error error"
-            "difficulty themes"
-            "difficulty themeName"
-            "difficulty ships"
-            "keys shipName";
-        }
-        body.art-logo #menu #logo {
-          --logo-w: 244px;
-        }
-        #menu .level-caption {
-          display: none;
-        }
-        #menu .run-level {
-          margin: 0;
-        }
-        #menu .keys {
-          margin: 0;
-          font-size: 10px;
-          line-height: 1.15;
-        }
-        #menu #levelHint {
-          font-size: 11px;
-        }
-        #menu .level-choices button {
-          min-height: 38px;
-        }
-      }
     </style>
     <link rel="stylesheet" href="vault.css" />
     <link rel="stylesheet" href="hangar.css" />
+    <link rel="stylesheet" href="home.css" />
   </head>
   <body>
     <div id="sky">
@@ -1616,9 +1385,136 @@
       <div id="gearList"></div>
     </dialog>
     <div class="ov" id="menu">
-      <div class="card">
+      <div class="home-top">
+        <div class="pilot-bar">
+          <div id="shipName"></div>
+          <button id="settings" aria-label="Settings" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 2h4l.7 2.6 2 .9 2.4-1.3 2.7 3-1.4 2.3.7 2.1 2 1v3l-2.7.5-1.3 2 .6 2.3-3.4 1.8-1.9-1.8-2.4.3-1.5 1.9-3.6-1.4.1-2.5-1.7-1.6-2.6.2-1.3-3.8 2.2-1.5.4-2.3-1.5-2.1 2.8-3 2.4 1.2 2-.9Z"/>
+              <circle cx="12" cy="12" r="3.5"/>
+            </svg>
+          </button>
+        </div>
         <h1 id="logo">NEON <span>RAIL</span></h1>
         <p id="startup-error" role="alert" hidden></p>
+        <div id="levelStrip">
+          <button type="button" class="arrow" id="prevLevel" aria-label="Previous level">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12 15 20"/></svg>
+          </button>
+          <button id="allLevels" aria-haspopup="dialog" aria-live="polite">
+            <span id="levelNumber"></span><b id="levelTitle"></b>
+            <span id="levelDots" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="arrow" id="nextLevel" aria-label="Next level">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 17 12 9 20"/></svg>
+          </button>
+        </div>
+        <button id="chooseTheme" aria-haspopup="dialog"><i></i><span id="themeName"></span></button>
+      </div>
+      <div id="launchPad" role="group" aria-label="Ship preview">
+        <button type="button" class="arrow" id="prevShip" aria-label="Previous ship">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12 15 20"/></svg>
+          </button>
+          <div id="shipPreview" role="status"></div>
+          <button type="button" class="arrow" id="nextShip" aria-label="Next ship">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 17 12 9 20"/></svg>
+          </button>
+      </div>
+      <div class="home-dock">
+        <p id="menuFeedback" role="status"></p>
+        <div id="ships">
+          <button id="openHangar" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2 22 21 12 16 2 21Z M12 2v14" />
+            </svg>
+            <span>Hangar<small id="hangarShip"></small></span>
+          </button>
+          <button id="openMissions" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m7 12 3 3 7-7" />
+            </svg>
+            <span>Missions<small id="missionCount"></small></span>
+          </button>
+          <button type="button" id="openVault" aria-haspopup="dialog">
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linejoin="round"
+            >
+              <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10" /></svg
+            >Vault
+          </button>
+        </div>
+        <div class="home-actions">
+          <button
+            class="big ghost menu-toggle"
+            id="sound"
+            type="button"
+            aria-label="Sound"
+            aria-pressed="true"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 9h4l5-4v14l-5-4H4Z" />
+              <path
+                id="soundWave"
+                d="M16 8a6 6 0 0 1 0 8m2.5-10a9 9 0 0 1 0 12"
+              />
+              <path id="soundOff" d="m17 9 5 6m0-6-5 6" hidden />
+            </svg>
+          </button>
+          <button class="big" id="play">Play<small id="playChoice"></small></button>
+          <button
+            class="big ghost menu-toggle"
+            id="fs"
+            type="button"
+            aria-label="Full screen"
+            aria-pressed="false"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                id="expandScreen"
+                d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"
+              />
+              <path
+                id="shrinkScreen"
+                d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"
+                hidden
+              />
+            </svg>
+          </button>
+        </div>
+        <button id="homeTiltToggle" type="button" aria-pressed="false">
+          <span>Tilt steering</span><span id="homeTiltState" aria-hidden="true">Off</span>
+        </button>
+        <p id="homeTiltStatus" role="status"></p>
+      </div>
+    </div>
+    <dialog class="sheet" id="levelsSheet" aria-label="Select level">
+      <header><strong>Select level</strong><form method="dialog">
+        <button aria-label="Close Select level" autofocus>×</button>
+      </form></header>
         <div class="run-level" id="levelPicker">
           <span class="level-caption" id="levelLabel">Select level</span>
           <div
@@ -1684,117 +1580,29 @@
           </div>
           <p id="levelHint" role="status">The original Neon Rail pace.</p>
         </div>
+    </dialog>
+    <dialog class="sheet" id="themeSheet" aria-label="Theme">
+      <header><strong>Theme</strong><form method="dialog">
+        <button aria-label="Close Theme" autofocus>×</button>
+      </form></header>
         <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
           <span class="knob" id="knob"></span>
         </div>
-        <div id="themeName"></div>
-        <div id="ships">
-          <button id="openHangar" aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 2 22 21 12 16 2 21Z M12 2v14" />
-            </svg>
-            <span>Hangar<small id="hangarShip"></small></span>
-          </button>
-          <button id="openMissions" aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="m7 12 3 3 7-7" />
-            </svg>
-            <span>Missions<small id="missionCount"></small></span>
-          </button>
-        </div>
-        <div id="shipName"></div>
-        <p class="keys">
-          <span class="desktop-keys"><b>← →</b> steer · Hold <b>B</b> to boost</span>
-          <span class="touch-keys"
-            >Hold one side to steer · Hold both sides to boost</span
-          >
-          · <b>♥</b> continue · <b>5 ◆</b> shield
-        </p>
-      </div>
-      <div id="launchPad" aria-hidden="true"></div>
-      <div class="home-dock">
-        <p id="menuFeedback" role="status"></p>
-        <button id="homeTiltToggle" type="button" aria-pressed="false">
-          <span>Tilt Steering</span><span id="homeTiltState" aria-hidden="true">Off</span>
-        </button>
-        <p id="homeTiltStatus" role="status"></p>
-        <div class="home-actions">
-          <button
-            class="big ghost menu-toggle"
-            id="sound"
-            type="button"
-            aria-label="Sound"
-            aria-pressed="true"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 9h4l5-4v14l-5-4H4Z" />
-              <path
-                id="soundWave"
-                d="M16 8a6 6 0 0 1 0 8m2.5-10a9 9 0 0 1 0 12"
-              />
-              <path id="soundOff" d="m17 9 5 6m0-6-5 6" hidden />
-            </svg>
-          </button>
-          <button class="big" id="play">Play</button>
-          <button
-            class="big ghost menu-toggle"
-            id="fs"
-            type="button"
-            aria-label="Full screen"
-            aria-pressed="false"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path
-                id="expandScreen"
-                d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"
-              />
-              <path
-                id="shrinkScreen"
-                d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"
-                hidden
-              />
-            </svg>
-          </button>
-        </div>
-        <nav class="menu-links" aria-label="Game information">
-          <a href="privacy.html">Privacy policy</a>
-          <button type="button" id="openVault" aria-haspopup="dialog">
-            <svg
-              viewBox="0 0 24 24"
-              width="16"
-              height="16"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linejoin="round"
-            >
-              <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10" /></svg
-            >Vault
-          </button>
-          <button type="button" hidden id="checkUpdate">
-            Check for updates
-          </button>
-        </nav>
-      </div>
-    </div>
+    </dialog>
+    <dialog class="sheet" id="settingsSheet" aria-label="Settings">
+      <header><strong>Settings</strong><form method="dialog">
+        <button aria-label="Close Settings" autofocus>×</button>
+      </form></header>
+      <h3>How to play</h3>
+      <p>Hold one side to steer. Hold both sides to boost and release either to stop. On a keyboard, use ← → to steer and hold B or Space to boost.</p>
+      <p>Collect a heart to continue after a crash. Five gems give you a shield.</p>
+      <label for="homeSensitivity">Tilt sensitivity <output id="homeValue" for="homeSensitivity"></output></label>
+      <input type="range" id="homeSensitivity" min="0" max="100" step="5" value="50"/>
+      <p>Turn tilt on from the home screen. Recenter from Pause.</p>
+      <a href="privacy.html">Privacy policy</a>
+      <button type="button" hidden id="checkUpdate">Check for updates</button>
+      <p id="updateFeedback" role="status"></p>
+    </dialog>
     <div id="fade"></div>
 
     <div class="ov hide" id="over">
@@ -2140,7 +1948,9 @@
           const message = $("startup-error");
           message.textContent = text;
           message.hidden = false;
-          $("levelPicker").hidden = true;
+          $("levelStrip").hidden = true;
+          $("chooseTheme").hidden = true;
+          $("launchPad").hidden = true;
           $("play").disabled = true;
           $("themes").style.display = "none";
           $("ships").style.display = "none";
@@ -3132,9 +2942,12 @@
             $("play").disabled
           )
             return;
+          // A locked model may be visible, but only the equipped model flies.
+          if (state === "menu") previewCraft(shipKey);
           hangar.begin();
           lifeStart = 0;
           launchZ = state === "menu" && !reduceMotion.matches ? menuZ : 0;
+          launchLift = launchZ ? menuLift : 0;
           if (state === "menu") guardRun();
           clearCrashTimers();
           crashedObstacle = null;
@@ -3338,7 +3151,27 @@
         const levelButtons = Array.from(
           $("levelPicker").querySelectorAll("[data-level]"),
         );
+        let previewLevel = levelKey;
+        let previewShip = shipKey;
+        function showChoice() {
+          const level = levelRules.get(previewLevel);
+          const index = levelRules.order.indexOf(previewLevel);
+          const locked = previewLevel !== levelKey;
+          $("levelNumber").textContent = "Level " + (index + 1);
+          $("levelTitle").textContent = (locked ? "🔒 " : "") + level.label;
+          $("allLevels").title = locked
+            ? lockHint(levelRules.requirement(previewLevel))
+            : "See all levels";
+          $("levelDots").innerHTML = levelButtons.map((_, i) =>
+            i === index ? '<i class="active"></i>' : "<i></i>"
+          ).join("");
+          $("playChoice").textContent = locked || previewShip !== shipKey
+            ? SHIPS[shipKey].label + " · " + levelRules.get(levelKey).label
+            : "";
+        }
         function renderLevel() {
+          previewLevel = levelKey;
+          showChoice();
           for (const button of levelButtons) {
             const active = button.dataset.level === levelKey;
             button.tabIndex = active ? 0 : -1;
@@ -3410,7 +3243,10 @@
           renderLevel();
         }
         levelButtons.forEach((button, i) => {
-          button.addEventListener("click", () => selectLevel(button));
+          button.addEventListener("click", () => {
+            selectLevel(button);
+            if (button.dataset.level === levelKey) $("levelsSheet").close();
+          });
           button.addEventListener("keydown", (event) => {
             const directions = {
               ArrowLeft: -1,
@@ -3434,6 +3270,50 @@
           });
         });
         renderLevel();
+        function stepLevel(direction) {
+          const n = levelButtons.length;
+          const i = (levelRules.order.indexOf(previewLevel) + direction + n) % n;
+          const button = levelButtons[i];
+          selectLevel(button);
+          previewLevel = button.dataset.level;
+          showChoice();
+        }
+        $("prevLevel").onclick = () => stepLevel(-1);
+        $("nextLevel").onclick = () => stepLevel(1);
+        $("allLevels").onclick = () => {
+          if (previewLevel !== levelKey)
+            $("levelHint").textContent = lockHint(levelRules.requirement(previewLevel));
+          else renderLevel();
+          $("levelsSheet").showModal();
+          levelButtons[levelRules.order.indexOf(previewLevel)].focus();
+        };
+        $("settings").onclick = () => $("settingsSheet").showModal();
+        $("chooseTheme").onclick = () => {
+          $("themeSheet").showModal();
+          placeKnob();
+          $("themes").querySelector('[aria-checked="true"]').focus();
+        };
+        let swipeStart, swiped = false;
+        const strip = $("levelStrip");
+        strip.onpointerdown = (e) => {
+          if (!e.isPrimary) return;
+          swiped = false;
+          swipeStart = rotated ? e.clientY : e.clientX;
+        };
+        strip.onpointercancel = () => { swipeStart = undefined; };
+        strip.onpointerup = (e) => {
+          if (!e.isPrimary || swipeStart === undefined) return;
+          const dx = (rotated ? e.clientY : e.clientX) - swipeStart;
+          swipeStart = undefined;
+          if (Math.abs(dx) < 36) return;
+          stepLevel(dx > 0 ? -1 : 1);
+          swiped = true;
+        };
+        strip.addEventListener("click", (event) => {
+          // Ignore a swipe's synthesized click, but never a keyboard click.
+          if (swiped && event.detail) event.stopPropagation();
+          swiped = false;
+        }, true);
 
         // ---------- audio ----------
         let ac = null,
@@ -3484,8 +3364,7 @@
         function toggleSound() {
           soundOn = !soundOn;
           syncSound();
-          $("menuFeedback").textContent =
-            state === "menu" ? soundButton.title : "";
+          $("menuFeedback").textContent = "";
           try {
             localStorage.setItem("neonrail-sound", soundOn ? "on" : "off");
           } catch {}
@@ -3619,8 +3498,14 @@
         function setTiltSensitivity() {
           tilt.sensitivity = Number(tiltSensitivity.value);
           $("tiltValue").value = tiltSensitivity.value + "%";
+          $("homeSensitivity").value = tiltSensitivity.value;
+          $("homeValue").value = $("tiltValue").value;
         }
         setTiltSensitivity();
+        $("homeSensitivity").oninput = () => {
+          tiltSensitivity.value = $("homeSensitivity").value;
+          tiltSensitivity.dispatchEvent(new Event("input"));
+        };
         tiltSensitivity.addEventListener("input", () => {
           setTiltSensitivity();
           try {
@@ -3708,7 +3593,7 @@
           return tiltEnabled ? tilt.steering(performance.now()) : 0;
         }
         addEventListener("keydown", (e) => {
-          if (exitDialog.open || $("vault").open || $("hangar").open) return;
+          if (document.querySelector("dialog[open]")) return;
           if (
             (e.target === volume || e.target === tiltSensitivity) &&
             e.key !== "Escape"
@@ -3782,7 +3667,10 @@
           b.style.setProperty("--c1", hex(T.ship[0]));
           b.style.setProperty("--c2", hex(T.ship[1]));
           b.appendChild(document.createElement("i"));
-          b.addEventListener("click", () => pickTheme(k));
+          b.addEventListener("click", () => {
+            pickTheme(k);
+            $("themeSheet").close();
+          });
           $("themes").appendChild(b);
         }
         function placeKnob() {
@@ -3829,11 +3717,20 @@
           $("themes").querySelector(`[data-k="${n}"]`).focus();
         });
         const shipKeys = Object.keys(standardShips);
+        function previewCraft(key) {
+          previewShip = key;
+          for (const [id, model] of Object.entries(shipModels))
+            model.visible = id === key;
+          const requirement = locks()[key];
+          $("shipPreview").textContent = requirement
+            ? "🔒 " + SHIPS[key].label + " · " + requirement
+            : SHIPS[key].label;
+          showChoice();
+        }
         function pickShip(key) {
           if (!Object.hasOwn(SHIPS, key) || locks()[key]) return;
           shipKey = key;
-          for (const [id, model] of Object.entries(shipModels))
-            model.visible = id === key;
+          previewCraft(key);
           save();
         }
         if (locks()[shipKey]) pickShip("arrow");
@@ -3849,6 +3746,18 @@
             applyShipColour();
           },
         });
+        function stepShip(direction) {
+          const ids = Object.keys(SHIPS);
+          const key = ids[(ids.indexOf(previewShip) + direction + ids.length) % ids.length];
+          if (locks()[key]) previewCraft(key);
+          else {
+            pickShip(key);
+            hangar.menu();
+          }
+        }
+        previewCraft(shipKey);
+        $("prevShip").onclick = () => stepShip(-1);
+        $("nextShip").onclick = () => stepShip(1);
         const fullscreenButton = $("fs");
         let landscapeMode = false,
           rotated = false;
@@ -4553,14 +4462,13 @@
         const far = new THREE.Vector3();
         const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
         const pad = $("launchPad");
-        let menuZ = 0,
-          launchZ = 0;
+        let menuZ = 0, menuLift = 0, launchZ = 0, launchLift = 0;
         function placeMenuShip() {
           if (!pad.offsetHeight) return;
-          // Intersect the ray through the empty menu row with the flight
-          // plane. Local offsets also work when CSS rotates the whole game.
-          const y = pad.offsetTop + pad.offsetHeight / 2;
-          $("menu").style.setProperty("--launch-center", y + "px");
+          // Keep the ship on the arrow row. Move closer on wide displays
+          // and raise it above the rail when the row is near the horizon.
+          const arrow = $("prevShip");
+          const y = pad.offsetTop + arrow.offsetTop + arrow.offsetHeight / 2;
           const ray = new THREE.Vector3(
             0,
             1 - (2 * y) / $("menu").clientHeight,
@@ -4568,15 +4476,19 @@
           )
             .unproject(cam)
             .sub(CAM_POS);
-          menuZ = THREE.MathUtils.clamp(
-            CAM_POS.z + ((R + 0.1 - CAM_POS.y) * ray.z) / ray.y,
-            0,
-            1.5,
+          const slope = ray.y / ray.z;
+          // Reserve space inside both arrow hit areas for the widest aft tips.
+          const halfLane = Math.max(64, pad.clientWidth / 2 - arrow.offsetWidth - 8);
+          const focal = $("menu").clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360));
+          const fit = 0.23 + 0.21 * focal / halfLane;
+          const depth = Math.min(
+            Math.max(1.2, 0.68 / cam.aspect, fit),
+            0.52 / Math.max(0.01, slope),
           );
+          menuZ = CAM_POS.z - depth;
+          menuLift = Math.max(0, 0.52 - slope * depth);
         }
-        new ResizeObserver(placeMenuShip).observe(
-          document.querySelector(".home-dock"),
-        );
+        new ResizeObserver(placeMenuShip).observe(pad);
         function resize() {
           const rotate = landscapeMode && innerHeight > innerWidth;
           if (rotated !== rotate) resetInput();
@@ -4806,7 +4718,7 @@
 
             if (state === "play") moveFinds(dz, previousTheta);
             $("time").textContent = runTime(t);
-          } else if (state === "menu") {
+          } else if (state === "menu" && !reduceMotion.matches) {
             theta += dt * 0.25;
             dz = dt * 8;
           }
@@ -4841,22 +4753,26 @@
           ship.rotation.z = -omega * 0.12;
           if (jets) {
             const plume = jets.material.uniforms;
-            jets.visible = state === "play";
-            plume.width.value = nozzleWidth[shipKey] ?? SHIPS[shipKey].width;
+            jets.visible = state === "play" || state === "menu";
+            const modelKey = state === "menu" ? previewShip : shipKey;
+            plume.width.value = nozzleWidth[modelKey] ?? SHIPS[modelKey].width;
             plume.thrust.value = boostPower;
-            plume.clock.value = reduceMotion.matches ? 0 : t;
+            plume.clock.value = reduceMotion.matches ? 0 : state === "menu" ? now / 1000 : t;
           }
           glow.material.opacity = 0.42 + boostPower * 0.38;
           ship.visible = true;
           if (shield) shieldMesh.rotation.y += dt * 2;
-          ship.position.z =
-            state === "menu"
-              ? menuZ
-              : launchZ * (1 - THREE.MathUtils.smoothstep(t, 0, 0.65));
-          ship.position.y = R + 0.1 + (inv > 0 ? Math.sin(now / 40) * 0.02 : 0);
+          const launch = 1 - THREE.MathUtils.smoothstep(t, 0, 0.65);
+          ship.position.z = state === "menu" ? menuZ : launchZ * launch;
+          const hover = reduceMotion.matches ? 0 : Math.sin(now / 610) * 0.012;
+          const lift = state === "menu" ? menuLift + hover
+            : launchLift * launch;
+          ship.position.y = R + 0.1 + lift + (inv > 0 ? Math.sin(now / 40) * 0.02 : 0);
 
           cam.position.copy(CAM_POS);
-          ship.rotation.x = 0;
+          // Pitch the nose up slightly so the wing profile stays legible.
+          ship.rotation.x = state === "menu" ? 0.24
+            : launchZ ? 0.24 * launch : 0;
           if (state === "dead" && impact && !reduceMotion.matches) {
             const age = Math.max(0, (now - impact.at) / 1000);
             const rebound = 5.6 * age * Math.exp(-age * 7);
