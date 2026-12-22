@@ -16,6 +16,7 @@
 const path = require("path");
 const O = require(path.join(__dirname, "..", "obstacles.js"));
 const L = require(path.join(__dirname, "..", "levels.js"));
+const Course = require(path.join(__dirname, "..", "course.js"));
 const level = process.argv[4] || L.defaultLevel;
 if (!L.valid(level)) throw new Error("Invalid difficulty: " + level);
 const profile = L.get(level);
@@ -24,19 +25,8 @@ const RUNS = Number(process.argv[2]) || 400;
 const SECONDS = Number(process.argv[3]) || 150;
 const DT = 1 / 60;
 const DEPTH = 0.4;
-const SPAWN_Z = -86;
+const { SPAWN_Z } = Course;
 const { wrap, TAU, HIT, TURN } = O;
-
-// Small seeded random so failures can be replayed.
-function mulberry32(seed) {
-  return function () {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function hitAt(o, theta) {
   for (const p of o.parts)
@@ -69,34 +59,32 @@ function target(o, theta, ahead, margin) {
 }
 
 function playRun(seed) {
-  const gen = O.createGenerator(mulberry32(seed));
+  const course = Course.create(profile, seed);
   const log = [];
   let t = 0,
     speed = profile.start,
     theta = 0,
     omega = 0;
   const obs = [];
-  function spawn(z, secs, arrival = 0) {
-    const ob = gen.next(arrival * profile.pattern, secs, profile);
-    const extra = ob.extraSecs * L.speed(profile, arrival);
+  let from = 0;
+  function spawn() {
+    const ob = course.next();
+    const last = obs.at(-1);
+    const z = (last ? last.z + last.ob.distance : 0) - ob.distance;
     obs.push({
-      z: z - extra,
+      z,
       parts: ob.parts,
-      spin: ob.spin,
-      rot: ob.spin ? ob.rot : 0,
+      // like the game, spinners turn with distance travelled
+      spin: (ob.spin * speed) / ob.pace,
+      rot: Course.rotation(ob, z),
       hit: false,
       ob,
     });
-    log.push({ secs, ob, at: arrival * profile.pattern });
+    log.push({ secs: ob.secs, ob, at: from * profile.pattern });
+    from = ob.at;
   }
-  gen.reset(0);
-  spawn(L.firstGateZ, 2);
   function fillTrack() {
-    while (obs.at(-1).z > SPAWN_Z) {
-      const before = obs.at(-1).z;
-      const { secs, distance, arrival } = L.nextGate(profile, t, before);
-      spawn(before - distance, secs, arrival);
-    }
+    while (!obs.length || obs.at(-1).z > SPAWN_Z) spawn();
   }
   fillTrack();
 
@@ -129,7 +117,10 @@ function playRun(seed) {
     for (let i = obs.length - 1; i >= 0; i--) {
       const o = obs[i];
       o.z += dz;
-      if (o.spin) o.rot += o.spin * DT;
+      if (o.spin) {
+        o.spin = (o.ob.spin * speed) / o.ob.pace;
+        o.rot += o.spin * DT;
+      }
       // same swept check as the game, so a fast frame can't skip a wall
       const hitDepth = DEPTH / 2 + 0.2;
       if (
