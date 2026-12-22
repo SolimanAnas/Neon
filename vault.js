@@ -140,6 +140,15 @@
     return null;
   }
 
+  const powerFor = (roll) =>
+    roll < 0.38
+      ? "magnet"
+      : roll < 0.7
+        ? "warp"
+        : roll < 0.89
+          ? "phantom"
+          : "shock";
+
   function canScoreGate(gate) {
     return !gate.counted && !gate.broken && !gate.phased;
   }
@@ -198,13 +207,7 @@
         this.pending ||
         (this.goldQueued
           ? "gold"
-          : roll < 0.38
-            ? "magnet"
-            : roll < 0.7
-              ? "warp"
-              : roll < 0.89
-                ? "phantom"
-                : "shock");
+          : powerFor(roll));
       this.offer = { ...slot, key };
       if (key === "gold") this.goldQueued = false;
       else this.pending = null;
@@ -213,7 +216,9 @@
       const key = this.offer.key;
       this.offer = null;
       this.checkAt = t + 0.4;
-      if (powerKeys.includes(key)) this.nextPower = t + 20 + this.random() * 12;
+      // Infinity means the seeded course places the power-ups instead.
+      if (powerKeys.includes(key) && this.nextPower !== Infinity)
+        this.nextPower = t + 20 + this.random() * 12;
       if (!caught) return;
       if (powerKeys.includes(key)) {
         this.power = key;
@@ -246,6 +251,7 @@
     bonusSeconds,
     collection,
     placement,
+    powerFor,
     canScoreGate,
     Run,
   };

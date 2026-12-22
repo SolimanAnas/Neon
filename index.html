@@ -1450,6 +1450,12 @@
               <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10" /></svg
             >Vault
           </button>
+          <button type="button" id="openDaily" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16v14H4ZM4 10h16M8 3v4m8-4v4m-5 6 3 2.5-3 2.5Z" />
+            </svg>
+            <span>Daily<small id="dailyBadge" aria-hidden="true"></small></span>
+          </button>
         </div>
         <div class="home-actions">
           <button
@@ -1603,6 +1609,44 @@
       <button type="button" hidden id="checkUpdate">Check for updates</button>
       <p id="updateFeedback" role="status"></p>
     </dialog>
+    <dialog class="sheet" id="dailySheet" aria-labelledby="dailyTitle">
+      <header><strong id="dailyTitle">Daily Rail</strong><form method="dialog">
+        <button aria-label="Close Daily Rail">×</button>
+      </form></header>
+      <p class="sheet-big" id="dailyLevel"></p>
+      <p>One course a day, the same for everyone. Try it as often as you like until midnight.</p>
+      <p id="dailyBest"></p>
+      <div class="btns">
+        <button type="button" class="big" id="playDaily" autofocus>Play</button>
+        <button type="button" class="big ghost" id="shareDaily" hidden>Share result</button>
+      </div>
+    </dialog>
+    <dialog class="sheet" id="challengeSheet" aria-label="Challenge">
+      <header><strong>You’ve been challenged</strong><form method="dialog">
+        <button aria-label="Close challenge">×</button>
+      </form></header>
+      <p id="challengeFrom"></p>
+      <p class="sheet-big" id="challengeTime"></p>
+      <p id="challengeLevel"></p>
+      <p>You get the same gates, gems and power-ups. Hold the left or right side to steer. Hold both to boost.</p>
+      <div class="btns">
+        <button type="button" class="big" id="acceptChallenge" autofocus>Beat it</button>
+      </div>
+    </dialog>
+    <dialog class="sheet" id="shareSheet" aria-label="Challenge a friend">
+      <header><strong>Challenge a friend</strong><form method="dialog">
+        <button aria-label="Close Challenge a friend">×</button>
+      </form></header>
+      <canvas id="shareCard" width="1080" height="1350" role="img"></canvas>
+      <label for="nickname">Nickname (optional)</label>
+      <input type="text" id="nickname" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" />
+      <div class="btns">
+        <button type="button" class="big" id="sendShare" autofocus>Send challenge</button>
+        <button type="button" class="big ghost" id="copyShare">Copy link</button>
+        <button type="button" class="big ghost" id="shareImage">Picture</button>
+      </div>
+      <p id="shareStatus" role="status"></p>
+    </dialog>
     <div id="fade"></div>
 
     <div class="ov hide" id="over">
@@ -1627,6 +1671,7 @@
             Continue · 1 ♥
           </button>
           <button class="big" id="again" disabled>Run again</button
+          ><button class="big ghost" id="shareRun">Challenge a friend</button
           ><button class="big ghost" id="tomenu">Menu</button>
         </div>
       </div>
@@ -1708,6 +1753,9 @@
     <script src="hangar.js"></script>
     <script src="vault.js"></script>
     <script src="vault-view.js"></script>
+    <script src="course.js"></script>
+    <script src="challenge.js"></script>
+    <script src="share.js"></script>
     <script src="music.js"></script>
     <script src="art.js"></script>
     <script src="visuals.js"></script>
@@ -2439,7 +2487,9 @@
         });
 
         // ---------- game state ----------
-        let runProfile = levelRules.get(levelKey);
+        let runLevel = levelKey;
+        let runProfile = levelRules.get(runLevel);
+        let passedTarget = false;
         let points = 0,
           cleared = 0,
           boostPoints = 0,
@@ -2457,6 +2507,8 @@
             hint("Boost clear · +2 points", 0.9);
           }
           $("runPoints").textContent = points + " PTS";
+          // A shared course can be practised, so it sets no level records.
+          if (duel) return;
           if (cleared <= (levelPoints[levelKey] || 0)) return;
           const next = levelRules.order[levelRules.order.indexOf(levelKey) + 1];
           const wasOpen =
@@ -2481,8 +2533,10 @@
           }
         }
         const DEPTH = 0.4,
-          SPAWN_Z = -86,
+          SPAWN_Z = window.NeonCourse.SPAWN_Z,
           REVIVE_ALIGN_SECS = 1.25;
+        // The Daily Rail or a friend's challenge being played, if any.
+        let duel = null;
         let state = "menu",
           t = 0,
           speed = 13,
@@ -2647,6 +2701,7 @@
         function clearWorld(firstPower) {
           reviveRemaining = 0;
           finds.reset(false, firstPower);
+          finds.nextPower = Infinity;
           pickups.clear();
           setPhantom(false);
           bonusMusic?.reset();
@@ -2660,7 +2715,9 @@
           hearts = [];
         }
 
-        function addObstacle(z, parts, spin, rot) {
+        function addObstacle(z, gate) {
+          const { parts, spin, pace } = gate;
+          const rot = window.NeonCourse.rotation(gate, z);
           const g = new THREE.Group();
           g.position.z = z;
           for (const p of parts) {
@@ -2672,10 +2729,9 @@
             m.rotation.z = light.rotation.z = -p.c;
             g.add(m, light);
           }
-          rot = spin ? rot : 0;
           g.rotation.z = -rot;
           world.add(g);
-          const obstacle = { g, z, parts, spin, rot, hit: false };
+          const obstacle = { g, z, parts, spin, rot, pace, hit: false };
           obs.push(obstacle);
           return obstacle;
         }
@@ -2771,40 +2827,25 @@
           }
         }
 
-        // Obstacle layouts come from obstacles.js, which guarantees an open
-        // arc of at least 60 degrees that a player can reach in time. When an
-        // obstacle needs more steering time it is placed further back, and
-        // the next spawn waits for the same distance.
-        const gen = window.NeonRailObstacles.createGenerator();
-        const heartPlan = lifeRules.createPlanner(window.NeonRailObstacles);
-        function spawn(z, secs, arrival = 0) {
-          const ob = gen.next(arrival * runProfile.pattern, secs, runProfile);
-          const gateZ =
-            z - ob.extraSecs * levelRules.speed(runProfile, arrival);
-          const heartZ = gateZ + lifeRules.HEART_LEAD;
-          const previousZ = lastGate?.z ?? 0;
-          const approach =
-            (previousZ - 0.4 - heartZ) /
-            levelRules.speed(runProfile, arrival + secs + ob.extraSecs);
-          const angle = heartPlan.next(ob, approach);
-          lastGate = addObstacle(gateZ, ob.parts, ob.spin, ob.rot);
-          lastGate.gap = ob.gap;
-          lastGate.heart = angle;
-          if (angle !== null) addHeart(heartZ, angle);
+        // course.js plans every run from a seed. Its layouts come from
+        // obstacles.js, which guarantees an open arc of at least 60 degrees
+        // that a player can reach in time.
+        let course;
+        function spawn() {
+          const gate = course.next();
+          const origin = lastGate ? lastGate.z + lastGate.distance : 0;
+          lastGate = addObstacle(origin - gate.distance, gate);
+          lastGate.distance = gate.distance;
+          lastGate.gap = gate.gap;
+          lastGate.heart = gate.heart;
+          lastGate.power = gate.power;
+          if (gate.heart !== null)
+            addHeart(lastGate.z + lifeRules.HEART_LEAD, gate.heart);
+          if (gate.gem) addGem(origin - gate.gem.distance, gate.gem.angle);
         }
 
         function fillTrack() {
-          while (lastGate.z > SPAWN_Z) {
-            const before = lastGate.z;
-            const { secs, distance, arrival } = levelRules.nextGate(
-              runProfile,
-              t,
-              before,
-            );
-            spawn(before - distance, secs, arrival);
-            if (Math.random() < lifeRules.GEM_RATE)
-              addGem((before + lastGate.z) / 2, theta + rnd(-1.4, 1.4));
-          }
+          while (!lastGate || lastGate.z > SPAWN_Z) spawn();
         }
 
         function hint(msg, secs) {
@@ -2848,8 +2889,15 @@
         function moveFinds(dz, previousTheta) {
           const offer = finds.offer;
           if (!offer) {
-            const lookAhead = levelRules.speed(runProfile, t + 86 / speed);
-            finds.plan(t, obs, lookAhead, window.NeonRailObstacles);
+            const gate = obs.find((o) => o.power && o.z > -45 && o.z < -15);
+            if (gate) {
+              finds.offer = { ...gate.power, z: gate.z + 1 };
+              gate.power = null;
+            } else if (!duel) {
+              // Bunnies are personal finds, so shared courses leave them out.
+              const lookAhead = levelRules.speed(runProfile, t + 86 / speed);
+              finds.plan(t, obs, lookAhead, window.NeonRailObstacles);
+            }
             if (finds.offer)
               hint(vaultRules.items[finds.offer.key].name + " ahead", 1.2);
             return;
@@ -2952,15 +3000,24 @@
           clearCrashTimers();
           crashedObstacle = null;
           lives = 0;
-          heartPlan.reset();
           updateLives();
           continueHeart.disabled = true;
           finishThemeSwap();
           resetInput();
-          runProfile = levelRules.get(levelKey);
+          runLevel = duel?.level ?? levelKey;
+          runProfile = levelRules.get(runLevel);
+          course = window.NeonCourse.create(
+            runProfile,
+            duel ? duel.seed : Math.floor(Math.random() * 2 ** 32),
+          );
+          passedTarget = false;
+          if (duel?.own && duel.day === share.today())
+            duel.time = share.record.get(duel.day).best;
+          if (duel?.day === share.today()) share.record.start(duel.day);
+          showBest();
           clearWorld(runProfile.firstPower);
           played.add(themeKey);
-          if (played.size === keys.length && !collection.found.has("comet"))
+          if (!duel && played.size === keys.length && !collection.found.has("comet"))
             finds.pending = "comet";
           t = 0;
           points = cleared = boostPoints = 0;
@@ -2986,10 +3043,6 @@
           $("sl").style.opacity = $("sr").style.opacity = 0.45;
           state = "play";
           playMusic();
-          gen.reset(0);
-          spawn(levelRules.firstGateZ, 2);
-          if (Math.random() < lifeRules.OPENING_GEM_RATE)
-            addGem(-38, rnd(-1, 1));
           fillTrack();
           last = performance.now();
         }
@@ -2998,6 +3051,7 @@
           clearCrashTimers();
           clearWorld();
           state = "menu";
+          duel = null;
           music?.reset();
           inv = boostPower = omega = 0;
           impact = lastGate = null;
@@ -3011,10 +3065,12 @@
           hangar.menu();
           renderLevel();
           $("play").focus({ preventScroll: true });
+          share.menu();
         }
 
         function recordUnlockTime(next) {
           if (
+            duel ||
             !levelRules.requirement(next)?.seconds ||
             finds.unlockTime <= (unlockTimes[levelKey] || 0)
           )
@@ -3050,7 +3106,7 @@
             if (soundOn && typeof navigator.vibrate === "function")
               navigator.vibrate([90, 36, 45]);
           } catch {}
-          const isBest = t > best;
+          const isBest = !duel && t > best;
           if (isBest) {
             best = bestTimes[levelKey] = t;
             save();
@@ -3065,6 +3121,7 @@
           const threshold = levelRules.requirement(next)?.seconds;
           recordUnlockTime(next);
           $("overUnlock").hidden =
+            duel ||
             !threshold ||
             finds.unlockTime >= threshold ||
             t - finds.unlockTime < 0.01;
@@ -3080,6 +3137,24 @@
             : isBest && t > 1
               ? "New best!"
               : "";
+          $("shareRun").textContent = "Challenge a friend";
+          if (duel) {
+            const time = challengeRules.hundredths(t);
+            const dailyBest =
+              duel.day === share.today() &&
+              share.record.finish(duel.day, time);
+            if (duel.own)
+              $("newbest").textContent = dailyBest ? "New daily best!" : "";
+            else {
+              $("newbest").textContent = challengeRules.verdict(
+                time,
+                duel.time,
+                duel.from,
+              );
+              if (time > duel.time)
+                $("shareRun").textContent = "Send it back";
+            }
+          }
           $("overPoints").textContent =
             points === 1 ? "1 point" : points + " points";
           $("overBoost").textContent =
@@ -3144,6 +3219,22 @@
         const runTime = (seconds) =>
           (Math.floor(seconds * 100) / 100).toFixed(2);
         function showBest() {
+          if (duel) {
+            const target = challengeRules.clock(duel.time);
+            const today = duel.day === share.today();
+            const mine = today ? share.record.get(duel.day).best : 0;
+            $("bestl").textContent = !duel.time
+              ? "DAILY #" + duel.number
+              : (duel.own ? "BEST " : "BEAT ") + target;
+            $("overbest").textContent = [
+              duel.day ? "Daily Rail #" + duel.number : "Challenge",
+              levelRules.get(duel.level).label,
+              mine ? "Best " + challengeRules.clock(mine) + "s" : "",
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return;
+          }
           $("bestl").textContent = "BEST " + runTime(best);
           $("overbest").textContent =
             "Best " + runTime(best) + " · " + levelRules.get(levelKey).label;
@@ -3344,7 +3435,7 @@
           if (!music) return;
           $("musicSettings").hidden = false;
           const player = finds.bonus ? bonusMusic : music;
-          const key = finds.bonus ? "burrow" : levelKey;
+          const key = finds.bonus ? "burrow" : runLevel;
           $("musicTitle").textContent = window.NeonRailMusic.titles[key];
           showVolume();
           if (soundOn && ac) player.play(ac, key, volume.valueAsNumber / 100);
@@ -3624,6 +3715,40 @@
           if (k === "ArrowLeft" || k === "a" || k === "A") keyL = false;
           else if (k === "ArrowRight" || k === "d" || k === "D") keyR = false;
           else if (boostRun.release(t, "key:" + k.toLowerCase())) finishBoost();
+        });
+        const challengeRules = window.NeonChallenge;
+        const share = window.NeonShare({
+          atMenu: () => state === "menu",
+          play(next) {
+            if (state !== "menu" || $("play").disabled) return;
+            duel = next;
+            start();
+          },
+          look: () => ({
+            a: "#" + THEMES[themeKey].ship[0].toString(16).padStart(6, "0"),
+            b: "#" + THEMES[themeKey].ship[1].toString(16).padStart(6, "0"),
+            ship: SHIPS[shipKey].label,
+            rank: pilot.status().title,
+          }),
+          // The drawing buffer is cleared after each frame, so draw one now.
+          snapshot() {
+            renderer.render(scene, cam);
+            const copy = document.createElement("canvas");
+            copy.width = renderer.domElement.width;
+            copy.height = renderer.domElement.height;
+            copy.getContext("2d").drawImage(renderer.domElement, 0, 0);
+            return copy;
+          },
+        });
+        $("shareRun").addEventListener("click", () => {
+          if (state !== "dead") return;
+          const time = challengeRules.hundredths(t);
+          if (time < 1) return;
+          share.open(
+            duel?.day
+              ? { ...challengeRules.daily(duel.day), time }
+              : { day: null, seed: course.seed, level: runLevel, time },
+          );
         });
         $("play").addEventListener("click", start);
         $("again").addEventListener("click", start);
@@ -4570,6 +4695,21 @@
               levelRules.order[levelRules.order.indexOf(levelKey) + 1];
             const threshold = levelRules.requirement(next)?.seconds;
             if (
+              duel?.time &&
+              !passedTarget &&
+              challengeRules.hundredths(t) > duel.time
+            ) {
+              passedTarget = true;
+              hint(
+                duel.own
+                  ? "New daily best!"
+                  : "You passed " + (duel.from || "your friend") + "!",
+                1.8,
+              );
+              tone(660, 0.3, "triangle", 0.1, 1320);
+            }
+            if (
+              !duel &&
               threshold &&
               previousUnlockTime < threshold &&
               finds.unlockTime >= threshold
@@ -4587,7 +4727,7 @@
               Math.min(1, dt * 15);
             // Scale motion and steering together. The obstacle angles and
             // distance per degree steered do not change during a boost.
-            finds.tick(t, collection.qualifyForGold);
+            finds.tick(t, duel ? undefined : collection.qualifyForGold);
             const steeringDt = boostRun.advance(previousTime, t);
             const motionDt = steeringDt * (finds.power === "warp" ? 0.6 : 1);
             omega += (target - omega) * Math.min(1, steeringDt * 12);
@@ -4607,7 +4747,7 @@
               o.z += dz;
               o.g.position.z = o.z;
               if (o.spin) {
-                o.rot += o.spin * motionDt;
+                o.rot += (o.spin * dz) / o.pace;
                 o.g.rotation.z = -o.rot;
               }
               const hitDepth = DEPTH / 2 + 0.2;
@@ -4790,6 +4930,8 @@
           renderer.render(scene, cam);
         }
         requestAnimationFrame(frame);
+        share.menu();
+        share.readLink();
         // load the art once the first frames are on screen
         setTimeout(() => art.start(), 400);
       })();

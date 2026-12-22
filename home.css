@@ -121,7 +121,7 @@ body.art-logo #menu #logo {
 }
 #menu #ships {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   margin: 0 auto clamp(6px, 1.6cqh, 18px);
   gap: 0;
 }
@@ -144,7 +144,7 @@ body.art-logo #menu #logo {
 }
 #menu #ships svg { width: 26px; height: 26px; color: var(--a); }
 #ships #hangarShip { display: none; }
-#ships #missionCount, #openVault.new-find::after {
+#ships #missionCount, #ships #dailyBadge, #openVault.new-find::after {
   position: absolute;
   top: 2px;
   left: calc(50% + 17px);
@@ -220,6 +220,41 @@ body.art-logo #menu #logo {
   cursor: pointer;
 }
 #settingsSheet #checkUpdate[hidden], #updateFeedback:empty { display: none; }
+.sheet p { margin: 8px 0; }
+.sheet .btns { margin-top: 14px; }
+.sheet .sheet-big {
+  color: var(--a);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+#shareCard {
+  position: static;
+  display: block;
+  width: auto;
+  height: min(42dvh, 380px);
+  max-width: 100%;
+  margin: 0 auto 10px;
+  border-radius: 14px;
+}
+#shareSheet label { display: block; font-size: 14px; }
+#nickname {
+  width: min(100%, 260px);
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 12px;
+  color: white;
+  font: 600 16px "Chakra Petch", system-ui, sans-serif;
+  text-align: center;
+  background: #020b22;
+  border: 1px solid #79dfff88;
+  border-radius: 12px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#nickname:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+#shareSheet .big { padding-inline: 18px; font-size: 16px; }
+#shareStatus { min-height: 1.4em; font-size: 14px; overflow-wrap: anywhere; }
 @container (orientation: landscape) and (max-height: 640px) {
   #menu:not(.hide) { padding-block: max(2px, var(--safe-top)) max(3px, var(--safe-bottom)); }
   .home-top, #menu .home-dock {
@@ -232,7 +267,7 @@ body.art-logo #menu #logo {
   .pilot-bar { grid-column: 1/-1; }
   #menu #shipName { font-size: 13px; }
   body.art-logo #menu #logo { --logo-w: min(26cqw, 205px); }
-  #menu #logo { font-size: 20px; }
+  body:not(.art-logo) #menu #logo { font-size: 20px; }
   #levelStrip { grid-template-columns: 40px 1fr 40px; }
   #menu #levelStrip .arrow { width: 40px; }
   #levelNumber { font-size: 10px; }
@@ -244,12 +279,23 @@ body.art-logo #menu #logo {
   #menu #ships { width: 100%; margin: 0; }
   #menu #ships button { font-size: 11px; }
   #menu #ships svg { width: 20px; height: 20px; }
-  #ships #missionCount { font-size: 10px; left: calc(50% + 10px); }
+  #ships #missionCount, #ships #dailyBadge { font-size: 10px; left: calc(50% + 10px); }
   #menu .home-actions { width: 100%; grid-template-columns: 42px 1fr 42px; gap: 2px; }
   #menu .menu-toggle { width: 42px; }
   #menu #play { font-size: 20px; min-height: 46px; }
   #menu #homeTiltToggle { font-size: 12px; gap: 4px; margin: 0 auto; }
   #menuFeedback, #homeTiltStatus { grid-column: 1/-1; }
+  #shareSheet[open] {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 18px;
+    align-content: start;
+    width: min(94cqw, 640px);
+    padding-bottom: 12px;
+  }
+  #shareSheet header { grid-column: 1/-1; margin-bottom: 4px; }
+  #shareSheet #shareCard { grid-row: 2 / span 5; height: min(66cqh, 300px); margin: 0; }
+  #shareSheet #nickname { justify-self: center; }
 }
 body.rotated .sheet {
   inset: 50% auto auto 50%;
@@ -269,3 +315,4 @@ body.rotated .sheet {
   #launchPad { padding: 0; }
   #shipPreview { bottom: calc(50% + 32px); }
 }
+body.rotated #shareCard { height: min(42vw, 380px); }
