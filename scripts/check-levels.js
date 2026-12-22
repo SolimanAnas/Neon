@@ -59,3 +59,18 @@ assert(
 );
 L.saveUnlockTimes(store, { ...migrated, rush: 60 });
 assert(L.unlocked("overdrive", { cruise: 10 }, L.loadUnlockTimes(store, {})));
+
+// A friend's challenge opens its own level, and the next is earned from it.
+const gift = new Set(["rush"]);
+assert(L.unlocked("rush", {}, {}, gift));
+assert(!L.unlocked("velocity", {}, {}, gift));
+assert(!L.unlocked("overdrive", {}, {}, gift));
+assert(L.unlocked("overdrive", {}, { rush: 60 }, gift));
+assert(!L.unlocked("redline", {}, { rush: 60 }, gift));
+L.saveGranted(store, gift);
+assert.deepEqual(L.loadGranted(store), gift);
+store.setItem("neonrail-challenge-levels", '["nope","rush"]');
+assert.deepEqual(L.loadGranted(store), gift);
+store.setItem("neonrail-challenge-levels", "{");
+assert.equal(L.loadGranted(store).size, 0);
+assert.equal(L.loadGranted(null).size, 0);

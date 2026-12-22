@@ -49,9 +49,9 @@ assert(powers > 300, "power-ups are offered");
 assert.notDeepEqual(plan("rush", 1, 5), plan("rush", 2, 5));
 
 // Old links name a course by its seed. If this fails because layouts changed
-// on purpose, raise VERSION in challenge.js and update both values here.
+// on purpose, raise VERSION and OLDEST in challenge.js and update this.
 assert.deepEqual(
-  [C.VERSION, digest.digest("hex").slice(0, 16)],
+  [C.OLDEST, digest.digest("hex").slice(0, 16)],
   [1, "85aed7efea3c6147"],
 );
 
@@ -123,7 +123,7 @@ assert.equal(C.decode("", day), null);
 assert.equal(C.decode("#delete", day), null);
 for (let cut = 4; cut < link.length; cut++)
   assert.equal(C.decode(link.slice(0, cut), day).error, "broken");
-assert.equal(C.decode("#c=2.anything", day).error, "newer");
+assert.equal(C.decode("#c=" + (C.VERSION + 1) + ".anything", day).error, "newer");
 assert.equal(C.decode(C.encode({ ...run, time: 0 }), day).error, "broken");
 
 // ---------- daily ----------

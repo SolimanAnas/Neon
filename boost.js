@@ -63,16 +63,18 @@
   }
 
   // Test the angular sweep only while the ship overlaps the wall's depth.
-  function sweptHit(z, dz, depth, relativeAngle, sweep, halfWidth) {
-    if (z > depth || z + dz < -depth) return false;
+  // Returns the angle left between the two, below zero for a hit.
+  function clearance(z, dz, depth, relativeAngle, sweep, halfWidth) {
+    if (z > depth || z + dz < -depth) return Infinity;
     const from = dz > 0 ? Math.max(0, (-depth - z) / dz) : 0;
     const to = dz > 0 ? Math.min(1, (depth - z) / dz) : 1;
     const mid = relativeAngle + sweep * ((from + to) / 2);
     const wrapped = Math.atan2(Math.sin(mid), Math.cos(mid));
-    return Math.abs(wrapped) < halfWidth + (Math.abs(sweep) * (to - from)) / 2;
+    return Math.abs(wrapped) - (halfWidth + (Math.abs(sweep) * (to - from)) / 2);
   }
+  const sweptHit = (...args) => clearance(...args) < 0;
 
-  const api = { DURATION, RECHARGE, Boost, hasChord, sweptHit };
+  const api = { DURATION, RECHARGE, Boost, hasChord, clearance, sweptHit };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonRailBoost = api;
 })(typeof window !== "undefined" ? window : globalThis);

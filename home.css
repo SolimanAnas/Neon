@@ -1,3 +1,26 @@
+#closeCall {
+  top: 56%;
+  left: 50%;
+  opacity: 0;
+  color: white;
+  font-size: 26px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 2px 4px #020919, 0 0 14px var(--b);
+  transform: translate(-50%, -50%);
+}
+#closeCall::after { content: " " attr(data-points); color: var(--a); }
+#closeCall.pop { animation: close-call .75s ease-out; }
+@keyframes close-call {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(.7); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+  60% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes close-call { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+}
+body:not(.in-run) #closeCall { visibility: hidden; }
 /* A single clear lane between the selectors and the thumb controls. */
 #menu:not(.hide) {
   grid-template-rows: auto minmax(112px, 1fr) auto;
@@ -237,6 +260,7 @@ body.art-logo #menu #logo {
   margin: 0 auto 10px;
   border-radius: 14px;
 }
+#challengeUnlock { color: #ffda80; font-weight: 600; }
 #shareSheet label { display: block; font-size: 14px; }
 #nickname {
   width: min(100%, 260px);

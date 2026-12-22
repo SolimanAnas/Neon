@@ -23,16 +23,22 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 
 - [x] Daily Rail, challenge links and share pictures, with no server
 
+## Near misses
+
+Pass within about 8° of a wall without touching it for a near miss. Chain them with no more than 5 seconds between each: the first pays 1 bonus point, the second 2, up to 5. From the third in a chain, time slows briefly. Everything slows together, so the course and survival time stay fair. Reduced-motion settings turn the slow motion off. Phantom Mode passes don't count. Run `node scripts/check-combo.js` to check the rules.
+
 ## Challenges and the Daily Rail
 
 Every run is planned from a seed by `course.js`. The same seed and level give the same gates, gems, hearts and power-ups at any frame rate, with or without Boost. Because of this, any run can be sent to a friend:
 
 - **Challenge a friend** on the results screen makes a link such as `/Neon/#c=…`. It holds the seed, level, time and an optional nickname. The part after `#` stays in the browser and is never sent to the host.
 - **Daily** gives everyone one course per local day. Levels run from Starter on Monday to Rush on Sunday, and are playable even while locked.
-- Bunnies do not appear in shared courses. These runs earn XP and gems but set no level records and unlock no levels.
+- The link also carries the line you flew, so your friend races a see-through ghost of your ship, drawn just ahead of theirs. `ghost.js` samples the angle every 4 units of rail as one letter, up to 360 letters (about 75 seconds on Starter). The ghost never affects collisions. Sharing a saved Daily best from the home screen sends no ghost.
+- Bunnies do not appear in shared courses. These runs earn XP and gems but do not count towards level records or unlock goals.
+- Accepting a friend's challenge unlocks that level for normal play. Levels before it stay locked, the next one is earned from it as usual, and a Redline challenge does not unlock the Eclipse ship. Daily links unlock nothing.
 - Times in links are not verified, so use them between friends, not for prizes.
 
-`node scripts/check-challenge.js` checks that courses repeat exactly and that links survive a round trip. If you change layouts on purpose, raise `VERSION` in `challenge.js` so old links are refused instead of opening a different course.
+`node scripts/check-challenge.js` checks that courses repeat exactly and that links survive a round trip. If you change layouts on purpose, raise `VERSION` and `OLDEST` in `challenge.js` so old links are refused instead of opening a different course.
 
 ## Run locally
 

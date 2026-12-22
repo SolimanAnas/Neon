@@ -7,9 +7,9 @@
  * change the course. That is what lets a link send a friend the same run.
  *
  * If a change here, in obstacles.js, levels.js, lives.js or vault.js alters
- * the layouts, scripts/check-challenge.js fails: raise VERSION in
- * challenge.js so that old links are refused instead of giving a different
- * course.
+ * the layouts, scripts/check-challenge.js fails: raise VERSION
+ * and OLDEST in challenge.js so that old links are refused instead of giving
+ * a different course.
  */
 (function (root) {
   "use strict";
