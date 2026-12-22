@@ -84,6 +84,12 @@
     return "#c=" + body + "." + hash(body).toString(36).slice(0, 4);
   }
 
+  // All shared links must open the public game, including those created
+  // inside a Capacitor WebView whose HTTPS origin is localhost.
+  function publicLink(run) {
+    return "https://solimananas.github.io/Neon/" + encode(run);
+  }
+
   // Returns null when there is no challenge, { error } for a link that
   // cannot be played, or the challenge.
   function decode(fragment, today) {
@@ -200,6 +206,7 @@
     clock,
     daily,
     encode,
+    publicLink,
     decode,
     squares,
     message,

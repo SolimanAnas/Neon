@@ -122,10 +122,7 @@ window.NeonShare = function (game) {
   const canvas = $("shareCard");
   const say = (text) => ($("shareStatus").textContent = text);
   function link() {
-    const base = /^https?:$/.test(location.protocol)
-      ? location.origin + location.pathname.replace(/index\.html$/, "")
-      : "https://solimananas.github.io/Neon/";
-    return base + rules.encode({ ...run, name: nickname.value });
+    return rules.publicLink({ ...run, name: nickname.value });
   }
   const text = () => rules.message(run, link());
 

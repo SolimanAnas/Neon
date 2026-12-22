@@ -98,6 +98,8 @@ const day = C.FIRST_DAY + 9;
 const run = { seed: 4294967295, level: "redline", time: 4723, name: "Sam" };
 const link = C.encode(run);
 assert.match(link, /^#c=[\w.-]+$/);
+assert.equal(C.publicLink(run), "https://solimananas.github.io/Neon/" + link);
+assert.deepEqual(C.decode(new URL(C.publicLink(run)).hash, day), C.decode(link, day));
 assert.deepEqual(C.decode(link, day), {
   day: null,
   number: null,
