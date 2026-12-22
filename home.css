@@ -242,7 +242,7 @@ body.art-logo #menu #logo {
   padding: 10px 8px 10px 0;
   cursor: pointer;
 }
-#settingsSheet #checkUpdate[hidden], #updateFeedback:empty { display: none; }
+#settingsSheet a[hidden], #settingsSheet #checkUpdate[hidden], #updateFeedback:empty { display: none; }
 .sheet p { margin: 8px 0; }
 .sheet .btns { margin-top: 14px; }
 .sheet .sheet-big {

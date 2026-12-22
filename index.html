@@ -1607,6 +1607,7 @@
       <input type="range" id="homeSensitivity" min="0" max="100" step="5" value="50"/>
       <p>Turn tilt on from the home screen. Recenter from Pause.</p>
       <a href="privacy.html">Privacy policy</a>
+      <a href="testers.html" id="joinTest">Become an Android test pilot</a>
       <button type="button" hidden id="checkUpdate">Check for updates</button>
       <p id="updateFeedback" role="status"></p>
     </dialog>
@@ -3504,6 +3505,12 @@
           levelButtons[levelRules.order.indexOf(previewLevel)].focus();
         };
         $("settings").onclick = () => $("settingsSheet").showModal();
+        // The Android app opens the game with its own package as referrer.
+        try {
+          if (document.referrer.startsWith("android-app://"))
+            sessionStorage.setItem("neonrail-android", "1");
+          $("joinTest").hidden = !!sessionStorage.getItem("neonrail-android");
+        } catch {}
         $("chooseTheme").onclick = () => {
           $("themeSheet").showModal();
           placeKnob();
