@@ -254,7 +254,7 @@ body.art-logo #menu #logo {
 }
 #nickname:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 #shareSheet .big { padding-inline: 18px; font-size: 16px; }
-#shareStatus { min-height: 1.4em; font-size: 14px; overflow-wrap: anywhere; }
+#shareStatus { min-height: 1.4em; font-size: 14px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 @container (orientation: landscape) and (max-height: 640px) {
   #menu:not(.hide) { padding-block: max(2px, var(--safe-top)) max(3px, var(--safe-bottom)); }
   .home-top, #menu .home-dock {
