@@ -1607,6 +1607,7 @@
       <input type="range" id="homeSensitivity" min="0" max="100" step="5" value="50"/>
       <p>Turn tilt on from the home screen. Recenter from Pause.</p>
       <a href="privacy.html">Privacy policy</a>
+      <a href="testers.html" id="joinTest">Become an Android test pilot</a>
       <button type="button" hidden id="checkUpdate">Check for updates</button>
       <p id="updateFeedback" role="status"></p>
     </dialog>
@@ -3504,6 +3505,18 @@
           levelButtons[levelRules.order.indexOf(previewLevel)].focus();
         };
         $("settings").onclick = () => $("settingsSheet").showModal();
+        // Recognize both the Play TWA and a native Capacitor wrapper.
+        const androidTestApp =
+          /^android-app:\/\/io\.github\.solimananas\.neonrail(?:\/|$)/.test(
+            document.referrer,
+          ) ||
+          window.Capacitor?.isNativePlatform?.() === true;
+        $("joinTest").hidden = androidTestApp;
+        try {
+          if (androidTestApp) sessionStorage.setItem("neonrail-android", "1");
+          $("joinTest").hidden =
+            androidTestApp || !!sessionStorage.getItem("neonrail-android");
+        } catch {}
         $("chooseTheme").onclick = () => {
           $("themeSheet").showModal();
           placeKnob();
