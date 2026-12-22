@@ -3505,11 +3505,17 @@
           levelButtons[levelRules.order.indexOf(previewLevel)].focus();
         };
         $("settings").onclick = () => $("settingsSheet").showModal();
-        // The Android app opens the game with its own package as referrer.
+        // Recognize both the Play TWA and a native Capacitor wrapper.
+        const androidTestApp =
+          /^android-app:\/\/io\.github\.solimananas\.neonrail(?:\/|$)/.test(
+            document.referrer,
+          ) ||
+          window.Capacitor?.isNativePlatform?.() === true;
+        $("joinTest").hidden = androidTestApp;
         try {
-          if (document.referrer.startsWith("android-app://"))
-            sessionStorage.setItem("neonrail-android", "1");
-          $("joinTest").hidden = !!sessionStorage.getItem("neonrail-android");
+          if (androidTestApp) sessionStorage.setItem("neonrail-android", "1");
+          $("joinTest").hidden =
+            androidTestApp || !!sessionStorage.getItem("neonrail-android");
         } catch {}
         $("chooseTheme").onclick = () => {
           $("themeSheet").showModal();
