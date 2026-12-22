@@ -90,10 +90,13 @@
       ? { previous: order[i - 1], points: 10 }
       : { previous: order[i - 1], seconds: 60 };
   };
-  const unlocked = (key, points, times) => {
+  // `granted` holds levels opened by a friend's challenge. The levels before
+  // one stay locked, and the next one is earned from it as usual.
+  const unlocked = (key, points, times, granted) => {
     const end = order.indexOf(key);
     if (end < 0) return false;
-    for (let i = 2; i <= end; i++) {
+    for (let i = end; i >= 2; i--) {
+      if (granted?.has(order[i])) return true;
       const req = requirement(order[i]);
       const earned = req.seconds
         ? times?.[req.previous]
@@ -151,6 +154,20 @@
     return times;
   }
 
+  const grantedKey = "neonrail-challenge-levels";
+  function loadGranted(storage) {
+    try {
+      const saved = JSON.parse(storage.getItem(grantedKey));
+      if (Array.isArray(saved)) return new Set(saved.filter(valid));
+    } catch {}
+    return new Set();
+  }
+  function saveGranted(storage, granted) {
+    try {
+      storage.setItem(grantedKey, JSON.stringify([...granted]));
+    } catch {}
+  }
+
   const api = {
     profiles,
     defaultLevel,
@@ -166,6 +183,8 @@
     bestKey,
     loadUnlockTimes,
     saveUnlockTimes,
+    loadGranted,
+    saveGranted,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonRailLevels = api;

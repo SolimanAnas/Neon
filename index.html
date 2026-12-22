@@ -1329,6 +1329,7 @@
     <div class="hud side" id="sr">&#x203a;</div>
     <div class="hud" id="hint"></div>
     <div class="hud" id="powerHud" hidden></div>
+    <div class="hud" id="closeCall" aria-hidden="true"></div>
     <dialog id="vault" aria-labelledby="vaultTitle">
       <header>
         <h2 id="vaultTitle">Vault</h2>
@@ -1628,6 +1629,7 @@
       <p id="challengeFrom"></p>
       <p class="sheet-big" id="challengeTime"></p>
       <p id="challengeLevel"></p>
+      <p id="challengeUnlock"></p>
       <p>You get the same gates, gems and power-ups. Hold the left or right side to steer. Hold both to boost.</p>
       <div class="btns">
         <button type="button" class="big" id="acceptChallenge" autofocus>Beat it</button>
@@ -1747,6 +1749,7 @@
     <script src="levels.js"></script>
     <script src="lives.js"></script>
     <script src="boost.js"></script>
+    <script src="combo.js"></script>
     <script src="tilt.js"></script>
     <script src="pilot.js"></script>
     <script src="fleet.js"></script>
@@ -1754,6 +1757,7 @@
     <script src="vault.js"></script>
     <script src="vault-view.js"></script>
     <script src="course.js"></script>
+    <script src="ghost.js"></script>
     <script src="challenge.js"></script>
     <script src="share.js"></script>
     <script src="music.js"></script>
@@ -1947,6 +1951,9 @@
         const levelPoints = {};
         const bestTimes = {};
         let unlockTimes = {};
+        let granted = new Set();
+        const levelOpen = (key) =>
+          levelRules.unlocked(key, levelPoints, unlockTimes, granted);
         try {
           const saved = JSON.parse(
             localStorage.getItem("neonrail-level-points") || "{}",
@@ -1962,8 +1969,9 @@
             if (Number.isFinite(value) && value > 0) bestTimes[key] = value;
           }
           unlockTimes = levelRules.loadUnlockTimes(localStorage, bestTimes);
+          granted = levelRules.loadGranted(localStorage);
           const savedLevel = localStorage.getItem("neonrail-level");
-          if (levelRules.unlocked(savedLevel, levelPoints, unlockTimes))
+          if (levelOpen(savedLevel))
             levelKey = savedLevel;
         } catch {}
         function readBest() {
@@ -2512,7 +2520,7 @@
           if (cleared <= (levelPoints[levelKey] || 0)) return;
           const next = levelRules.order[levelRules.order.indexOf(levelKey) + 1];
           const wasOpen =
-            next && levelRules.unlocked(next, levelPoints, unlockTimes);
+            next && levelOpen(next);
           levelPoints[levelKey] = cleared;
           try {
             localStorage.setItem(
@@ -2522,11 +2530,29 @@
           } catch {}
           announceUnlock(next, wasOpen);
         }
+        // Points only. The run clock and records are not affected.
+        function nearMiss(obstacle, now) {
+          const bonus = combo.pass(t, obstacle.near);
+          if (!bonus) return;
+          points += bonus;
+          $("runPoints").textContent = points + " PTS";
+          closeCall.textContent =
+            combo.count > 1 ? "CLOSE ×" + combo.count : "CLOSE!";
+          closeCall.dataset.points = "+" + bonus;
+          closeCall.classList.remove("pop");
+          void closeCall.offsetWidth;
+          closeCall.classList.add("pop");
+          closeAt = now;
+          // Everything slows together, so the course and timing stay fair.
+          if (combo.count >= 3 && !reduceMotion.matches) slowUntil = now + 280;
+          const pitch = 620 * 2 ** (Math.min(combo.count, 8) / 6);
+          tone(pitch, 0.16, "triangle", 0.09, pitch * 1.5);
+        }
         function announceUnlock(next, wasOpen) {
           if (
             next &&
             !wasOpen &&
-            levelRules.unlocked(next, levelPoints, unlockTimes)
+            levelOpen(next)
           ) {
             unlockedThisRun = levelRules.get(next).label;
             hint(unlockedThisRun + " unlocked!", 2.4);
@@ -2558,6 +2584,13 @@
         let hintTimer = 0;
         const continueHeart = $("continueHeart");
         const boostRun = new boostRules.Boost();
+        const recorder = new window.NeonGhost.Recorder();
+        let flown = 0,
+          rival = null;
+        const combo = new window.NeonCombo.Combo();
+        const closeCall = $("closeCall");
+        let closeAt = -Infinity,
+          slowUntil = 0;
         let boostPower = 0;
         let boostState = "";
         const vaultRules = window.NeonVault;
@@ -2578,7 +2611,13 @@
             collection.found.has(key),
           );
           return pilot.requirements(
-            levelRules.unlocked("redline", levelPoints, unlockTimes),
+            // Eclipse has to be earned: a Redline challenge does not count.
+            levelRules.unlocked(
+              "redline",
+              levelPoints,
+              unlockTimes,
+              new Set([...granted].filter((key) => key !== "redline")),
+            ),
             rabbits.length,
           );
         }
@@ -2854,6 +2893,79 @@
           hintTimer = secs;
         }
 
+        // A friend's ghost flies the line they flew, a little ahead so it stays
+        // on screen when you split up. It is only drawn: nothing collides.
+        const GHOST_LEAD = 5;
+        const rivalShip = new THREE.Group();
+        rivalShip.visible = false;
+        rivalShip.scale.setScalar(1.5);
+        world.add(rivalShip);
+        const rivalMat = new THREE.MeshBasicMaterial({
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        {
+          const wing = new THREE.Shape();
+          wing.moveTo(0, 0.3);
+          wing.lineTo(0.27, -0.2);
+          wing.lineTo(0, -0.08);
+          wing.lineTo(-0.27, -0.2);
+          const hull = new THREE.Mesh(new THREE.ShapeGeometry(wing), rivalMat);
+          hull.rotation.x = -Math.PI / 2 + 0.3;
+          rivalShip.add(hull);
+        }
+        const rivalLabel = document.createElement("canvas");
+        rivalLabel.width = 512;
+        rivalLabel.height = 96;
+        const rivalTag = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: new THREE.CanvasTexture(rivalLabel),
+            transparent: true,
+            depthWrite: false,
+            fog: false,
+          }),
+        );
+        rivalTag.scale.set(1.28, 0.24, 1);
+        rivalTag.position.y = 0.34;
+        rivalShip.add(rivalTag);
+
+        function placeRival() {
+          rivalShip.visible = false;
+          if (!rival || state === "menu" || finds.bonus) return;
+          const angle = rival.at(flown + GHOST_LEAD);
+          if (angle === null) return;
+          rivalShip.visible = true;
+          rivalShip.position.set(
+            Math.sin(angle) * (R + 0.12),
+            Math.cos(angle) * (R + 0.12),
+            -GHOST_LEAD,
+          );
+          rivalShip.rotation.z = -angle;
+          // Fade it on the player's own line, to keep the view ahead clear.
+          const apart = Math.min(1, Math.abs(wrap(angle - theta)) / 0.4);
+          rivalMat.opacity = 0.35 + 0.35 * apart;
+          rivalTag.material.opacity = 0.45 + 0.5 * apart;
+        }
+        function setRival() {
+          rival = duel?.ghost ? window.NeonGhost.play(duel.ghost) : null;
+          if (!rival) return;
+          const color = "#" + THEMES[themeKey].ship[1].toString(16).padStart(6, "0");
+          rivalMat.color.set(color);
+          const g = rivalLabel.getContext("2d");
+          g.clearRect(0, 0, 512, 96);
+          g.font = '700 54px "Chakra Petch", system-ui, sans-serif';
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          g.lineWidth = 10;
+          g.strokeStyle = "#020919";
+          g.fillStyle = "#ffffff";
+          const name = duel.from || "Friend";
+          g.strokeText(name, 256, 50, 490);
+          g.fillText(name, 256, 50, 490);
+          rivalTag.material.map.needsUpdate = true;
+        }
+
         function setPhantom(on) {
           const hull = shipModels[shipKey].userData.hull || shipMat;
           if (hull.transparent === on) return;
@@ -3024,6 +3136,12 @@
           unlockedThisRun = null;
           $("runPoints").textContent = "0 PTS";
           boostRun.reset();
+          recorder.reset();
+          flown = 0;
+          setRival();
+          combo.reset();
+          slowUntil = 0;
+          closeCall.classList.remove("pop");
           boostPower = 0;
           renderBoost();
           speed = runProfile.start;
@@ -3075,7 +3193,7 @@
             finds.unlockTime <= (unlockTimes[levelKey] || 0)
           )
             return;
-          const wasOpen = levelRules.unlocked(next, levelPoints, unlockTimes);
+          const wasOpen = levelOpen(next);
           unlockTimes[levelKey] = finds.unlockTime;
           try {
             levelRules.saveUnlockTimes(localStorage, unlockTimes);
@@ -3085,6 +3203,7 @@
 
         function crash(obstacle, impactSpeed) {
           state = "dead";
+          combo.crash();
           music?.pause();
           impact = {
             at: performance.now(),
@@ -3156,7 +3275,13 @@
             }
           }
           $("overPoints").textContent =
-            points === 1 ? "1 point" : points + " points";
+            (points === 1 ? "1 point" : points + " points") +
+            (combo.total
+              ? " · " +
+                combo.total +
+                (combo.total === 1 ? " near miss" : " near misses") +
+                (combo.longest > 1 ? " · best ×" + combo.longest : "")
+              : "");
           $("overBoost").textContent =
             boostRun.total.toFixed(1) +
             "s boosted · +" +
@@ -3267,7 +3392,7 @@
             const active = button.dataset.level === levelKey;
             button.tabIndex = active ? 0 : -1;
             const key = button.dataset.level;
-            const open = levelRules.unlocked(key, levelPoints, unlockTimes);
+            const open = levelOpen(key);
             button.setAttribute("aria-checked", String(active));
             button.setAttribute("aria-disabled", String(!open));
             const req = levelRules.requirement(key);
@@ -3282,7 +3407,7 @@
           const next = levelRules.order[levelRules.order.indexOf(levelKey) + 1];
           const req = levelRules.requirement(next);
           $("levelHint").textContent =
-            req && !levelRules.unlocked(next, levelPoints, unlockTimes)
+            req && !levelOpen(next)
               ? (req.seconds
                   ? "Log 60 seconds without time or wall assists"
                   : "Clear " + req.points + " gates") +
@@ -3319,7 +3444,7 @@
           if (state !== "menu" || !levelRules.valid(button.dataset.level))
             return;
           if (
-            !levelRules.unlocked(button.dataset.level, levelPoints, unlockTimes)
+            !levelOpen(button.dataset.level)
           ) {
             $("levelHint").textContent = lockHint(
               levelRules.requirement(button.dataset.level),
@@ -3719,10 +3844,19 @@
         const challengeRules = window.NeonChallenge;
         const share = window.NeonShare({
           atMenu: () => state === "menu",
+          levelOpen,
           play(next) {
             if (state !== "menu" || $("play").disabled) return;
+            const opens = !next.day && !levelOpen(next.level);
+            if (opens) {
+              granted.add(next.level);
+              try {
+                levelRules.saveGranted(localStorage, granted);
+              } catch {}
+            }
             duel = next;
             start();
+            if (opens) hint(levelRules.get(next.level).label + " unlocked!", 2);
           },
           look: () => ({
             a: "#" + THEMES[themeKey].ship[0].toString(16).padStart(6, "0"),
@@ -3746,8 +3880,18 @@
           if (time < 1) return;
           share.open(
             duel?.day
-              ? { ...challengeRules.daily(duel.day), time }
-              : { day: null, seed: course.seed, level: runLevel, time },
+              ? {
+                  ...challengeRules.daily(duel.day),
+                  time,
+                  ghost: recorder.line,
+                }
+              : {
+                  day: null,
+                  seed: course.seed,
+                  level: runLevel,
+                  time,
+                  ghost: recorder.line,
+                },
           );
         });
         $("play").addEventListener("click", start);
@@ -4651,7 +4795,8 @@
         function frame(now) {
           requestAnimationFrame(frame);
           const frameMs = now - last;
-          const dt = Math.min(0.05, frameMs / 1000);
+          const slow = state === "play" && now < slowUntil ? 0.45 : 1;
+          const dt = Math.min(0.05, frameMs / 1000) * slow;
           last = now;
           // Give slower mobile GPUs back frame time instead of keeping a
           // hard quality target. Ignore startup, menus, and isolated spikes.
@@ -4739,6 +4884,8 @@
             }
 
             dz = speed * motionDt;
+            flown += dz;
+            recorder.add(flown, theta);
             moveHearts(dz, now, previousTheta);
             for (let i = obs.length - 1; i >= 0; i--) {
               const o = obs[i];
@@ -4767,16 +4914,18 @@
                 o.z >= -hitDepth
               ) {
                 for (const p of o.parts) {
-                  if (
-                    boostRules.sweptHit(
-                      previousZ,
-                      dz,
-                      hitDepth,
-                      previousTheta - (p.c + previousRot),
-                      theta - previousTheta - (o.rot - previousRot),
-                      p.w + 0.07,
-                    )
-                  ) {
+                  const space = boostRules.clearance(
+                    previousZ,
+                    dz,
+                    hitDepth,
+                    previousTheta - (p.c + previousRot),
+                    theta - previousTheta - (o.rot - previousRot),
+                    p.w + 0.07,
+                  );
+                  // Skimming a wall is only daring if it could hurt.
+                  if (space >= 0 && finds.power !== "phantom")
+                    o.near = Math.min(o.near ?? Infinity, space);
+                  if (space < 0) {
                     if (finds.power === "phantom") {
                       o.phased = true;
                       break;
@@ -4798,6 +4947,7 @@
               if (!o.broken && o.z > hitDepth && state === "play") {
                 const crossed =
                   dz > 0 ? Math.max(0, (hitDepth - previousZ) / dz) : 0;
+                if (!o.counted && !o.hit && !o.phased) nearMiss(o, now);
                 awardPoint(o, previousTime + dt * Math.min(1, crossed));
               }
               if (o.z > 7) {
@@ -4886,6 +5036,7 @@
           document.body.classList.toggle("in-run", state === "play");
           horizon.rotation.z = Math.sin(theta) * 0.085;
 
+          placeRival();
           world.rotation.z = theta;
           // The Sunset sun and glow belong to the distant city, not the rail.
           const skyRoll = themeKey === "sun" ? horizon.rotation.z : theta;
@@ -4913,6 +5064,8 @@
           // Pitch the nose up slightly so the wing profile stays legible.
           ship.rotation.x = state === "menu" ? 0.24
             : launchZ ? 0.24 * launch : 0;
+          if (state === "play" && !reduceMotion.matches)
+            cam.position.z -= Math.exp((closeAt - now) / 110) * 0.16;
           if (state === "dead" && impact && !reduceMotion.matches) {
             const age = Math.max(0, (now - impact.at) / 1000);
             const rebound = 5.6 * age * Math.exp(-age * 7);

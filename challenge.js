@@ -8,8 +8,12 @@
   const node = typeof module !== "undefined" && module.exports;
   const levels = node ? require("./levels.js") : root.NeonRailLevels;
 
-  // Raise this whenever the same seed would give a different course.
-  const VERSION = 1;
+  const ghosts = node ? require("./ghost.js") : root.NeonGhost;
+
+  // Version 1 is a plain link and version 2 adds a ghost. If the same seed
+  // would ever give a different course, raise VERSION and set OLDEST to it.
+  const VERSION = 2;
+  const OLDEST = 1;
   const FIRST_DAY = 20809; // 22 December 2026, in days since 1970
   const MAX_TIME = 3600 * 100; // hundredths of a second
   const NAME_LENGTH = 16;
@@ -75,11 +79,13 @@
     const course = Number.isInteger(run.day)
       ? "d" + run.day.toString(36)
       : levels.order.indexOf(run.level) + run.seed.toString(36);
+    const ghost = ghosts.valid(run.ghost) ? run.ghost : null;
     const body = [
-      VERSION,
+      ghost ? 2 : 1,
       course,
       run.time.toString(36),
       pack(cleanName(run.name)),
+      ...(ghost ? [ghost] : []),
     ].join(".");
     return "#c=" + body + "." + hash(body).toString(36).slice(0, 4);
   }
@@ -98,14 +104,15 @@
     const version = Number(body.split(".")[0]);
     if (Number.isInteger(version) && version > VERSION)
       return { error: "newer" };
-    if (Number.isInteger(version) && version > 0 && version < VERSION)
+    if (Number.isInteger(version) && version > 0 && version < OLDEST)
       return { error: "older" };
-    const parts = /^(\d+)\.([0-9a-z]+)\.([0-9a-z]+)\.([\w-]*)\.([0-9a-z]+)$/.exec(
-      body,
-    );
+    const parts =
+      /^(\d+)\.([0-9a-z]+)\.([0-9a-z]+)\.([\w-]*)(?:\.([\w-]+))?\.([0-9a-z]+)$/.exec(
+        body,
+      );
     if (!parts) return { error: "broken" };
     const signed = body.slice(0, body.lastIndexOf("."));
-    if (hash(signed).toString(36).slice(0, 4) !== parts[5])
+    if (hash(signed).toString(36).slice(0, 4) !== parts[6])
       return { error: "broken" };
     const time = parseInt(parts[3], 36);
     if (!(time > 0 && time <= MAX_TIME)) return { error: "broken" };
@@ -113,17 +120,18 @@
     try {
       from = cleanName(unpack(parts[4]));
     } catch {}
+    const ghost = ghosts.valid(parts[5]) ? { ghost: parts[5] } : {};
     if (parts[2][0] === "d") {
       const day = parseInt(parts[2].slice(1), 36);
       // Allow a friend whose local date is already tomorrow.
       if (!(day >= FIRST_DAY && day <= today + 1)) return { error: "broken" };
-      return { ...daily(day), time, from };
+      return { ...daily(day), time, from, ...ghost };
     }
     const level = levels.order[Number(parts[2][0])];
     const seed = parseInt(parts[2].slice(1), 36);
     if (!level || !(seed >= 0 && seed <= 0xffffffff))
       return { error: "broken" };
-    return { day: null, number: null, seed, level, time, from };
+    return { day: null, number: null, seed, level, time, from, ...ghost };
   }
 
   // One square for each 10 seconds started, then the crash.
@@ -198,6 +206,7 @@
 
   const api = {
     VERSION,
+    OLDEST,
     FIRST_DAY,
     WEEK,
     NAME_LENGTH,

@@ -74,7 +74,12 @@ window.NeonShare = function (game) {
   function readLink() {
     const found = rules.decode(location.hash, today());
     if (!found) return;
-    // Clear it, so a reload or a later run does not offer it again.
+    incoming = found;
+    receive();
+  }
+  // The link stays in the address until it is answered, so a phone that
+  // reloads the page first does not lose the challenge.
+  function clearLink() {
     try {
       history.replaceState(
         history.state,
@@ -82,13 +87,12 @@ window.NeonShare = function (game) {
         location.pathname + location.search,
       );
     } catch {}
-    incoming = found;
-    receive();
   }
   function receive() {
     if (!incoming || !game.atMenu()) return;
     if (incoming.error) {
       $("menuFeedback").textContent = problems[incoming.error];
+      clearLink();
       incoming = null;
       return;
     }
@@ -100,17 +104,24 @@ window.NeonShare = function (game) {
     $("challengeLevel").textContent =
       (incoming.day ? "Daily Rail #" + incoming.number + " · " : "") +
       levels.get(incoming.level).label;
+    const opens = !incoming.day && !game.levelOpen(incoming.level);
+    $("challengeUnlock").hidden = !opens;
+    $("challengeUnlock").textContent =
+      "🔓 Accept to unlock " + levels.get(incoming.level).label;
     $("challengeSheet").showModal();
   }
   $("acceptChallenge").onclick = () => {
     const challenge = incoming;
     incoming = null;
+    clearLink();
     $("challengeSheet").close();
     if (challenge) game.play(challenge);
   };
   $("challengeSheet").addEventListener("close", () => {
     // A second link reopens the sheet before this event arrives.
-    if (!$("challengeSheet").open) incoming = null;
+    if ($("challengeSheet").open || !incoming) return;
+    incoming = null;
+    clearLink();
   });
   addEventListener("hashchange", readLink);
 

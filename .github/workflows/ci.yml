@@ -33,3 +33,5 @@ jobs:
           node scripts/check-tilt.js
           node scripts/check-fleet.js
           node scripts/check-challenge.js
+          node scripts/check-combo.js
+          node scripts/check-ghost.js
