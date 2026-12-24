@@ -1606,10 +1606,27 @@
       <label for="homeSensitivity">Tilt sensitivity <output id="homeValue" for="homeSensitivity"></output></label>
       <input type="range" id="homeSensitivity" min="0" max="100" step="5" value="50"/>
       <p>Turn tilt on from the home screen. Recenter from Pause.</p>
+      <button type="button" id="openProgress" aria-haspopup="dialog">Back up or restore progress</button>
       <a href="privacy.html">Privacy policy</a>
       <a href="testers.html" id="joinTest">Become an Android test pilot</a>
       <button type="button" hidden id="checkUpdate">Check for updates</button>
       <p id="updateFeedback" role="status"></p>
+    </dialog>
+    <dialog class="sheet" id="progressSheet" aria-labelledby="progressTitle">
+      <header><strong id="progressTitle">Transfer progress</strong><form method="dialog">
+        <button aria-label="Close Transfer progress" autofocus>×</button>
+      </form></header>
+      <p>Moving from the old Android app? Open Neon Rail in the same browser you played in, then export there and restore here. Nothing is uploaded.</p>
+      <div class="btns">
+        <button type="button" class="big ghost" id="copyProgress">Copy backup</button>
+        <button type="button" class="big ghost" id="saveProgress">Download backup file</button>
+      </div>
+      <label for="progressCode">Paste backup text</label>
+      <textarea id="progressCode" rows="3" spellcheck="false" autocomplete="off" maxlength="65536"></textarea>
+      <label for="progressFile">Or choose a backup file</label>
+      <input type="file" id="progressFile" accept=".json,application/json,text/plain" />
+      <button type="button" class="big" id="applyProgress">Restore progress</button>
+      <p id="progressStatus" role="status"></p>
     </dialog>
     <dialog class="sheet" id="dailySheet" aria-labelledby="dailyTitle">
       <header><strong id="dailyTitle">Daily Rail</strong><form method="dialog">
@@ -5121,6 +5138,8 @@
         setTimeout(() => art.start(), 400);
       })();
     </script>
+    <script src="progress.js"></script>
+    <script src="progress-view.js"></script>
     <script src="updates.js"></script>
   </body>
 </html>

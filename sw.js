@@ -10,6 +10,8 @@ const files = [
   "info.css",
   "assets/ui/wordmark.svg",
   "native.js",
+  "progress.js",
+  "progress-view.js",
   "obstacles.js",
   "levels.js",
   "lives.js",

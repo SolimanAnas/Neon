@@ -73,24 +73,85 @@
 
   // ---------- Back button and links ----------
   let game = null;
-  App.addListener("appUrlOpen", ({ url }) => {
-    const hash = challengeHash(url);
+  let pending = "";
+  let sawOpenEvent = false;
+  const launchKey = "neon-native-launch-url";
+  const gamePage = /\/(?:index\.html)?$/.test(location.pathname);
+  function deliver(address) {
+    const hash = challengeHash(address);
     if (!hash) return;
     if (game) game.openLink(hash);
+    else if (gamePage) pending = hash; // wait for the game to initialize
     else location.href = "./" + hash; // from the privacy or support page
+  }
+  function rememberLaunch(url) {
+    try {
+      sessionStorage.setItem(launchKey, url);
+    } catch {}
+  }
+  // A late Capacitor Bridge.reset() can remove listeners registered during
+  // page startup. Rebind after the page settles and on resume, keeping just
+  // the newest callback active even if the previous removal is delayed.
+  function listener(name, callback) {
+    let generation = 0, subscription;
+    return () => {
+      const mine = ++generation;
+      const previous = subscription;
+      try {
+        subscription = Promise.resolve(App.addListener(name, (event) => {
+          if (mine === generation) callback(event);
+        }));
+        subscription.catch(() => {});
+        previous?.then((handle) => handle?.remove?.()).catch(() => {});
+      } catch {}
+    };
+  }
+  const listenLinks = listener("appUrlOpen", ({ url }) => {
+    if (!challengeHash(url)) return;
+    sawOpenEvent = true;
+    rememberLaunch(url);
+    deliver(url);
   });
+  listenLinks();
+  // Android delivers a cold-start intent through getLaunchUrl, not just
+  // appUrlOpen. A later live event wins over a stale startup result.
+  App.getLaunchUrl?.().then((launch) => {
+    const url = launch?.url;
+    if (sawOpenEvent || !challengeHash(url)) return;
+    try {
+      if (sessionStorage.getItem(launchKey) === url) return;
+    } catch {}
+    rememberLaunch(url);
+    deliver(url);
+  }).catch(() => {});
   function back() {
     const open = [...document.querySelectorAll("dialog[open]")];
     if (open.length) open.at(-1).close();
     else if (!game.back()) App.minimizeApp();
   }
 
+  const listenBack = listener("backButton", back);
+  function refreshListeners() {
+    listenLinks();
+    if (game) listenBack();
+  }
+  const settle = () => [300, 1500].forEach((delay) => setTimeout(refreshListeners, delay));
+  if (document.readyState === "complete") settle();
+  else root.addEventListener("load", settle, { once: true });
+  root.addEventListener("pageshow", (event) => { if (event.persisted) refreshListeners(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshListeners(); });
+
   root.NeonNative = {
     // The game passes openLink(hash) and back(), which returns false when
     // there is nothing left to go back to.
     connect(handlers) {
       game = handlers;
-      App.addListener("backButton", back);
+      listenBack();
+      if (pending) {
+        const hash = pending;
+        pending = "";
+        game.openLink(hash);
+      }
     },
   };
 })(window);
