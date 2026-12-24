@@ -1,0 +1,101 @@
+const assert = require("node:assert/strict");
+const progress = require("../progress.js");
+const levels = require("../levels.js");
+const storage = (entries = {}) => {
+  const values = new Map(Object.entries(entries));
+  return {
+    values,
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  };
+};
+const save = {
+  ...Object.fromEntries(levels.order.map((key) => [levels.bestKey(key), "123.45"])),
+  "neonrail-level-points": '{"starter":17,"cruise":29}',
+  "neonrail-unlock-times": '{"velocity":103.31}',
+  "neonrail-challenge-levels": '["rush","redline"]',
+  "neonrail-vault": '{"found":["white","gold"],"goldenRuns":20,"trail":"gold"}',
+  "neonrail-pilot-v1": '{"xp":1234,"gems":99,"gates":252,"shattered":7,"longest":61,"owned":["solar"],"trail":"solar","daily":{"serial":20812,"scores":{"gates":20}},"weekly":{"serial":2973,"scores":{"gems":50}}}',
+  "neonrail-daily-v1": '{"day":20812,"best":1234,"tries":4}',
+  "neonrail-level": "rush",
+  "neonrail-theme": "aurora",
+  "neonrail-ship": "phantomX",
+  "neonrail-sound": "off",
+  "neonrail-music-volume": "55",
+  "neonrail-tilt-sensitivity": "65",
+  "neonrail-nickname": "فارس",
+};
+assert.equal(Object.keys(save).length, progress.keys.length);
+const old = storage({ ...save, "sibling-app": "untouched", "neonrail-unknown": "not exported" });
+const backup = progress.exportSave(old);
+assert.deepEqual(progress.parse(backup), save);
+const next = storage({ "neonrail-best": "1", "sibling-app": "kept", "neonrail-unknown": "kept" });
+progress.restore(next, backup);
+assert.deepEqual(Object.fromEntries(next.values), { ...save, "sibling-app": "kept", "neonrail-unknown": "kept" });
+assert.equal(old.values.get("sibling-app"), "untouched");
+for (const broken of [
+  "not json",
+  JSON.stringify({ app: "Neon Rail", version: 2, saves: save }),
+  JSON.stringify({ app: "Neon Rail", version: 1, saves: { ...save, "other-app": "oops" } }),
+  JSON.stringify({ app: "Neon Rail", version: 1, saves: { ...save, "neonrail-pilot-v1": "null" } }),
+  JSON.stringify({ app: "Neon Rail", version: 1, saves: { ...save, "neonrail-best": "-5" } }),
+  "x".repeat(progress.maxLength + 1),
+]) {
+  const before = [...next.values];
+  assert.throws(() => progress.restore(next, broken));
+  assert.deepEqual([...next.values], before);
+}
+const sparse = storage({ "neonrail-best": "8.5" });
+progress.restore(next, progress.exportSave(sparse));
+assert.equal(next.getItem("neonrail-pilot-v1"), null);
+assert.equal(next.getItem("sibling-app"), "kept");
+let fail = true;
+const limited = storage({ "neonrail-best": "8.5", "sibling-app": "kept" });
+const set = limited.setItem;
+limited.setItem = (key, value) => {
+  if (fail && key === "neonrail-pilot-v1") { fail = false; throw Error("QuotaExceeded"); }
+  set(key, value);
+};
+assert.throws(() => progress.restore(limited, backup), /Previous saves were kept/);
+assert.deepEqual(Object.fromEntries(limited.values), { "neonrail-best": "8.5", "sibling-app": "kept" });
+console.log("Progress: all 18 current save keys, exact transfer, sparse restore, validation, sibling isolation and rollback passed.");
+
+// Drive the actual Settings transfer handlers with lightweight DOM doubles.
+const vm = require("node:vm");
+const fs = require("node:fs");
+const ids = new Map();
+function element(id) {
+  if (!ids.has(id)) ids.set(id, {
+    value: "", files: [], textContent: "", listeners: {},
+    addEventListener(name, fn) { this.listeners[name] = fn; },
+    focus() {}, select() {}, showModal() { this.open = true; },
+    close() { this.open = false; this.listeners.close?.(); },
+  });
+  return ids.get(id);
+}
+let reloads = 0, copied = "";
+const uiStore = storage({ "neonrail-best": "7", "other-app": "kept" });
+vm.runInNewContext(fs.readFileSync(require.resolve("../progress-view.js"), "utf8"), {
+  window: { NeonProgress: progress, Capacitor: { isNativePlatform: () => true } },
+  document: { getElementById: element },
+  navigator: { clipboard: { writeText: async (text) => { copied = text; } } },
+  localStorage: uiStore, location: { reload: () => reloads++ },
+});
+(async () => {
+  element("openProgress").onclick();
+  assert(element("progressSheet").open);
+  await element("copyProgress").onclick();
+  assert.equal(progress.parse(copied)["neonrail-best"], "7");
+  element("progressFile").files = [{ size: backup.length, text: async () => backup }];
+  await element("progressFile").listeners.change();
+  assert.equal(element("progressCode").value, backup);
+  element("applyProgress").onclick();
+  assert.equal(reloads, 0);
+  assert.equal(uiStore.getItem("neonrail-best"), "7");
+  element("applyProgress").onclick();
+  assert.equal(reloads, 1);
+  assert.equal(uiStore.getItem("neonrail-best"), "123.45");
+  assert.equal(uiStore.getItem("other-app"), "kept");
+  console.log("Transfer UI: copy, file selection, explicit confirmation, restore and reload passed.");
+})().catch((error) => { console.error(error); process.exitCode = 1; });

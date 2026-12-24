@@ -1,0 +1,157 @@
+/*
+ * Android app support. In a browser this file does nothing.
+ * The Capacitor WebView has no share sheet, no landscape lock and no address
+ * bar, so the native plugins stand in for them behind the same web APIs.
+ */
+(function (root) {
+  "use strict";
+  const capacitor = root.Capacitor;
+  if (capacitor?.isNativePlatform?.() !== true) return;
+  const { App, Filesystem, ScreenOrientation, Share } = capacitor.Plugins;
+
+  // Challenge links open the public game address. Returns the "#c=" part.
+  function challengeHash(address) {
+    try {
+      const url = new URL(address);
+      const game =
+        url.origin === "https://solimananas.github.io" &&
+        /^\/Neon\/(?:index\.html)?$/.test(url.pathname);
+      return game && url.hash.startsWith("#c=") ? url.hash : "";
+    } catch {
+      return "";
+    }
+  }
+
+  // ---------- share sheet ----------
+  function base64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+  }
+  async function share({ text, files = [] }) {
+    try {
+      const saved = [];
+      for (const file of files) {
+        const { uri } = await Filesystem.writeFile({
+          path: file.name,
+          data: await base64(file),
+          directory: "CACHE",
+        });
+        saved.push(uri);
+      }
+      await Share.share({ text, ...(saved.length ? { files: saved } : {}) });
+    } catch (error) {
+      // Same error name as the web API when the player closes the sheet.
+      if (/cancel/i.test(error?.message || ""))
+        throw new DOMException("Share canceled", "AbortError");
+      throw error;
+    }
+  }
+  const define = (target, name, value) =>
+    Object.defineProperty(target, name, { configurable: true, value });
+  define(navigator, "share", share);
+  define(navigator, "canShare", () => true);
+
+  // ---------- landscape ----------
+  // The app is always full screen, and the WebView leaves HTML full screen
+  // straight away, so the landscape button only needs the rotation lock.
+  define(document.documentElement, "requestFullscreen", undefined);
+  define(document.documentElement, "webkitRequestFullscreen", undefined);
+  if (screen.orientation) {
+    define(screen.orientation, "lock", (orientation) =>
+      ScreenOrientation.lock({ orientation }),
+    );
+    define(screen.orientation, "unlock", () => {
+      ScreenOrientation.unlock().catch(() => {});
+    });
+  }
+  // A page reload forgets the landscape button, so forget the lock too.
+  ScreenOrientation.unlock().catch(() => {});
+
+  // ---------- Back button and links ----------
+  let game = null;
+  let pending = "";
+  let sawOpenEvent = false;
+  const launchKey = "neon-native-launch-url";
+  const gamePage = /\/(?:index\.html)?$/.test(location.pathname);
+  function deliver(address) {
+    const hash = challengeHash(address);
+    if (!hash) return;
+    if (game) game.openLink(hash);
+    else if (gamePage) pending = hash; // wait for the game to initialize
+    else location.href = "./" + hash; // from the privacy or support page
+  }
+  function rememberLaunch(url) {
+    try {
+      sessionStorage.setItem(launchKey, url);
+    } catch {}
+  }
+  // A late Capacitor Bridge.reset() can remove listeners registered during
+  // page startup. Rebind after the page settles and on resume, keeping just
+  // the newest callback active even if the previous removal is delayed.
+  function listener(name, callback) {
+    let generation = 0, subscription;
+    return () => {
+      const mine = ++generation;
+      const previous = subscription;
+      try {
+        subscription = Promise.resolve(App.addListener(name, (event) => {
+          if (mine === generation) callback(event);
+        }));
+        subscription.catch(() => {});
+        previous?.then((handle) => handle?.remove?.()).catch(() => {});
+      } catch {}
+    };
+  }
+  const listenLinks = listener("appUrlOpen", ({ url }) => {
+    if (!challengeHash(url)) return;
+    sawOpenEvent = true;
+    rememberLaunch(url);
+    deliver(url);
+  });
+  listenLinks();
+  // Android delivers a cold-start intent through getLaunchUrl, not just
+  // appUrlOpen. A later live event wins over a stale startup result.
+  App.getLaunchUrl?.().then((launch) => {
+    const url = launch?.url;
+    if (sawOpenEvent || !challengeHash(url)) return;
+    try {
+      if (sessionStorage.getItem(launchKey) === url) return;
+    } catch {}
+    rememberLaunch(url);
+    deliver(url);
+  }).catch(() => {});
+  function back() {
+    const open = [...document.querySelectorAll("dialog[open]")];
+    if (open.length) open.at(-1).close();
+    else if (!game.back()) App.minimizeApp();
+  }
+
+  const listenBack = listener("backButton", back);
+  function refreshListeners() {
+    listenLinks();
+    if (game) listenBack();
+  }
+  const settle = () => [300, 1500].forEach((delay) => setTimeout(refreshListeners, delay));
+  if (document.readyState === "complete") settle();
+  else root.addEventListener("load", settle, { once: true });
+  root.addEventListener("pageshow", (event) => { if (event.persisted) refreshListeners(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshListeners(); });
+
+  root.NeonNative = {
+    // The game passes openLink(hash) and back(), which returns false when
+    // there is nothing left to go back to.
+    connect(handlers) {
+      game = handlers;
+      listenBack();
+      if (pending) {
+        const hash = pending;
+        pending = "";
+        game.openLink(hash);
+      }
+    },
+  };
+})(window);

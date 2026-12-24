@@ -66,20 +66,38 @@ window.NeonShare = function (game) {
 
   // ---------- incoming links ----------
   let incoming = null;
+  let incomingHash = "";
+  const native = window.Capacitor?.isNativePlatform?.() === true;
+  const pendingKey = "neon-native-pending-challenge";
+  function pendingLink() {
+    if (!native) return "";
+    try { return sessionStorage.getItem(pendingKey) || ""; } catch { return ""; }
+  }
   const problems = {
     newer: "This challenge needs the latest version. Update the game, then open the link again.",
     older: "This challenge is from an older version. Ask your friend for a new link.",
     broken: "This challenge link is incomplete. Ask your friend to send it again.",
   };
-  function readLink() {
-    const found = rules.decode(location.hash, today());
+  function readLink(hash = pendingLink() || location.hash) {
+    if (incoming && incomingHash === hash) return;
+    const found = rules.decode(hash, today());
     if (!found) return;
     incoming = found;
+    incomingHash = hash;
+    // Native intents do not change the URL. Keep unanswered links across
+    // reloads and run-history navigation, without reopening an answered link.
+    if (native) {
+      try { sessionStorage.setItem(pendingKey, hash); } catch {}
+    }
     receive();
   }
   // The link stays in the address until it is answered, so a phone that
   // reloads the page first does not lose the challenge.
   function clearLink() {
+    incomingHash = "";
+    if (native) {
+      try { sessionStorage.removeItem(pendingKey); } catch {}
+    }
     try {
       history.replaceState(
         history.state,
@@ -123,7 +141,7 @@ window.NeonShare = function (game) {
     incoming = null;
     clearLink();
   });
-  addEventListener("hashchange", readLink);
+  addEventListener("hashchange", () => readLink(location.hash));
 
   // ---------- sharing ----------
   let run = null,

@@ -1,11 +1,14 @@
 // Offer a waiting service worker only at the menu. Other tabs can finish
 // their runs even if this window chooses to switch versions.
+// The Android app holds its own files and updates through Google Play. A
+// worker there would keep serving the old files after an app update.
 (() => {
   "use strict";
   if (
     !("serviceWorker" in navigator) ||
     !window.isSecureContext ||
-    location.protocol === "file:"
+    location.protocol === "file:" ||
+    window.Capacitor?.isNativePlatform?.() === true
   )
     return;
 

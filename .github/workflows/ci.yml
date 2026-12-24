@@ -35,3 +35,5 @@ jobs:
           node scripts/check-challenge.js
           node scripts/check-combo.js
           node scripts/check-ghost.js
+          node scripts/check-native.js
+          node scripts/check-progress.js

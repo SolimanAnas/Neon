@@ -201,3 +201,17 @@ Increment the cache version in `sw.js` with each release and deploy it alongside
 Settings includes steering instructions and the [privacy policy](privacy.html) and [player support](support.html#delete) is available from that page. Serve both pages with the game. The [Play release guide](play/README.md) includes store listing copy, the Data safety worksheet and PWABuilder checks.
 
 The share preview lives at `assets/ui/neon-rail-social.jpg`. Browser, Apple home-screen and maskable Android icons use the same ship artwork as the regular PWA icons.
+
+## Android app
+
+The Play app is a Capacitor wrapper that carries its own copy of the game, so players get web changes only through a new Play release. `native.js` connects Back, challenge links, the share sheet and the landscape lock to the Android plugins and does nothing in a browser. The service worker stays off in the app. The app opens links to `/Neon/` only; the tester and policy pages stay in the browser.
+
+The wrapper project lives outside this repository, in `neon-capacitor` beside it. Run its `build.ps1` to copy this checkout and build.
+
+### Preserve progress when upgrading from the browser-based Android app
+
+The old app stored progress in Chrome; the bundled app has separate local storage. Before installing the upgrade, open the game in the original app or in the same browser profile at [the website](https://solimananas.github.io/Neon/). Update the website if prompted, then choose **Settings → Back up or restore progress** and copy or download a backup. After upgrading, open the same section in the new app and paste the backup or choose the file. Tap Restore progress, then confirm the replacement. If you already played in the new app, export that progress first; backups replace rather than combine saves. Close other game windows before restoring.
+
+Backups include existing scores, levels, pilot XP, gems, Vault, unlocked/equipped cosmetics, daily record and preferences. They do not contain sibling apps' data or a live run. No server, account, signing change or automatic browser-data access is required. A cold-start challenge is read from Android's launch URL, as well as from live link events.
+
+Release gate: publish the web backup feature before the Android upgrade and test export in the old signed app/browser, file or clipboard restore in the new signed app, and a verified challenge link with the app fully closed. Run `node scripts/check-progress.js` and `node scripts/check-native.js` for regression coverage.
