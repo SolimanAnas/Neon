@@ -114,12 +114,14 @@
   });
   listenLinks();
   // Android delivers a cold-start intent through getLaunchUrl, not just
-  // appUrlOpen. A later live event wins over a stale startup result.
+  // appUrlOpen. A later live event wins over a stale startup result. The
+  // launch URL never changes while the app runs, so any link already handled
+  // in this session means it is old news after a reload.
   App.getLaunchUrl?.().then((launch) => {
     const url = launch?.url;
     if (sawOpenEvent || !challengeHash(url)) return;
     try {
-      if (sessionStorage.getItem(launchKey) === url) return;
+      if (sessionStorage.getItem(launchKey)) return;
     } catch {}
     rememberLaunch(url);
     deliver(url);

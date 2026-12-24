@@ -48,6 +48,11 @@ function setup({ session = new Map(), pathname = "/index.html" } = {}) {
   assert.deepEqual(reload.seen, []);
   reload.events.appUrlOpen({ url });
   assert.deepEqual(reload.seen, ["#c=2.test"]);
+  // Android keeps reporting the first link; a reload must not bring it back.
+  late.connect();
+  const newer = setup({ session: late.session });
+  newer.connect(); newer.resolve({ url }); await newer.tick();
+  assert.deepEqual(newer.seen, []);
   const other = setup();
   other.connect(); other.resolve({ url: url.replace("github.io/Neon/", "github.io/Other/") }); await other.tick();
   other.events.appUrlOpen({ url: "https://example.com/Neon/#c=2.test" });
