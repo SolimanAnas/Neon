@@ -1745,6 +1745,7 @@
       <button id="laterUpdate" type="button">Later</button>
       <button id="applyUpdate" type="button">Update</button>
     </div>
+    <script src="native.js"></script>
     <script src="vendor/three.min.js"></script>
     <script src="obstacles.js"></script>
     <script src="levels.js"></script>
@@ -3932,6 +3933,20 @@
         addEventListener("popstate", () => {
           if (!history.state?.neonRun) askExit();
         });
+        // The Android app has no browser to handle Back and challenge links.
+        window.NeonNative?.connect({
+          back() {
+            if (state === "menu") return false;
+            if (history.state?.neonRun) history.back();
+            else askExit();
+            return true;
+          },
+          openLink(hash) {
+            share.readLink(hash);
+            // A run in progress asks first; the menu then shows the challenge.
+            askExit();
+          },
+        });
         $("exitRun").addEventListener("click", askExit);
         $("tomenu").addEventListener("click", askExit);
         // theme toggle: one swatch per theme, a knob that slides to the
@@ -4125,7 +4140,11 @@
         $("pauseRun").addEventListener("click", pauseRun);
         $("resume").addEventListener("click", resume);
         document.addEventListener("visibilitychange", () => {
-          if (document.hidden) pauseRun();
+          if (document.hidden) {
+            pauseRun();
+            // A silent audio engine still uses battery in the background.
+            ac?.suspend().catch(() => {});
+          } else if (ac) au();
         });
 
         // ---------- art pack ----------

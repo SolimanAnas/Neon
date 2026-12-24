@@ -201,3 +201,9 @@ Increment the cache version in `sw.js` with each release and deploy it alongside
 Settings includes steering instructions and the [privacy policy](privacy.html) and [player support](support.html#delete) is available from that page. Serve both pages with the game. The [Play release guide](play/README.md) includes store listing copy, the Data safety worksheet and PWABuilder checks.
 
 The share preview lives at `assets/ui/neon-rail-social.jpg`. Browser, Apple home-screen and maskable Android icons use the same ship artwork as the regular PWA icons.
+
+## Android app
+
+The Play app is a Capacitor wrapper that carries its own copy of the game, so players get web changes only through a new Play release. `native.js` connects Back, challenge links, the share sheet and the landscape lock to the Android plugins and does nothing in a browser. The service worker stays off in the app. The app opens links to `/Neon/` only; the tester and policy pages stay in the browser.
+
+The wrapper project lives outside this repository, in `neon-capacitor` beside it. Run its `build.ps1` to copy this checkout and build.

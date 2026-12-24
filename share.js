@@ -71,8 +71,8 @@ window.NeonShare = function (game) {
     older: "This challenge is from an older version. Ask your friend for a new link.",
     broken: "This challenge link is incomplete. Ask your friend to send it again.",
   };
-  function readLink() {
-    const found = rules.decode(location.hash, today());
+  function readLink(hash = location.hash) {
+    const found = rules.decode(hash, today());
     if (!found) return;
     incoming = found;
     receive();
@@ -123,7 +123,7 @@ window.NeonShare = function (game) {
     incoming = null;
     clearLink();
   });
-  addEventListener("hashchange", readLink);
+  addEventListener("hashchange", () => readLink());
 
   // ---------- sharing ----------
   let run = null,
