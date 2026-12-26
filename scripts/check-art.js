@@ -312,3 +312,37 @@ for (const lowMemory of [false, true]) {
 assert(shell.includes('src="mars.js"') && worker.includes('"mars.js"'));
 assert(shell.includes("if (on) parts.mars.update(dt, dz, calm)"));
 console.log("Mars: clear corridor, no overlaps, hidden startup, reduced motion and both detail tiers passed.");
+
+
+// Deliberately fail the legacy sky texture; the actual visibility logic must
+// keep procedural Mars visible, disable the legacy grid, and restore Frost.
+{
+  const vm = require("node:vm");
+  const start = shell.indexOf("// Mars brings its own sky and land");
+  const end = shell.indexOf("\n          }\n\n          function crash", start);
+  assert(start >= 0 && end > start);
+  const code = "{\n" + shell.slice(start, end) + "\n}";
+  for (const skyStatus of ["loading", "failed", "ok"]) {
+    const marsWorld = mars.make(THREE, { lowMemory: true });
+    const parts = { scenery: {visible: false}, mars: marsWorld, sky: { visible: true }, city: { visible: true } };
+    const gridGroup = { visible: true };
+    const classes = new Set(["art-wait"]);
+    const context = vm.createContext({parts, gridGroup, T: {grid: true}, themeKey: "mars", status: {sky:skyStatus}, reduceMotion: {matches:false}, document:{body:{classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),remove:k=>classes.delete(k)}}}});
+    vm.runInContext(code, context);
+    assert(parts.scenery.visible && marsWorld.group.visible && marsWorld.weather.visible);
+    assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
+    assert(classes.has("art-scenery") && !classes.has("art-wait"));
+    context.themeKey = "frost";
+    vm.runInContext(code, context);
+    assert(!marsWorld.group.visible && !marsWorld.weather.visible);
+    assert.equal(parts.scenery.visible, skyStatus === "ok");
+    assert.equal(gridGroup.visible, skyStatus === "failed");
+    assert(parts.city.visible);
+  }
+  // If procedural construction itself fails, retain the original fallback.
+  const parts = {scenery:{visible:false}};
+  const gridGroup = {visible:false};
+  vm.runInNewContext(code,{parts,gridGroup,T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
+  assert(!parts.scenery.visible && gridGroup.visible);
+  console.log("Mars procedural scenery survives missing legacy sky; ordinary fallback preserved.");
+}
