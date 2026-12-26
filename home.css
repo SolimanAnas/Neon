@@ -368,7 +368,7 @@ body.art-logo #menu #logo {
   #dailySheet .btns { grid-column: 1/-1; margin-top: 10px; }
 }
 @container ((orientation: landscape) and (max-height: 640px) and (max-width: 859px)) or
-    (max-width: 351px) {
+    (max-width: 439px) {
   #themes { grid-template-columns: repeat(4, 1fr); }
   #themes button { min-height: 40px; gap: 3px; font-size: 11px; }
   #themes i { width: 18px; }
