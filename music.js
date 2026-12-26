@@ -67,7 +67,9 @@
           source.loop = true;
           gain.gain.setValueAtTime(0, start);
           gain.gain.linearRampToValueAtTime(0.38 * volume, start + 0.04);
-          source.connect(gain).connect(context.destination);
+          source.connect(gain).connect(context.out ?? context.destination);
+          const { duration } = buffer;
+          offset = ((offset % duration) + duration) % duration || 0;
           source.start(start, offset);
           voice = { context, source, gain, start };
         })
@@ -77,7 +79,25 @@
         });
     }
 
-    return { play, pause, reset };
+    // The replay clip goes back to the music of its first second, slows it
+    // with the picture, then leaves the player where it was.
+    return {
+      play,
+      pause,
+      reset,
+      position: () => offset,
+      buffer: () => track?.ready,
+      seek(seconds) {
+        offset = seconds;
+      },
+      slow(rate) {
+        voice?.source.playbackRate.setTargetAtTime(
+          rate,
+          voice.context.currentTime,
+          0.05,
+        );
+      },
+    };
   }
 
   const api = { titles, createPlayer };

@@ -267,9 +267,12 @@ window.NeonShare = function (game) {
       if (error?.name !== "AbortError") copy();
     }
   };
-  $("shareImage").onclick = async () => {
+  $("shareImage").onclick = () => {
     if (!picture) return say("Preparing the picture. Try again in a moment.");
-    const data = { files: [picture], text: text() };
+    return send(picture, text(), say, "Picture saved.");
+  };
+  async function send(file, text, say, saved) {
+    const data = { files: [file], text };
     if (navigator.canShare?.(data)) {
       try {
         await navigator.share(data);
@@ -279,12 +282,23 @@ window.NeonShare = function (game) {
       }
     }
     const anchor = document.createElement("a");
-    anchor.href = URL.createObjectURL(picture);
-    anchor.download = picture.name;
+    anchor.href = URL.createObjectURL(file);
+    anchor.download = file.name;
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(anchor.href), 10000);
-    say("Picture saved.");
-  };
+    say(saved);
+  }
 
-  return { menu, open, readLink, record, today };
+  return {
+    menu,
+    open,
+    readLink,
+    record,
+    today,
+    name: () => rules.cleanName(nickname.value),
+    sendClip(result, file, say) {
+      const address = rules.publicLink(result);
+      return send(file, rules.message(result, address), say, "Video saved.");
+    },
+  };
 };
