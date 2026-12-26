@@ -209,7 +209,7 @@
       uniform vec3 wall, reflection, neon, warm, haze, signs;
       varying vec2 cells, size, data; varying vec3 face, eye;
       float rand(vec2 p){
-        vec3 q = fract(vec3(p.xyx) * .1031 + data.y * .137);
+        vec3 q = fract(vec3(p.xyx) * .1031 + floor(data.y + .5) * .137);
         q += dot(q, q.yzx + 33.33);
         return fract((q.x + q.y) * q.z);
       }
@@ -217,7 +217,7 @@
         float kind = floor(data.x + .5), far = length(eye);
         vec3 n = normalize(face), look = eye / far;
         // Walls seen edge-on mirror the bright horizon.
-        float rim = pow(1. - abs(dot(n, look)), 3.);
+        float rim = pow(clamp(1. - abs(dot(n, look)), 0., 1.), 3.);
         float up = cells.y;
         vec3 c = wall * (.62 + .5 * max(n.z, 0.) + .5 * max(n.y, 0.));
         if (kind < .5 || kind > 3.5) {
@@ -234,7 +234,7 @@
           float room = rand(id + 41.);
           float lit = step(.60, office * .62 + storey * .38) * step(.22, room);
           lit = max(lit, step(.955, room));
-          float service = step(mod(id.y + floor(data.y) * 3., 11.), .5);
+          float service = step(mod(id.y + floor(data.y + .5) * 3., 11.), .5);
           vec3 lamp = mix(warm, mix(neon, vec3(1.), .35), step(.66, rand(vec2(floor(id.y / 5.), 3.))));
           vec3 on = lamp * (.42 + .58 * room);
           vec3 off = wall * 1.5 + reflection * (.05 + .10 * f.y);

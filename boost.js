@@ -95,29 +95,49 @@
   // is built once per audio context and shared by every hold.
   function createJet(context) {
     const buffer = exhaust(context);
-    let voice;
+    let voice, tail;
+    // Stop and disconnect prior voices synchronously. A normal release gets
+    // its wind-down, but a new hold, mute, or pause must never layer it.
+    function cut(current, now) {
+      if (!current) return;
+      current.out.disconnect();
+      for (const source of current.sources) {
+        try {
+          source.stop(now);
+        } catch {
+          // A source whose scheduled end has already passed is silent.
+        }
+      }
+    }
     return (on, immediate = false) => {
       const now = context.currentTime;
       if (!on) {
+        if (immediate) {
+          cut(voice, now);
+          cut(tail, now);
+          voice = tail = null;
+          return;
+        }
         if (!voice) return;
+        cut(tail, now);
+        tail = voice;
         const { sources, turbines, roar, tone, out } = voice;
         voice = null;
-        const end = now + (immediate ? 0.025 : 0.6);
         out.gain.cancelScheduledValues(now);
-        out.gain.setTargetAtTime(0, now, immediate ? 0.005 : 0.11);
-        if (!immediate) {
-          roar.playbackRate.setTargetAtTime(0.5, now, 0.16);
-          tone.frequency.cancelScheduledValues(now);
-          tone.frequency.setTargetAtTime(380, now, 0.12);
-          for (const { osc, idle } of turbines) {
-            osc.frequency.cancelScheduledValues(now);
-            osc.frequency.setTargetAtTime(idle, now, 0.2);
-          }
+        out.gain.setTargetAtTime(0, now, 0.11);
+        roar.playbackRate.setTargetAtTime(0.5, now, 0.16);
+        tone.frequency.cancelScheduledValues(now);
+        tone.frequency.setTargetAtTime(380, now, 0.12);
+        for (const { osc, idle } of turbines) {
+          osc.frequency.cancelScheduledValues(now);
+          osc.frequency.setTargetAtTime(idle, now, 0.2);
         }
-        for (const source of sources) source.stop(end);
+        for (const source of sources) source.stop(now + 0.6);
         return;
       }
       if (voice) return;
+      cut(tail, now);
+      tail = null;
       const out = context.createGain();
       out.gain.setValueAtTime(0, now);
       out.gain.setTargetAtTime(1, now, 0.012);
@@ -176,8 +196,15 @@
       }));
       oscillator("sine", 150, 44, 0.07, level(0.2, 0, 0.006, 0.05, 0.08));
 
+      const current = { sources, turbines, roar, tone, out };
+      // Natural completion releases the destination connection and reference.
+      // A late end event from an older voice cannot clear a newer tail.
+      sources[0].onended = () => {
+        out.disconnect();
+        if (tail === current) tail = null;
+      };
+      voice = current;
       for (const source of sources) source.start(now);
-      voice = { sources, turbines, roar, tone, out };
     };
   }
 

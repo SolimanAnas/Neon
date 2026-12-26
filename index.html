@@ -3610,7 +3610,9 @@
           ptrs.clear();
           keyL = keyR = false;
           boostPower = 0;
-          if (boostRun.stop(t)) renderBoost(true);
+          boostRun.stop(t);
+          // A just-released jet may still be winding down.
+          renderBoost(true);
         }
         function updateTouchBoost() {
           if (boostRules.hasChord(ptrs)) boost("touch");

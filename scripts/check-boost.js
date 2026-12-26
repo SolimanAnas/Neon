@@ -71,6 +71,7 @@ for (let frame = 1; frame <= 180; frame++) {
 // The jet starts its layers once per hold, shares one buffer across
 // restarts, and stops every layer even when the game is paused.
 const started = [];
+const outputs = [];
 let buffers = 0;
 const param = () => ({
   setValueAtTime() {},
@@ -98,7 +99,15 @@ const context = {
   createBufferSource: () => source({ playbackRate: param() }),
   createOscillator: () => source({ frequency: param() }),
   createBiquadFilter: () => ({ frequency: param(), connect: (node) => node }),
-  createGain: () => ({ gain: param(), connect: (node) => node }),
+  destination: {},
+  createGain: () => ({
+    gain: param(),
+    connect(node) {
+      if (node === context.destination) outputs.push(this);
+      return node;
+    },
+    disconnect() { this.disconnected = true; },
+  }),
 };
 const jet = createJet(context);
 jet(false);
@@ -123,12 +132,58 @@ for (const samples of loops[0].buffer.data) {
 jet(false);
 assert(started.every((node) => node.stopped > 9 && node.stopped <= 9.7));
 jet(true);
+assert(started.slice(0, layers).every((node) => node.stopped === 9));
+assert.equal(outputs[0].disconnected, true, "restart cuts prior release tail");
 const again = started.slice(layers);
 assert.equal(again.length, layers);
 assert(again.every((node) => node.started === 9));
 assert.equal(buffers, 1);
 jet(false, true);
-assert(again.every((node) => node.stopped <= 9.03));
+assert(again.every((node) => node.stopped === 9));
+assert(outputs[1].disconnected, "immediate stop disconnects active voice");
+
+// Pause/mute after release must also stop a tail with no active Boost input.
+context.currentTime = 10;
+jet(true);
+const releasing = started.slice(2 * layers);
+jet(false);
+assert(releasing.every((node) => node.stopped === 10.6));
+context.currentTime = 10.1;
+jet(false, true);
+assert(releasing.every((node) => node.stopped === 10.1));
+assert(outputs[2].disconnected);
+
+// Rapid restart never retains more than one output, even within the tail.
+for (let i = 0; i < 25; i++) {
+  context.currentTime = 11 + i * .01;
+  jet(true);
+  assert.equal(outputs.filter((o) => !o.disconnected).length, 1);
+  jet(false);
+}
+jet(false, true);
+assert.equal(outputs.filter((o) => !o.disconnected).length, 0);
+assert.equal(buffers, 1);
+
+// A natural tail completion disconnects it; a late earlier onended must not
+// clear the newer voice/tail.
+context.currentTime = 20;
+jet(true);
+const old = started.slice(-layers);
+jet(false);
+jet(true);
+const latest = started.slice(-layers);
+jet(false);
+old[0].onended();
+jet(false, true);
+assert(latest.every((node) => node.stopped === 20));
+assert.equal(outputs.filter((o) => !o.disconnected).length, 0);
+context.currentTime = 25;
+jet(true);
+const natural = started.slice(-layers);
+jet(false);
+natural[0].onended();
+assert.equal(outputs.filter((o) => !o.disconnected).length, 0);
+
 
 const fingers = (...p) =>
   new Map(p.map(([side, finger], i) => [i, { side, finger }]));
