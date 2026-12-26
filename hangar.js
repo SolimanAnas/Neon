@@ -2,7 +2,7 @@
 // enters the view through validated numbers and catalog keys.
 window.NeonHangar = function (pilot, ships, loadout) {
   const $ = (id) => document.getElementById(id);
-  const { trails, paints, reward } = window.NeonPilot;
+  const { trails, paints, wrecks, reward } = window.NeonPilot;
   const { emblem, worn } = window.NeonBadges;
   const dialog = $("hangar");
   const content = $("gearList");
@@ -86,6 +86,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
         </svg><strong>${title}</strong><small>${action}</small></button>`;
     };
     return (
+      "<h3>Exhaust</h3>" +
       row("", base, "#a8ecff", true, 0, !active) +
       Object.entries(trails)
         .map(([id, [title, color, , price]]) =>
@@ -98,8 +99,30 @@ window.NeonHangar = function (pilot, ships, loadout) {
             active === id,
           ),
         )
-        .join("")
+        .join("") +
+      "<h3>Crash</h3>" +
+      crashes()
     );
+  }
+  function crashes() {
+    const active = pilot.data.wreck;
+    const shapes = {
+      "": "M8 28 24 20 28 30ZM32 8 42 6 38 18ZM44 24 60 20 56 32ZM64 8 78 12 68 18ZM80 24 94 22 88 32Z",
+      pixels: "M44 14H56V26H44ZM30 4H38V12H30ZM62 4H70V12H62ZM26 26H34V34H26ZM66 26H74V34H66ZM12 14H18V20H12ZM82 14H88V20H82Z",
+      fireworks: "M48 2H52V12H48ZM48 28H52V38H48ZM30 18H42V22H30ZM58 18H70V22H58ZM36 5 44 13 41 16 33 8ZM64 5 67 8 59 16 56 13ZM33 32 41 24 44 27 36 35ZM56 27 59 24 67 32 64 35Z",
+      hole: "M50 3A15 15 0 0 1 50 33 15 15 0 0 1 50 3ZM50 7A11 11 0 0 0 50 29 11 11 0 0 0 50 7ZM3 27Q30 25 52 21 76 16 97 8 80 27 56 30 26 34 3 27Z",
+    };
+    return Object.entries({ "": ["Break-up", 0, "#ffb14a"], ...wrecks })
+      .map(([id, [title, price, color]]) => {
+        const selected = (active || "") === id;
+        const owned = !id || pilot.data.wrecks.includes(id);
+        return `<button data-wreck="${id}" style="--jet:${color}" aria-pressed="${selected}"
+        ${!owned && price > pilot.data.gems ? "disabled" : ""}>
+        <svg class="plume" viewBox="0 0 100 40" aria-hidden="true">
+          <path d="${shapes[id]}" fill="var(--jet)"/></svg><strong>${title}</strong>
+        <small>${selected ? "Equipped" : owned ? "Equip" : "Buy · " + gem + " " + price}</small></button>`;
+      })
+      .join("");
   }
   // The preview tints the equipped ship's own thumbnail.
   function paintShop() {
@@ -171,7 +194,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
       paints: "Paints fit every ship. Earn them with gems, ranks or a Daily streak.",
       badges: "Your badge appears on the picture you send to friends.",
       engines:
-        "Spend saved gems to unlock a trail permanently. Shields use their own meter.",
+        "Spend saved gems to unlock an effect for good. Close the Hangar to see a crash you picked.",
       goals: "Rewards are automatic. Missions follow your device’s local time.",
     }[tab];
   }
@@ -207,13 +230,14 @@ window.NeonHangar = function (pilot, ships, loadout) {
   content.onclick = async (event) => {
     const b = event.target.closest("button");
     if (!b || b.disabled || buying) return;
-    const { ship, engine, paint, badge } = b.dataset;
+    const { ship, engine, paint, wreck, badge } = b.dataset;
     if (ship) loadout.pick(ship);
     else if (badge) await pilot.wear(badge);
-    else if (engine !== undefined || paint !== undefined) {
+    else if ([engine, paint, wreck].some((id) => id !== undefined)) {
       buying = true;
       try {
         if (paint !== undefined) await loadout.paint(paint || null);
+        else if (wreck !== undefined) await loadout.wreck(wreck || null);
         else await loadout.exhaust(engine || null);
       } finally {
         buying = false;

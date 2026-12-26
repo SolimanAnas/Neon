@@ -11,7 +11,7 @@
   // Clip timing, in seconds: slow motion into the crash, then the end card.
   const SLOW = 0.6,
     SPEED = 0.4,
-    AFTER = 0.95,
+    AFTER = 1.5,
     CARD = 2.5;
 
   class Tape {

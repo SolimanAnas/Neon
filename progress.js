@@ -41,9 +41,9 @@
     if (key === "neonrail-pilot-v1")
       return ["xp", "gems", "gates", "shattered", "longest", "wins"].every((field) =>
         data[field] === undefined || count(data[field])) &&
-        ["owned", "paints"].every((field) => data[field] === undefined ||
+        ["owned", "paints", "wrecks"].every((field) => data[field] === undefined ||
           (Array.isArray(data[field]) && data[field].every((value) => typeof value === "string"))) &&
-        ["trail", "paint", "badge"].every((field) => data[field] == null || typeof data[field] === "string") &&
+        ["trail", "paint", "wreck", "badge"].every((field) => data[field] == null || typeof data[field] === "string") &&
         (data.streak === undefined || (object(data.streak) &&
           ["day", "days", "best"].every((field) => count(data.streak[field])))) &&
         ["daily", "weekly"].every((period) => data[period] === undefined ||

@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v40`;
+const cacheName = `${prefix}v41`;
 const shell = new URL("index.html", scope).href;
 const files = [
   "index.html",
@@ -23,6 +23,7 @@ const files = [
   "fleet.js",
   "badges.js",
   "paint.js",
+  "wreck.js",
   "hangar.js",
   "hangar.css",
   "assets/ui/hangar.webp",

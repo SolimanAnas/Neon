@@ -144,6 +144,21 @@ assert.deepEqual(Object.keys(P.paints).sort(), Object.keys(looks).sort());
     }
     assert.equal(open().data.paint, id);
   }
+  // Crash effects: only gems unlock them, once, and the free one is always there.
+  for (const [id, [, price]] of Object.entries(P.wrecks)) {
+    put({ xp: 99999, gems: price - 1 });
+    assert(!open().equipWreck(id, true));
+    put({ gems: price + 2 });
+    assert(!open().equipWreck(id));
+    assert(open().equipWreck(id, true));
+    assert(open().equipWreck(null) && open().equipWreck(id, true));
+    assert.equal(open().data.gems, 2);
+    assert.equal(open().data.wreck, id);
+  }
+  assert(!open().equipWreck("toString", true));
+  put({ wreck: "hole", wrecks: ["pixels", "nope"] });
+  assert.equal(open().data.wreck, null);
+  assert.deepEqual(open().data.wrecks, ["pixels"]);
   put({ paint: "prism", paints: ["prism?", "gold"], badge: 4 });
   assert.equal(open().data.paint, null);
   assert.deepEqual(open().data.paints, ["gold"]);
@@ -240,7 +255,7 @@ const worker = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
 for (const file of ["pilot.js", "fleet.js", "paint.js", "badges.js", "hangar.js", "hangar.css"])
   assert(worker.includes('"' + file + '"'));
 console.log(
-  "50 ranks, fleet unlocks, mission payouts and resets, wallet, 8 exhausts, 9 paints, 7 badges and the Daily streak passed.",
+  "50 ranks, fleet unlocks, mission payouts and resets, wallet, 8 exhausts, 9 paints, 3 crash effects, 7 badges and the Daily streak passed.",
 );
 
 async function sharedSave() {

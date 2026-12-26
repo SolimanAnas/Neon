@@ -249,6 +249,7 @@ body.rotated #hangar {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+#gearList.engines h3 { grid-column: 1 / -1; margin: 6px 0 0; }
 #gearList h3,
 #gearList p {
   margin: 6px 0;

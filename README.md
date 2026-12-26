@@ -110,7 +110,7 @@ Music pauses on a crash or when the game is hidden. Continue and Run again pick 
 
 ### Pilot progress
 
-Each gem you pick up adds one gem to your wallet and still counts toward the five-gem shield. Spending wallet gems in **Hangar → Exhaust** permanently unlocks and equips the selected effect for this browser. You can switch between purchased effects and Vault rewards for free. All unlocks come from playing.
+Each gem you pick up adds one gem to your wallet and still counts toward the five-gem shield. Spending wallet gems in **Hangar → Effects** permanently unlocks and equips the selected effect for this browser. You can switch between purchased effects and Vault rewards for free. All unlocks come from playing.
 
 Earn 2 XP per full second of unassisted flight in a life, 3 XP per clean gate (5 during Boost), 4 XP per gem and 5 XP per power-up. The Rabbit Hole pauses flight progress. Broken gates, wall passes and shield hits earn no gate XP. Each rank up through 50 pays 4 gems, or 15 at multiples of five. The results screen shows cumulative rewards for the current run, including earlier lives. Choosing Continue keeps those totals.
 
@@ -143,6 +143,17 @@ Finish one run on today's **Daily** to add a day to your streak. Day 3 pays 15 g
 | Galaxy      | Rank 30  |
 | Prism       | Rank 50  |
 | Daybreak    | 7-day Daily streak |
+
+**Hangar → Effects** also chooses what happens when you crash. Every ship can break up for free, in its own paint colours.
+
+| Crash       | Unlock    |
+| ----------- | --------- |
+| Break-up    | Free      |
+| Pixel Burst | 60 gems   |
+| Fireworks   | 120 gems  |
+| Black Hole  | 200 gems  |
+
+Close the Hangar after picking one to see it on the menu. `wreck.js` simulates each crash from a seed, so the replay clip shows the same crash you saw. With reduced motion on, the ship just stops at the wall. Run `node scripts/check-wreck.js` to check the simulation.
 
 **Hangar → Badges** holds seven badges, and the one you choose appears on your share picture. Progress already saved counts toward them.
 

@@ -35,6 +35,12 @@
     prism: ["Prism", null, 50, "linear-gradient(180deg, #ff5a5a, #ffd84a, #4dff88, #4ac8ff, #b56bff)"],
     daybreak: ["Daybreak", null, null, "repeating-linear-gradient(180deg, transparent 0 7px, #2a0b45 7px 9px), radial-gradient(circle at 50% 45%, #ffd23f 12%, #ff7a4d 38%, #ff2f8e 65%)", 7],
   };
+  // Crash effects: name, gem price, swatch. Every ship can always break up.
+  const wrecks = {
+    pixels: ["Pixel Burst", 60, "#7dffa8"],
+    fireworks: ["Fireworks", 120, "#ff6fb5"],
+    hole: ["Black Hole", 200, "#b98bff"],
+  };
   // Days in a row on the Daily Rail. Rewards stay earned if a streak ends.
   const streakGifts = [
     [3, "gems", 15],
@@ -79,6 +85,8 @@
       trail: null,
       paints: [],
       paint: null,
+      wrecks: [],
+      wreck: null,
       badge: null,
       streak: { day: 0, days: 0, best: 0 },
     };
@@ -130,6 +138,10 @@
             for (const field of ["day", "days", "best"])
               data.streak[field] = count(saved?.streak?.[field]);
             data.paint = ownsPaint(saved?.paint) ? saved.paint : null;
+            data.wrecks = Object.keys(wrecks).filter(
+              (id) => Array.isArray(saved?.wrecks) && saved.wrecks.includes(id),
+            );
+            data.wreck = data.wrecks.includes(saved?.wreck) ? saved.wreck : null;
             data.badge = typeof saved?.badge === "string" ? saved.badge : null;
             changed = reloaded = true;
           }
@@ -359,6 +371,19 @@
         return true;
       });
     }
+    function equipWreck(id, allowPurchase = false) {
+      return change(() => {
+        if (id !== null && !data.wrecks.includes(id)) {
+          const price = Object.hasOwn(wrecks, id) ? wrecks[id][1] : Infinity;
+          if (!allowPurchase || price > data.gems) return false;
+          data.gems -= price;
+          data.wrecks.push(id);
+        }
+        data.wreck = id;
+        save();
+        return true;
+      });
+    }
     function wear(id) {
       return change(() => {
         data.badge = id;
@@ -369,6 +394,7 @@
       data,
       ownsPaint,
       equipPaint,
+      equipWreck,
       playDaily,
       streak,
       wear,
@@ -388,7 +414,7 @@
         }),
     };
   }
-  const api = { create, trails, paints, streakGifts, threshold, rankAt, reward, calendar };
+  const api = { create, trails, paints, wrecks, streakGifts, threshold, rankAt, reward, calendar };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonPilot = api;
 })(globalThis);
