@@ -2,7 +2,7 @@
 // enters the view through validated numbers and catalog keys.
 window.NeonHangar = function (pilot, ships, loadout) {
   const $ = (id) => document.getElementById(id);
-  const { trails, paints, wrecks, reward } = window.NeonPilot;
+  const { trails, paints, wrecks, worlds, reward } = window.NeonPilot;
   const { emblem, worn } = window.NeonBadges;
   const dialog = $("hangar");
   const content = $("gearList");
@@ -20,7 +20,8 @@ window.NeonHangar = function (pilot, ships, loadout) {
     const prize =
       rank === 1
         ? "Viper"
-        : Object.values(paints).find((paint) => paint[2] === rank + 1)?.[0];
+        : Object.values(paints).find((paint) => paint[2] === rank + 1)?.[0] ||
+          Object.values(worlds).find((world) => world[1] === rank + 1)?.[0];
     const next = (prize ? prize + " + " : "") + reward(rank + 1) + " gems";
     return `<div class="pilot-line"><strong>Rank ${rank} · ${title}</strong>
       <b>${gem} ${pilot.data.gems}</b></div>
@@ -29,6 +30,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
   }
   function menu() {
     pilot.refresh();
+    loadout.worldsChanged?.();
     const { rank, persistent } = pilot.status();
     $("shipName").innerHTML = persistent
       ? `<span>Rank ${rank}</span><span>${gem} ${pilot.data.gems}</span>`
@@ -286,6 +288,8 @@ window.NeonHangar = function (pilot, ships, loadout) {
         (days > streakDay?.before && days <= streakDay.best)
       )
         unlocked.push(title + " paint");
+    for (const [title, needed] of Object.values(worlds))
+      if (needed > before && needed <= rank) unlocked.push(title + " world");
     if (unlocked.length) awards.push(unlocked.join(", ") + " unlocked");
     const earned = loadout
       .badges()

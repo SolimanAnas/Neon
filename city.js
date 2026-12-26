@@ -7,6 +7,7 @@
     frost: [0x122132, 0x9fc9ea, 0xb4f2ff, 0xffe2b0, 0x466a8a, 0xa88fff],
     aurora: [0x051a24, 0x37c79c, 0x46ffb4, 0xe8f2bd, 0x1d6660, 0x9a78ff],
     acid: [0x170d2c, 0xb9d94a, 0xc6ff3d, 0xd9b4ff, 0x40305c, 0x8d5cff],
+    tokyo: [0x150b22, 0xff6fb0, 0xff5fae, 0xffc27a, 0x4a2450, 0x3fe0ff],
     sun: [0x1d1326, 0xff8a5c, 0xffb14a, 0xffd59a, 0x73384a, 0x39d8c4],
   };
   // Buildings repeat every LOOP units, from FAR ahead to behind the camera.
@@ -309,6 +310,9 @@
     mesh.userData.travel = (distance) => {
       uniforms.travel.value = (uniforms.travel.value + distance) % LOOP;
     };
+    // Scenery that hangs on the towers follows the same path.
+    Object.assign(mesh.userData, { rows: buildings, loop: LOOP, far: FAR });
+    mesh.userData.clock = uniforms.travel;
     mesh.userData.setTheme("mid");
     return mesh;
   }

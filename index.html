@@ -15,7 +15,7 @@
     <link rel="canonical" href="https://solimananas.github.io/Neon/" />
     <meta
       name="description"
-      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, nine ships, and five themes."
+      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, nine ships, and six worlds."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Neon Rail" />
@@ -136,6 +136,26 @@
           #060509 52%,
           #030304 62%,
           #010102 100%
+        );
+      }
+      body.t-tokyo {
+        --a: #ff7ac0;
+        --b: #4fa8ff;
+        --bad: #ff5a3c;
+        --ink: #fff0f8;
+        --bg: #0c0616;
+        --panel: #150a22cc;
+        --orb: #ffb0d8;
+        --sky: linear-gradient(
+          to bottom,
+          #07040f 0%,
+          #180b28 34%,
+          #43204f 45%,
+          #8a4468 49%,
+          #d9828a 50%,
+          #1a0c26 50.1%,
+          #0c0616 62%,
+          #06030b 100%
         );
       }
       body.t-sun {
@@ -1717,6 +1737,7 @@
     <script src="art.js"></script>
     <script src="visuals.js"></script>
     <script src="city.js"></script>
+    <script src="tokyo.js"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -1790,6 +1811,22 @@
             grid: 0x3a2a80,
             hemi: [0xf0ffd0, 0x030304],
             dir: 0xd8ff8a,
+          },
+          tokyo: {
+            label: "Tokyo",
+            names: ["pink", "blue"],
+            fog: 0x1a0c26,
+            fogNear: 12,
+            fogFar: 70,
+            tube: ["#08040f", "#1a0c28", "#ff5fae", "#4fa8ff55"],
+            solid: [0xe0401a, 0xffc79a],
+            a: [0xe0489c, 0xffd0ea],
+            b: [0x2a7bf0, 0xc8e2ff],
+            ship: [0xff7ac0, 0x4fa8ff],
+            mote: 0xc8c0ff,
+            grid: 0x4a2050,
+            hemi: [0xffc4e4, 0x0a0614],
+            dir: 0xff9ac8,
           },
           sun: {
             label: "Sunset",
@@ -2589,6 +2626,9 @@
           undefined,
           navigator.locks,
         );
+        const worldOpen = (key) =>
+          pilot.status().rank >= (window.NeonPilot.worlds[key]?.[1] ?? 0);
+        if (!worldOpen(themeKey)) themeKey = "mid"; // a save from another pilot
         function locks() {
           const rabbits = ["white", "gold", "comet"].filter((key) =>
             collection.found.has(key),
@@ -3107,6 +3147,7 @@
             return;
           // Cancel recording before changing the tape, scene or course.
           clips.forget();
+          refreshWorldAccess();
           // A locked model may be visible, but only the equipped model flies.
           if (state === "menu") previewCraft(shipKey);
           hangar.begin();
@@ -3135,7 +3176,7 @@
           showBest();
           clearWorld(runProfile.firstPower);
           played.add(themeKey);
-          if (!duel && played.size === keys.length && !collection.found.has("comet"))
+          if (!duel && keys.every((k) => played.has(k) || window.NeonPilot.worlds[k]) && !collection.found.has("comet"))
             finds.pending = "comet";
           t = 0;
           points = cleared = boostPoints = 0;
@@ -3189,6 +3230,7 @@
           if (history.state?.neonRun) history.back();
           $("over").classList.add("hide");
           $("menu").classList.remove("hide");
+          refreshWorldAccess();
           hangar.menu();
           renderLevel();
           $("play").focus({ preventScroll: true });
@@ -3988,7 +4030,7 @@
         $("exitRun").addEventListener("click", askExit);
         $("tomenu").addEventListener("click", askExit);
         // Show every theme on the home screen.
-        const keys = ["mid", "frost", "aurora", "acid", "sun"];
+        const keys = ["mid", "frost", "aurora", "acid", "sun", "tokyo"];
         for (const k of keys) {
           const T = THEMES[k];
           const b = document.createElement("button");
@@ -4006,6 +4048,9 @@
           for (const b of $("themes").children) {
             const on = b.dataset.k === themeKey;
             b.setAttribute("aria-checked", on);
+            const open = worldOpen(b.dataset.k);
+            b.classList.toggle("locked", !open);
+            b.setAttribute("aria-disabled", !open);
             b.tabIndex = on ? 0 : -1;
           }
         }
@@ -4017,8 +4062,27 @@
           applyTheme();
           $("fade").classList.remove("on");
         }
+        function refreshWorldAccess() {
+          pilot.refresh();
+          // A backup restored in another window can lower the current rank.
+          // Never change an active run; reconcile at the menu or next launch.
+          if (!worldOpen(themeKey)) {
+            themeKey = "mid";
+            try { localStorage.setItem("neonrail-theme", themeKey); } catch {}
+            if (swapTimer) finishThemeSwap();
+            else applyTheme();
+          }
+          syncThemes();
+        }
         function pickTheme(k) {
+          refreshWorldAccess();
           if (k === themeKey || !THEMES[k]) return;
+          if (!worldOpen(k)) {
+            const [name, rank] = window.NeonPilot.worlds[k];
+            $("menuFeedback").textContent = "Reach rank " + rank + " to unlock " + name + ".";
+            return;
+          }
+          $("menuFeedback").textContent = "";
           themeKey = k;
           save();
           syncThemes();
@@ -4037,8 +4101,10 @@
           if (!d) return;
           e.preventDefault();
           e.stopPropagation();
+          refreshWorldAccess();
+          const open = keys.filter(worldOpen);
           const n =
-            keys[(keys.indexOf(themeKey) + d + keys.length) % keys.length];
+            open[(open.indexOf(themeKey) + d + open.length) % open.length];
           pickTheme(n);
           $("themes").querySelector(`[data-k="${n}"]`).focus();
         });
@@ -4062,6 +4128,7 @@
         if (locks()[shipKey]) pickShip("arrow");
         const hangar = window.NeonHangar(pilot, SHIPS, {
           locks,
+          worldsChanged: syncThemes,
           ship: () => shipKey,
           pick: pickShip,
           vaultTrail: () => vaultRules.items[collection.equipped.trail]?.reward,
@@ -4084,6 +4151,13 @@
             $("hangar").addEventListener("close", showWreck, { once: true });
           },
           badges,
+        });
+        addEventListener("storage", (event) => {
+          if (state === "menu" && (event.key === "neonrail-pilot-v1" || event.key === null))
+            refreshWorldAccess();
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden && state === "menu") refreshWorldAccess();
         });
         function showWreck() {
           if (state !== "menu" || reduceMotion.matches) return;
@@ -4245,6 +4319,13 @@
               tower: 0x1c1033,
               rail: 0.44,
             },
+            tokyo: {
+              sky: [0x0a0616, 0x4c2350, 0xffb0a0],
+              city: [0x1a0d28, 0xffa0b8],
+              tower: 0x2a1438,
+              overcast: 1,
+              rail: 0.72,
+            },
             sun: { rail: 0.55 },
           };
           const skyLook = {
@@ -4253,6 +4334,7 @@
             light: { value: color(0) },
             grade: { value: 0 },
             curtains: { value: 0 },
+            overcast: { value: 0 },
             clock: { value: 0 },
           };
           const cityLook = {
@@ -4274,7 +4356,7 @@
                 "void main() {",
                 `varying vec3 toSky;
                  uniform vec3 deep, body, light;
-                 uniform float grade, curtains, clock;
+                 uniform float grade, curtains, overcast, clock;
                  // A hanging sheet of light: sharp lower hem, long fade up.
                  float curtain(float a, float h, float hem, float phase) {
                    float fold = sin(a*2.6+phase+clock*.11)*.05
@@ -4289,6 +4371,8 @@
               .replace(
                 "#include <map_fragment>",
                 `#include <map_fragment>
+                 // Rain clouds hide the stars: use a very soft copy of the sky.
+                 if (overcast > 0.) diffuseColor.rgb = texture2D(map, vUv, 5.5).rgb * 1.15;
                  if (grade > 0.) {
                    float l = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
                    vec3 toned = l < .55 ? mix(deep, body, l/.55)
@@ -4852,6 +4936,18 @@
                 ),
               );
             }
+            try {
+              const tokyo = window.NeonTokyo?.make(THREE, {
+                lowMemory, document, city: parts.city,
+              });
+              if (tokyo) {
+                group.add(tokyo.group);
+                scene.add(tokyo.weather);
+                parts.tokyo = tokyo;
+              }
+            } catch (error) {
+              console.warn("Tokyo scenery unavailable.", error);
+            }
             const haze = horizonGlow();
             group.add(haze);
             parts.haze = haze.material;
@@ -4868,12 +4964,14 @@
               aurora: [0xffffff, 0x3fae9c, 0xffffff],
               frost: [0xffffff, 0xb9dcf6, 0xffffff],
               acid: [0xffffff, 0x8b62c4, 0xffffff],
+              tokyo: [0xffffff, 0x9a4f86, 0xffffff],
               sun: [0xff9876, 0xe7988f, 0xffb65f],
             }[themeKey];
             const look = SCENES[themeKey];
             skyLook.grade.value = look.sky ? 1 : 0;
             cityLook.grade.value = look.city ? 1 : 0;
             skyLook.curtains.value = look.curtains || 0;
+            skyLook.overcast.value = look.overcast || 0;
             if (look.sky) {
               skyLook.deep.value.setHex(look.sky[0]);
               skyLook.body.value.setHex(look.sky[1]);
@@ -4923,6 +5021,7 @@
               parts.sky.material.color.setHex(tint[0]);
               parts.sky.visible = themeKey !== "sun";
             }
+            parts.tokyo?.show(themeKey === "tokyo", reduceMotion.matches);
             if (parts.clouds) parts.clouds.mat.color.setHex(tint[1]);
             if (parts.skyline) {
               const { ring, night, dusk } = parts.skyline;
@@ -4952,7 +5051,7 @@
             if (parts.orbit) {
               // Small and low beside the city on the menu, then it rises
               // clear of the course for the run.
-              parts.orbit.visible = themeKey !== "sun";
+              parts.orbit.visible = !["sun", "tokyo"].includes(themeKey);
               const want = state === "menu" ? 0 : 1;
               planetRise = reduceMotion.matches
                 ? want
@@ -4979,6 +5078,11 @@
               parts.clouds.map.offset.y =
                 (parts.clouds.map.offset.y + dz / 445) % 2;
             if (parts.city && dz) parts.city.userData.travel(dz);
+            if (parts.tokyo) {
+              const on = themeKey === "tokyo", calm = reduceMotion.matches;
+              parts.tokyo.show(on, calm);
+              if (on && !calm) parts.tokyo.update(dt, dz);
+            }
             if (parts.pylons && dz)
               for (const p of parts.pylons.list) {
                 p.position.z += dz;

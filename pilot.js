@@ -35,6 +35,8 @@
     prism: ["Prism", null, 50, "linear-gradient(180deg, #ff5a5a, #ffd84a, #4dff88, #4ac8ff, #b56bff)"],
     daybreak: ["Daybreak", null, null, "repeating-linear-gradient(180deg, transparent 0 7px, #2a0b45 7px 9px), radial-gradient(circle at 50% 45%, #ffd23f 12%, #ff7a4d 38%, #ff2f8e 65%)", 7],
   };
+  // Worlds that come with a rank: name, rank.
+  const worlds = { tokyo: ["Tokyo", 10] };
   // Crash effects: name, gem price, swatch. Every ship can always break up.
   const wrecks = {
     pixels: ["Pixel Burst", 60, "#7dffa8"],
@@ -414,7 +416,7 @@
         }),
     };
   }
-  const api = { create, trails, paints, wrecks, streakGifts, threshold, rankAt, reward, calendar };
+  const api = { create, trails, paints, wrecks, worlds, streakGifts, threshold, rankAt, reward, calendar };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonPilot = api;
 })(globalThis);

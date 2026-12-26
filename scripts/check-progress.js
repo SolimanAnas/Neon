@@ -27,6 +27,7 @@ const save = {
   "neonrail-nickname": "فارس",
 };
 assert.equal(Object.keys(save).length, progress.keys.length);
+assert.doesNotThrow(() => progress.parse(JSON.stringify({ app: "Neon Rail", version: 1, saves: { "neonrail-theme": "tokyo" } })));
 const old = storage({ ...save, "sibling-app": "untouched", "neonrail-unknown": "not exported" });
 const backup = progress.exportSave(old);
 assert.deepEqual(progress.parse(backup), save);

@@ -98,7 +98,7 @@ body.art-logo #menu #logo {
 #levelDots .active { background: var(--a); box-shadow: 0 0 9px var(--a); }
 #themes {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   width: min(100%, 344px);
   margin: 4px auto 0;
 }
@@ -122,6 +122,9 @@ body.art-logo #menu #logo {
     linear-gradient(145deg, var(--c1) 25%, var(--c2) 78%);
   box-shadow: inset 0 0 0 1px #ffffff4d, 0 2px 6px #010521ac;
 }
+#themes .locked { opacity: 0.72; }
+#themes .locked i { display: grid; place-items: center; }
+#themes .locked i::after { content: "🔒"; font-size: 11px; font-style: normal; }
 #themes [aria-checked="true"] i {
   outline: 2px solid white;
   outline-offset: 2px;
