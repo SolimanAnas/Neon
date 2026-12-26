@@ -7,6 +7,7 @@ const { readGLB } = require("../art.js");
 const root = path.join(__dirname, "..");
 const files = [
   "visuals.js",
+  "city.js",
   "assets/models/ship-arrow.glb",
   "assets/models/ship-interceptor.glb",
   "assets/models/ship-twin.glb",
@@ -166,3 +167,41 @@ for (const [name, rows] of [
 
 if (failed) process.exit(1);
 console.log("All art files are in place.");
+
+// The new city stays outside the playable rail, is deterministic, and uses one
+// mesh even on low-memory devices. Its shader uniforms change without remaking
+// geometry, and the offline app shell must always include the city code.
+const assert = require("node:assert/strict");
+const THREE = require("../vendor/three.min.js");
+const city = require("../city.js");
+const standard = city.make(THREE, false);
+const compact = city.make(THREE, true);
+const geometry = standard.geometry;
+const pointCount = geometry.attributes.position.count;
+assert(standard.isMesh && compact.isMesh);
+assert(geometry.index.count / 3 < 4 * 984, "city must be lighter than four old pylons");
+assert(compact.geometry.index.count < geometry.index.count, "low memory must reduce geometry");
+for (const key of ["position", "normal", "uv", "facade"]) {
+  assert.equal(geometry.attributes[key].count, pointCount);
+  assert(geometry.attributes[key].array.every(Number.isFinite), key + " contains invalid values");
+}
+for (let i = 0; i < pointCount; i++) {
+  const x = geometry.attributes.position.getX(i);
+  assert(Math.abs(x) > 9, "city geometry enters the rail corridor");
+}
+assert.deepEqual(city.make(THREE, false).geometry.attributes.position.array, geometry.attributes.position.array);
+const palettes = new Set();
+for (const theme of ["mid", "aurora", "frost", "acid", "sun"]) {
+  standard.userData.setTheme(theme);
+  palettes.add(standard.material.uniforms.wall.value.getHexString());
+  assert.equal(standard.geometry, geometry);
+}
+assert.equal(palettes.size, 5);
+const shell = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+assert(shell.includes('src="city.js"'));
+assert(shell.includes('!parts.city'));
+assert(shell.includes('models/background-structures.glb'));
+assert(worker.includes('"city.js"'));
+assert(worker.includes('"models/background-structures.glb"'));
+console.log("City: " + geometry.index.count / 3 + " triangles; five themes, low-memory detail, clear corridor, fallback and offline shell passed.");
