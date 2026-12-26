@@ -45,4 +45,21 @@ same("Rush lasted", "صمد Rush");
 same("You beat Play by 1.20s!", "تغلبت على Play بفارق 1.20 ث!");
 assert.equal(lang.missing.size, 0);
 assert(read("sw.js").includes('"lang.js"') && read("sw.js").includes("changa-arabic.woff2"));
+// The Arabic help pages keep every section, step and outside link.
+const shape = (text) => ({
+  ids: [...text.matchAll(/<section id="(\w+)"/g)].map((m) => m[1]),
+  tags: ["section", "h2", "p", "li", "strong"].map((tag) => tag + text.match(new RegExp("<" + tag + "[\\s>]", "g"))?.length),
+  links: [...text.matchAll(/href="((?:https:|mailto:|#)[^"]+)"/g)].map((m) => m[1]).sort(),
+});
+for (const name of ["privacy", "support", "testers"]) {
+  const english = read(name + ".html"), arabic = read(name + "-ar.html");
+  const a = shape(english), b = shape(arabic);
+  // The policy links its address once more in Arabic, to keep it readable.
+  if (name === "privacy") a.links = [...new Set(a.links)], b.links = [...new Set(b.links)];
+  assert.deepEqual(b, a, name + "-ar.html differs from the English page");
+  assert(english.includes(name + '-ar.html"') && arabic.includes(name + '.html"'));
+  assert(arabic.includes('lang="ar" dir="rtl"') && read("sw.js").includes('"' + name + '-ar.html"'));
+}
+const date = (name) => read(name).match(/datetime="([\d-]+)"/)[1];
+assert.equal(date("privacy-ar.html"), date("privacy.html"), "policy dates differ");
 console.log(`Arabic: ${found.size} texts covered; numbers, unlocks and nicknames passed.`);
