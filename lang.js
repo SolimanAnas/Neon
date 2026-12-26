@@ -31,7 +31,7 @@
     "Tighter spacing and earlier spinners.": "مسافات أضيق وحواجز دوّارة مبكرة.",
     "Fastest start, shortest spacing, and early mixed gates.": "أسرع بداية وأقصر مسافات وبوابات متنوعة مبكرًا.",
     // Worlds
-    "Midnight": "الليل", "Frost": "الصقيع", "Aurora": "الشفق", "Acid": "أسيد", "Sunset": "الغروب", "Tokyo": "طوكيو",
+    "Midnight": "الليل", "Frost": "الصقيع", "Aurora": "الشفق", "Acid": "أسيد", "Sunset": "الغروب", "Tokyo": "طوكيو", "Mars": "المريخ",
     // Ships
     "Arrow": "آرو", "Interceptor": "إنترسبتور", "Twin-fin": "توين فين", "Viper": "فايبر", "Falcon": "فالكون",
     "Spectre": "سبكتر", "Titan": "تايتان", "Eclipse": "إكليبس", "Phantom X": "فانتوم X",
