@@ -3552,6 +3552,10 @@
             } catch (e) {
               ac = null;
             }
+            try {
+              // Built with the first tap, so the first boost does not stutter.
+              if (ac) jetSound = boostRules.createJet(ac);
+            } catch {}
           }
           if (ac && ac.state === "suspended") ac.resume().catch(() => {});
         }

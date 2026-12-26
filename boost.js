@@ -51,52 +51,133 @@
     }
   }
 
-  // Reuse one noise buffer per audio context. A low rumble under the
-  // rushing air keeps the jet audible even at low turbine speeds.
-  function createJet(context) {
+  // Two seconds of rough stereo exhaust that loops without a click.
+  function exhaust(context) {
     const rate = context.sampleRate;
-    const buffer = context.createBuffer(1, 2 * rate, rate);
-    const samples = buffer.getChannelData(0);
-    const cutoff = 1 - Math.exp(-2 * Math.PI * 210 / rate);
-    let low = 0;
-    for (let i = 0; i < samples.length; i++) {
-      const noise = Math.random() * 2 - 1;
-      low += cutoff * (noise - low);
-      const phase = 2 * Math.PI * i / rate;
-      samples[i] = 3 * low + 0.35 * noise +
-        0.045 * Math.sin(116 * phase) + 0.018 * Math.sin(712 * phase);
+    const length = 2 * rate;
+    const seam = Math.floor(rate * 0.12);
+    const buffer = context.createBuffer(2, length, rate);
+    const pole = (hz) => 1 - Math.exp((-2 * Math.PI * hz) / rate);
+    const deep = pole(140),
+      body = pole(900),
+      flutter = pole(18);
+    for (let channel = 0; channel < 2; channel++) {
+      const raw = new Float32Array(length + seam);
+      let low = 0,
+        mid = 0,
+        swell = 0,
+        crackle = 0;
+      for (let i = 0; i < raw.length; i++) {
+        const noise = Math.random() * 2 - 1;
+        low += deep * (noise - low);
+        mid += body * (noise - mid);
+        swell += flutter * (noise - swell);
+        // Sparse sharp pops give the flame its tearing edge.
+        if (Math.random() < 90 / rate) crackle = 0.5 + 0.7 * Math.random();
+        crackle *= 0.985;
+        const roar = 5 * low + 2.1 * mid + 0.16 * noise + crackle * noise * 0.8;
+        raw[i] = 0.62 * Math.tanh(roar * (1 + 9 * swell));
+      }
+      const samples = buffer.getChannelData(channel);
+      for (let i = 0; i < length; i++) {
+        const mix = Math.min(1, i / seam) * (Math.PI / 2);
+        samples[i] =
+          i < seam
+            ? raw[i] * Math.sin(mix) + raw[length + i] * Math.cos(mix)
+            : raw[i];
+      }
     }
+    return buffer;
+  }
 
+  // Boost sound: an ignition thump, a roar with rushing air above it, and a
+  // turbine that spools up while held and winds down on release. The buffer
+  // is built once per audio context and shared by every hold.
+  function createJet(context) {
+    const buffer = exhaust(context);
     let voice;
     return (on, immediate = false) => {
       const now = context.currentTime;
       if (!on) {
         if (!voice) return;
-        const { source, gain } = voice;
+        const { sources, turbines, roar, tone, out } = voice;
         voice = null;
-        gain.gain.cancelScheduledValues(now);
-        gain.gain.setTargetAtTime(0, now, immediate ? 0.005 : 0.035);
-        source.playbackRate.setTargetAtTime(0.6, now, 0.06);
-        source.stop(now + (immediate ? 0.025 : 0.18));
+        const end = now + (immediate ? 0.025 : 0.6);
+        out.gain.cancelScheduledValues(now);
+        out.gain.setTargetAtTime(0, now, immediate ? 0.005 : 0.11);
+        if (!immediate) {
+          roar.playbackRate.setTargetAtTime(0.5, now, 0.16);
+          tone.frequency.cancelScheduledValues(now);
+          tone.frequency.setTargetAtTime(380, now, 0.12);
+          for (const { osc, idle } of turbines) {
+            osc.frequency.cancelScheduledValues(now);
+            osc.frequency.setTargetAtTime(idle, now, 0.2);
+          }
+        }
+        for (const source of sources) source.stop(end);
         return;
       }
       if (voice) return;
-      const source = context.createBufferSource();
-      const filter = context.createBiquadFilter();
-      const gain = context.createGain();
-      source.buffer = buffer;
-      source.loop = true;
-      source.playbackRate.setValueAtTime(0.56, now);
-      source.playbackRate.setTargetAtTime(1.18, now, 0.16);
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(650, now);
-      filter.frequency.setTargetAtTime(3400, now, 0.1);
-      gain.gain.setValueAtTime(0, now);
-      gain.gain.setTargetAtTime(0.21, now, 0.025);
-      gain.gain.setTargetAtTime(0.13, now + 0.14, 0.18);
-      source.connect(filter).connect(gain).connect(context.destination);
-      source.start(now);
-      voice = { source, gain };
+      const out = context.createGain();
+      out.gain.setValueAtTime(0, now);
+      out.gain.setTargetAtTime(1, now, 0.012);
+      out.connect(context.destination);
+      const sources = [];
+      const level = (peak, hold, attack, settle, fall = 0.22) => {
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.setTargetAtTime(peak, now, attack);
+        gain.gain.setTargetAtTime(hold, now + settle, fall);
+        gain.connect(out);
+        return gain;
+      };
+      const filter = (type, from, to, time) => {
+        const node = context.createBiquadFilter();
+        node.type = type;
+        node.frequency.setValueAtTime(from, now);
+        node.frequency.setTargetAtTime(to, now, time);
+        return node;
+      };
+      const loop = (from, to, time) => {
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.playbackRate.setValueAtTime(from, now);
+        source.playbackRate.setTargetAtTime(to, now, time);
+        sources.push(source);
+        return source;
+      };
+
+      const roar = loop(0.6, 1.06, 0.2);
+      const tone = filter("lowpass", 420, 2600, 0.13);
+      roar.connect(tone).connect(level(0.3, 0.2, 0.02, 0.16));
+      loop(1.2, 1.7, 0.3)
+        .connect(filter("highpass", 900, 2400, 0.25))
+        .connect(level(0.16, 0.085, 0.05, 0.2));
+
+      const oscillator = (type, from, to, time, gain) => {
+        const osc = context.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(from, now);
+        osc.frequency.setTargetAtTime(to, now, time);
+        osc.connect(gain);
+        sources.push(osc);
+        return osc;
+      };
+      // Slightly detuned pairs beat against each other like spinning blades.
+      const whine = level(0.02, 0.026, 0.18, 0.5);
+      const turbines = [
+        [290, 940],
+        [293, 951],
+        [580, 1893],
+      ].map(([idle, full]) => ({
+        idle,
+        osc: oscillator("triangle", idle, full, 0.34, whine),
+      }));
+      oscillator("sine", 150, 44, 0.07, level(0.2, 0, 0.006, 0.05, 0.08));
+
+      for (const source of sources) source.start(now);
+      voice = { sources, turbines, roar, tone, out };
     };
   }
 

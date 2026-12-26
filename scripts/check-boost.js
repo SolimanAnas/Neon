@@ -68,49 +68,67 @@ for (let frame = 1; frame <= 180; frame++) {
   assert.equal(b.takeMissionCredits(), frame === 180 ? 1 : 0);
 }
 
-// A looping jet is created only once per hold. Reuse the buffer across
-// immediate restarts and stop the old voice even when the game is paused.
-const voices = [];
+// The jet starts its layers once per hold, shares one buffer across
+// restarts, and stops every layer even when the game is paused.
+const started = [];
 let buffers = 0;
-const param = { setValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} };
+const param = () => ({
+  setValueAtTime() {},
+  setTargetAtTime() {},
+  cancelScheduledValues() {},
+});
+const source = (extra) => {
+  const node = {
+    ...extra,
+    connect: (next) => next,
+    start(time) { this.started = time; },
+    stop(time) { this.stopped = time; },
+  };
+  started.push(node);
+  return node;
+};
 const context = {
   sampleRate: 44100,
   currentTime: 0,
   createBuffer(channels, length) {
     buffers++;
-    const samples = new Float32Array(length);
-    return { getChannelData: () => samples };
+    const data = Array.from({ length: channels }, () => new Float32Array(length));
+    return { data, getChannelData: (channel) => data[channel] };
   },
-  createBufferSource() {
-    const source = {
-      playbackRate: param,
-      connect: (node) => node,
-      start(time) { this.started = time; },
-      stop(time) { this.stopped = time; },
-    };
-    voices.push(source);
-    return source;
-  },
-  createBiquadFilter: () => ({ frequency: param, connect: (node) => node }),
-  createGain: () => ({ gain: param, connect() {} }),
+  createBufferSource: () => source({ playbackRate: param() }),
+  createOscillator: () => source({ frequency: param() }),
+  createBiquadFilter: () => ({ frequency: param(), connect: (node) => node }),
+  createGain: () => ({ gain: param(), connect: (node) => node }),
 };
 const jet = createJet(context);
 jet(false);
+assert.equal(started.length, 0);
 jet(true);
+const layers = started.length;
+assert(layers > 2);
 context.currentTime = 9;
 jet(true);
-assert.equal(voices.length, 1);
-assert.equal(voices[0].loop, true);
-assert.equal(voices[0].started, 0);
-assert.equal(voices[0].stopped, undefined);
-assert(voices[0].buffer.getChannelData(0).every(Number.isFinite));
+assert.equal(started.length, layers, "holding must not stack voices");
+assert(started.every((node) => node.started === 0 && node.stopped === undefined));
+const loops = started.filter((node) => node.buffer);
+assert(loops.length && loops.every((node) => node.loop === true));
+for (const samples of loops[0].buffer.data) {
+  let peak = 0;
+  for (const value of samples) {
+    assert(Number.isFinite(value));
+    peak = Math.max(peak, Math.abs(value));
+  }
+  assert(peak > 0.2 && peak <= 1, "exhaust level " + peak);
+}
 jet(false);
-assert(voices[0].stopped > 9 && voices[0].stopped <= 9.2);
+assert(started.every((node) => node.stopped > 9 && node.stopped <= 9.7));
 jet(true);
-assert.equal(voices[1].started, 9);
+const again = started.slice(layers);
+assert.equal(again.length, layers);
+assert(again.every((node) => node.started === 9));
 assert.equal(buffers, 1);
 jet(false, true);
-assert(voices[1].stopped <= 9.03);
+assert(again.every((node) => node.stopped <= 9.03));
 
 const fingers = (...p) =>
   new Map(p.map(([side, finger], i) => [i, { side, finger }]));
