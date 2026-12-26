@@ -19,7 +19,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 - [x] Speed and spawn rate rise over time
 - [x] Best time saved on the device
 - [x] Touch and keyboard controls, landscape and portrait
-- [x] Art pack from `assets/`: textured rail, wall surfaces, gems, shield and crash effects and the logo in every theme, plus a sky, city skyline, cloud sea and pylons coloured for each theme
+- [x] Art pack from `assets/`: textured rail, wall surfaces, gems, shield and crash effects and the logo in every theme, plus a sky, city skyline, cloud sea and 3D city towers coloured for each theme
 
 - [x] Daily Rail, challenge links and share pictures, with no server
 
@@ -82,13 +82,13 @@ Built with [Three.js](https://threejs.org/) r128, self-hosted in `vendor/`. No b
 
 ### Scene presentation
 
-A loading screen covers the page until the scene is complete, for up to 8 seconds after loading starts. Frost, Aurora and Acid recolour the painted sky and the city lights in the shader, and Aurora adds moving curtains of light. The ship reflects a small generated picture of the active theme. The skyline banks gently while the rail and obstacles still rotate with steering. Sunset’s sky and sun follow the skyline, and its towers use a separate dusk haze so the windows remain visible. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
+A loading screen covers the page until the scene is complete, for up to 8 seconds after loading starts. Frost, Aurora and Acid recolour the painted sky and the city lights in the shader, and Aurora adds moving curtains of light. The ship reflects a small generated picture of the active theme. The skyline banks gently while the rail and obstacles still rotate with steering. Sunset’s sky and sun follow the skyline. The foreground city uses 26 buildings (20 on lower-memory devices) in four designs: chamfered spires, stepped towers with signs, twin blades with a sky bridge, and round towers with a crown deck. They stream past with the rail, rise out of the cloud far ahead and fade into it at their feet. Shader-driven windows, neon edges and haze adapt to all five themes. The city is one batched, scenery-only mesh, with the original pylons available as a fallback on older WebGL devices. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
 
 ### Hold to Boost
 
 Flight and steering run at 2× speed for as long as you hold opposite sides of the screen or hold B or Space. Lift either finger to steer with the other. Boost is available again immediately. Clean boosted gates still give one extra point. Velocity unlock progress counts gates cleared. Results show total boosted time and bonus points. Boost missions earn one credit for every three seconds of actual boosted flight in a run (15 seconds for the daily goal and 105 seconds across runs for the weekly goal), including continuous holds. Rapid taps without flight earn nothing. Existing mission credits remain valid.
 
-The right-side 2× indicator lights up during Boost. The camera widens, theme-coloured streaks move outward, rail lights brighten and the engine trails extend. Reduced motion disables the new speed streaks and camera change. The jet effect follows the Sound switch and stays audible when only music is muted. Pause, a crash or losing focus cancels the hold. The Rabbit Hole suspends Boost along with the run clock.
+The right-side 2× indicator lights up during Boost. The camera widens, theme-coloured streaks move outward, rail lights brighten and the engine trails extend. The boost sound layers an ignition thump, a rough roar, rushing air and a turbine that spools up while held and winds down on release. Reduced motion disables the new speed streaks and camera change. The jet effect follows the Sound switch and stays audible when only music is muted. Pause, a crash or losing focus cancels the hold. The Rabbit Hole suspends Boost along with the run clock.
 
 Run `node scripts/check-boost.js` to check long holds, immediate restarts, mission credit timing, jet playback, touch combinations and collision sweeps.
 

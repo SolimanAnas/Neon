@@ -1691,6 +1691,7 @@
     <script src="music.js"></script>
     <script src="art.js"></script>
     <script src="visuals.js"></script>
+    <script src="city.js"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -3551,6 +3552,10 @@
             } catch (e) {
               ac = null;
             }
+            try {
+              // Built with the first tap, so the first boost does not stutter.
+              if (ac) jetSound = boostRules.createJet(ac);
+            } catch {}
           }
           if (ac && ac.state === "suspended") ac.resume().catch(() => {});
         }
@@ -3605,7 +3610,9 @@
           ptrs.clear();
           keyL = keyR = false;
           boostPower = 0;
-          if (boostRun.stop(t)) renderBoost(true);
+          boostRun.stop(t);
+          // A just-released jet may still be winding down.
+          renderBoost(true);
         }
         function updateTouchBoost() {
           if (boostRules.hasChord(ptrs)) boost("touch");
@@ -4539,7 +4546,7 @@
             });
           }
 
-          // Night sky, city skyline, a sea of cloud below and pylons on both
+          // Night sky, city skyline, a sea of cloud below and towers on both
           // sides, coloured by theme. Sunset keeps its own sky and sun.
           function horizonGlow() {
             const glow = new THREE.Mesh(
@@ -4663,55 +4670,73 @@
                 }),
               ),
             );
-            jobs.push(
-              track(
-                "pylons",
-                model("models/background-structures.glb").then((m) => {
-                  const mat = new THREE.MeshLambertMaterial({
-                    color: color(0x0a1230),
-                    emissive: 0xffffff,
-                    emissiveMap: embedded(m, "emissive", { grey: true }),
-                    side: THREE.DoubleSide,
-                  });
-                  // Sunset's orange gameplay fog is useful for gates, but
-                  // buildings need a separate dusk haze to keep their detail.
-                  const dusk = mat.clone();
-                  dusk.color.setHex(0x52425d);
-                  dusk.emissive.setHex(0xffab66);
-                  dusk.emissiveIntensity = 0.53;
-                  dusk.onBeforeCompile = (shader) => {
-                    shader.uniforms.duskFog = { value: color(0x282039) };
-                    shader.fragmentShader = shader.fragmentShader
-                      .replace(
-                        "#include <fog_pars_fragment>",
-                        "uniform vec3 duskFog;\n" +
-                          THREE.ShaderChunk.fog_pars_fragment,
-                      )
-                      .replace(
-                        "#include <fog_fragment>",
-                        THREE.ShaderChunk.fog_fragment
-                          .replace("fogColor", "duskFog")
-                          .replace("fogNear, fogFar", "30.0, 150.0"),
-                      );
-                  };
-                  const list = [];
-                  [
-                    [-17, -10],
-                    [19, -50],
-                    [-17, -90],
-                    [19, -130],
-                  ].forEach(([x, z]) => {
-                    const p = new THREE.Mesh(m.geometry, mat);
-                    p.scale.setScalar(0.6);
-                    p.rotation.y = Math.PI / 2;
-                    p.position.set(x, -8, z);
-                    group.add(p);
-                    list.push(p);
-                  });
-                  parts.pylons = { list, mat, dusk };
-                }),
-              ),
-            );
+            // One batched decorative city. Keep the original optional
+            // structures on older WebGL devices or if creating it fails.
+            try {
+              if (
+                window.NeonRailCity &&
+                (renderer.capabilities.isWebGL2 ||
+                  renderer.extensions.has("OES_standard_derivatives"))
+              ) {
+                const city = window.NeonRailCity.make(THREE, lowMemory);
+                group.add(city);
+                parts.city = city;
+                status.pylons = "ok";
+              }
+            } catch (error) {
+              console.warn("City scenery unavailable; using pylons.", error);
+            }
+            if (!parts.city) {
+              jobs.push(
+                track(
+                  "pylons",
+                  model("models/background-structures.glb").then((m) => {
+                    const mat = new THREE.MeshLambertMaterial({
+                      color: color(0x0a1230),
+                      emissive: 0xffffff,
+                      emissiveMap: embedded(m, "emissive", { grey: true }),
+                      side: THREE.DoubleSide,
+                    });
+                    // Sunset's orange gameplay fog is useful for gates, but
+                    // buildings need a separate dusk haze to keep their detail.
+                    const dusk = mat.clone();
+                    dusk.color.setHex(0x52425d);
+                    dusk.emissive.setHex(0xffab66);
+                    dusk.emissiveIntensity = 0.53;
+                    dusk.onBeforeCompile = (shader) => {
+                      shader.uniforms.duskFog = { value: color(0x282039) };
+                      shader.fragmentShader = shader.fragmentShader
+                        .replace(
+                          "#include <fog_pars_fragment>",
+                          "uniform vec3 duskFog;\n" +
+                            THREE.ShaderChunk.fog_pars_fragment,
+                        )
+                        .replace(
+                          "#include <fog_fragment>",
+                          THREE.ShaderChunk.fog_fragment
+                            .replace("fogColor", "duskFog")
+                            .replace("fogNear, fogFar", "30.0, 150.0"),
+                        );
+                    };
+                    const list = [];
+                    [
+                      [-17, -10],
+                      [19, -50],
+                      [-17, -90],
+                      [19, -130],
+                    ].forEach(([x, z]) => {
+                      const p = new THREE.Mesh(m.geometry, mat);
+                      p.scale.setScalar(0.6);
+                      p.rotation.y = Math.PI / 2;
+                      p.position.set(x, -8, z);
+                      group.add(p);
+                      list.push(p);
+                    });
+                    parts.pylons = { list, mat, dusk };
+                  }),
+                ),
+              );
+            }
             const haze = horizonGlow();
             group.add(haze);
             parts.haze = haze.material;
@@ -4766,6 +4791,7 @@
             }
             if (parts.lines) parts.lines.mat.color.setHex(T.mote);
             const sunset = themeKey === "sun";
+            parts.city?.userData.setTheme(themeKey);
             if (parts.pylons) {
               const { list, mat, dusk } = parts.pylons;
               mat.color.setHex(look.tower ?? 0x0a1230);
@@ -4834,6 +4860,7 @@
             if (parts.clouds && dz)
               parts.clouds.map.offset.y =
                 (parts.clouds.map.offset.y + dz / 445) % 2;
+            if (parts.city && dz) parts.city.userData.travel(dz);
             if (parts.pylons && dz)
               for (const p of parts.pylons.list) {
                 p.position.z += dz;
