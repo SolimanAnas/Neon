@@ -185,10 +185,17 @@
     const names = ["wall", "reflection", "neon", "warm", "haze", "signs"];
     const uniforms = { travel: { value: 0 } };
     for (const name of names) uniforms[name] = { value: new THREE.Color() };
+    // Both passes use exactly the same coverage; zero-alpha fragments never own depth.
+    const coverage = `
+      float cityCoverage(float height, float fade){
+        return fade * smoothstep(1.9, 6.2, height);
+      }
+      `;
     const m = new THREE.ShaderMaterial({
       uniforms,
       extensions: { derivatives: true },
       transparent: true,
+      depthWrite: false,
       vertexShader: `
       attribute vec2 facade, span; attribute float origin;
       uniform float travel;
@@ -208,6 +215,7 @@
       fragmentShader: `
       uniform vec3 wall, reflection, neon, warm, haze, signs;
       varying vec2 cells, size, data; varying vec3 face, eye; varying float near;
+      ${coverage}
       float rand(vec2 p){
         vec3 q = fract(vec3(p.xyx) * .1031 + floor(data.y + .5) * .137);
         q += dot(q, q.yzx + 33.33);
@@ -264,7 +272,9 @@
         c += neon * exp(-max(up - 1.6, 0.) * .30) * .26;
         c = mix(c, haze, smoothstep(34., 130., far) * .74);
         // The feet dissolve into the cloud deck.
-        gl_FragColor = vec4(c, near * smoothstep(1.9, 6.2, up));
+        float alpha = cityCoverage(up, near);
+        if (alpha <= 0.) discard;
+        gl_FragColor = vec4(c, alpha);
       }`,
     });
     const mesh = new THREE.Mesh(g, m);
@@ -273,9 +283,21 @@
     // Before the walls, sparks and other see-through parts.
     mesh.renderOrder = -0.5;
     // Lay down depth first, so a half-clear tower shows only its front walls.
-    const solid = m.clone();
-    solid.uniforms = uniforms;
-    solid.colorWrite = false;
+    // Only compute coverage in the depth pass, not windows, signs or reflections.
+    const solid = new THREE.ShaderMaterial({
+      uniforms: { travel: uniforms.travel },
+      vertexShader: m.vertexShader,
+      fragmentShader: `
+        varying vec2 cells; varying float near;
+        ${coverage}
+        void main(){
+          if (cityCoverage(cells.y, near) <= 0.) discard;
+          gl_FragColor = vec4(1.);
+        }`,
+      transparent: true,
+      colorWrite: false,
+      depthWrite: true,
+    });
     const depth = new THREE.Mesh(g, solid);
     depth.frustumCulled = false;
     depth.renderOrder = -0.6;
