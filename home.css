@@ -98,7 +98,8 @@ body.art-logo #menu #logo {
 #levelDots .active { background: var(--a); box-shadow: 0 0 9px var(--a); }
 #themes {
   display: grid;
-  grid-template-columns: repeat(7, auto);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px 5px;
   justify-content: space-between;
   width: min(100%, 344px);
   margin: 4px auto 0;
@@ -107,15 +108,15 @@ body.art-logo #menu #logo {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 6px;
-  min-height: 52px;
-  font-size: clamp(12px, 1.65cqh, 14px);
+  gap: 3px;
+  min-height: 42px;
+  font-size: clamp(11px, 1.55cqh, 13px);
   font-weight: 600;
   line-height: 1.1;
   border-radius: 10px;
 }
 #themes i {
-  width: 24px;
+  width: 21px;
   aspect-ratio: 1;
   border-radius: 50%;
   background:

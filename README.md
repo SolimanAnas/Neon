@@ -11,7 +11,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 
 ## Features
 
-- [x] Seven worlds: Frost (default), Midnight, Aurora, Acid, Sunset, rainy Tokyo (rank 10) and Mars (rank 25), available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
+- [x] Eight worlds: Frost (default), Midnight, Aurora, Acid, Sunset, rainy Tokyo (rank 10), Mars (rank 25) and Vice Coast (rank 15), available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
 - [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, nine ship paints, seven badges, and a saved Hangar loadout
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
@@ -158,6 +158,8 @@ Pick a crash effect to preview it on the ship directly above the compact Hangar.
 **Tokyo** opens at rank 10 and replaces the planet with a lattice tower. `tokyo.js` draws the rain, the rings on the rail and the shop signs in shaders, with no downloads. Rain leans towards you as you speed up. Reduced motion turns the rain off. A device without a Japanese font shows plain lit bars on the signs.
 
 **Mars** opens at rank 25 and replaces the city, cloud and planet with a desert. `mars.js` draws the dusk sky, two moons, rocks, small bases, dust devils and blowing sand in shaders, with no downloads. On Mars the sky is red and the light around the setting sun is blue. Reduced motion turns the moving dust off.
+
+**Vice Coast** opens at rank 15 (1,274 XP). Original procedural Art Deco waterfronts, palm trees, yachts, coral sunset and turquoise water; the scenery never changes collision geometry. No new downloads. Reduced motion freezes water animation while preserving flight motion.
 
 **Arabic** starts by itself on a device set to Arabic, and **Settings** switches between English and العربية. The game's code writes English; `lang.js` translates it on the page, in challenge messages and on share pictures and clips. Add an Arabic line there for every new text: `scripts/check-lang.js` fails when one is missing. The run display, arrows and steering keep their sides. Arabic letters use Changa, stored in `vendor/fonts`.
 
