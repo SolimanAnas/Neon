@@ -11,7 +11,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 
 ## Features
 
-- [x] Five themes: Midnight (default), Frost, Aurora, Acid and Sunset, available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
+- [x] Six worlds: Midnight (default), Frost, Aurora, Acid, Sunset and rainy Tokyo (rank 10), available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
 - [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, eight ship paints, six badges, and a saved Hangar loadout
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
@@ -155,6 +155,8 @@ Finish one run on today's **Daily** to add a day to your streak. Day 3 pays 15 g
 
 Close the Hangar after picking one to see it on the menu. `wreck.js` simulates each crash from a seed, so the replay clip shows the same crash you saw. With reduced motion on, the ship just stops at the wall. Run `node scripts/check-wreck.js` to check the simulation.
 
+**Tokyo** opens at rank 10 and replaces the planet with a lattice tower. `tokyo.js` draws the rain, the rings on the rail and the shop signs in shaders, with no downloads. Rain leans towards you as you speed up. Reduced motion turns the rain off. A device without a Japanese font shows plain lit bars on the signs.
+
 **Hangar → Badges** holds seven badges, and the one you choose appears on your share picture. Progress already saved counts toward them.
 
 | Badge            | Goal                                         |
@@ -233,7 +235,7 @@ Open **Vault** on the menu for clues. Discoveries and equipped cosmetics stay in
 
 - **White Rabbit** can appear after 12 seconds. Catch it to unlock the Moon ice hull, then fly through the violet ring to enter the **Rabbit Hole**. Collect crystals for 5 points each during the 15-second detour. The level clock, gates and Boost pause. You return to your entry angle with a short period of protection. Crystal points do not unlock levels.
 - **Golden Bunny** has a 1% chance on each run that reaches one minute, and is guaranteed an offer on the 20th qualifying run and later until caught, as soon as a safe opening is available. The count stays in this browser, and catching it unlocks golden exhaust.
-- **Comet Bunny** appears after starting a run in all five themes without reloading the page. Catch it to unlock ice-blue exhaust.
+- **Comet Bunny** appears after starting a run in Midnight, Frost, Aurora, Acid and Sunset without reloading the page. Catch it to unlock ice-blue exhaust.
 
 Run `node scripts/check-vault.js` to check placement across all levels, power-up timing, rare encounters and saved rewards.
 

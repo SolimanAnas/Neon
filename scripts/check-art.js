@@ -216,18 +216,30 @@ assert.equal(compact.material.depthWrite, false);
 assert.equal(depth.material.uniforms.travel, travel, "both passes must move together");
 assert(depth.renderOrder < standard.renderOrder);
 const palettes = new Set();
-for (const theme of ["mid", "aurora", "frost", "acid", "sun"]) {
+for (const theme of ["mid", "aurora", "frost", "acid", "sun", "tokyo"]) {
   standard.userData.setTheme(theme);
   palettes.add(standard.material.uniforms.wall.value.getHexString());
   assert.equal(standard.geometry, geometry);
 }
-assert.equal(palettes.size, 5);
+assert.equal(palettes.size, 6);
+// Tokyo's signs hang clear of the rail and never cover one another.
+const tokyo = require("../tokyo.js");
+const signs = tokyo.hangSigns(standard.userData.rows);
+assert(signs.length > 16);
+for (const s of signs) {
+  assert(Math.abs(s.x) - s.wide / 2 > 6, "sign too close to the rail");
+  assert(tokyo.SIGNS[s.face]);
+  for (const o of signs)
+    if (o !== s && o.home === s.home)
+      assert(Math.abs(o.y - s.y) >= (o.tall + s.tall) / 2, "signs overlap");
+}
 const shell = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 assert(shell.includes('src="city.js"'));
+assert(shell.includes('src="tokyo.js"') && worker.includes('"tokyo.js"'));
 assert(shell.includes('!parts.city'));
 assert(shell.includes("parts.city.userData.travel(dz)"), "the city must move with the rail");
 assert(shell.includes('models/background-structures.glb'));
 assert(worker.includes('"city.js"'));
 assert(worker.includes('"models/background-structures.glb"'));
-console.log("City: " + geometry.index.count / 3 + " triangles; five themes, low-memory detail, clear corridor, fallback and offline shell passed.");
+console.log("City: " + geometry.index.count / 3 + " triangles; six themes, low-memory detail, clear corridor, fallback and offline shell passed.");

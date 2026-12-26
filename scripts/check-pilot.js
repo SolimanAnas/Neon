@@ -170,6 +170,7 @@ assert.deepEqual(Object.keys(P.paints).sort(), Object.keys(looks).sort());
   assert.equal(open().data.badge, "gates");
 }
 
+for (const [name, rank] of Object.values(P.worlds)) assert(name && rank > 1 && rank <= 50);
 // Daily streak: one day at a time, one missed day forgiven, gifts paid once.
 {
   const disk = new Map();
