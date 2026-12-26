@@ -297,7 +297,7 @@ window.NeonShare = function (game) {
     today,
     name: () => rules.cleanName(nickname.value),
     sendClip(result, file, say) {
-      const address = rules.publicLink({ ...result, name: nickname.value });
+      const address = rules.publicLink(result);
       return send(file, rules.message(result, address), say, "Video saved.");
     },
   };

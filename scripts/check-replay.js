@@ -106,3 +106,89 @@ for (const file of ["replay.js", "clip-file.js"]) {
   assert(read("index.html").includes(`src="${file}"`));
 }
 console.log("Replay: log at three frame rates, smooth playback, clip plan, MP4 index and video formats passed.");
+
+async function checkSheetLifecycle() {
+  const savedDocument = global.document, savedURL = global.URL;
+  const elements = new Map(), exports = [], sent = [], revoked = [];
+  const get = (id) => {
+    if (!elements.has(id)) elements.set(id, {
+      open: false,
+      style: { setProperty() {} },
+      removeAttribute(name) { delete this[name]; },
+      load() {},
+      play() { return Promise.resolve(); },
+      pause() {},
+      showModal() { this.open = true; },
+      addEventListener(name, fn) { this[name + "Handler"] = fn; },
+      close() { this.open = false; this.closeHandler(); },
+    });
+    return elements.get(id);
+  };
+  global.document = { getElementById: get };
+  global.URL = {
+    createObjectURL: (file) => "blob:" + file.name,
+    revokeObjectURL: (url) => revoked.push(url),
+  };
+  try {
+    let run = { seed: 111, time: 31, ghost: "a", name: "Pilot A" }, stops = 0;
+    const sheet = R.sheet({
+      result: () => run,
+      film: (canvas, progress) => new Promise((resolve, reject) =>
+        exports.push({ resolve, reject, progress })),
+      stop: () => { stops++; },
+      send: (result, file) => sent.push({ ...result, file: file.name }),
+    });
+    const dialog = get("clipSheet"), video = get("clipVideo"), button = get("sendClip");
+    const first = sheet.open();
+    dialog.close();
+    assert(stops > 0);
+    sheet.forget();
+    run = { seed: 222, time: 45, ghost: "b", name: "Pilot B" };
+    const second = sheet.open();
+    // The encoder can resolve even after the canvas replay has been stopped.
+    exports[0].progress(1);
+    exports[0].resolve({ name: "old.mp4" });
+    await first;
+    assert(button.disabled);
+    assert(video.hidden);
+    assert.equal(video.src, undefined);
+    exports[1].resolve({ name: "new.mp4" });
+    await second;
+    assert(!button.disabled);
+    assert.equal(video.src, "blob:new.mp4");
+    // Identity stays bound to the clip, even if the player changes the name.
+    run.seed = 333;
+    run.name = "Pilot C";
+    button.onclick();
+    assert.deepEqual(sent, [{ seed: 222, time: 45, ghost: "b", name: "Pilot B", file: "new.mp4" }]);
+    dialog.close();
+    sheet.open();
+    assert.equal(exports.length, 2, "completed clip should reopen without encoding");
+    sheet.forget();
+    assert.deepEqual(revoked, ["blob:new.mp4"]);
+    dialog.close();
+
+    // A stale rejected encoder must not change the new sheet's busy/status.
+    const third = sheet.open();
+    dialog.close();
+    const fourth = sheet.open();
+    exports[2].reject(new Error("old encoder stopped"));
+    await third;
+    assert(button.disabled);
+    assert.equal(get("clipStatus").textContent, "Making your clip. Keep the game open.");
+    exports[3].resolve({ name: "final.mp4" });
+    await fourth;
+    assert.equal(video.src, "blob:final.mp4");
+    dialog.close();
+    sheet.forget();
+  } finally {
+    global.document = savedDocument;
+    global.URL = savedURL;
+  }
+}
+checkSheetLifecycle().then(() => {
+  console.log("Replay sheet: cancelled exports, stale errors, captured challenge identity and cached reopen passed.");
+}).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

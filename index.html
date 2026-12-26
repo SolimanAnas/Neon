@@ -3086,9 +3086,12 @@
             exitDialog.open ||
             $("vault").open ||
             $("hangar").open ||
+            $("clipSheet").open ||
             $("play").disabled
           )
             return;
+          // Cancel recording before changing the tape, scene or course.
+          clips.forget();
           // A locked model may be visible, but only the equipped model flies.
           if (state === "menu") previewCraft(shipKey);
           hangar.begin();
@@ -3125,7 +3128,6 @@
           boostRun.reset();
           recorder.reset();
           tape.reset();
-          clips.forget();
           flown = 0;
           setRival();
           combo.reset();
@@ -3155,7 +3157,7 @@
         }
 
         function toMenu() {
-          replay.stop();
+          clips.forget();
           if ($("clipSheet").open) $("clipSheet").close();
           clearCrashTimers();
           clearWorld();
@@ -3299,10 +3301,10 @@
         }
 
         function resumeWithHeart() {
-          if (state !== "dead" || lives === 0 || continueHeart.disabled) return;
+          if (state !== "dead" || lives === 0 || continueHeart.disabled || $("clipSheet").open) return;
+          clips.forget();
           lives--;
           tape.reset();
-          clips.forget();
           continueHeart.disabled = true;
           clearCrashTimers();
           if (crashedObstacle) {
@@ -3904,9 +3906,10 @@
           ghost: recorder.line,
         });
         const clips = window.NeonReplay.sheet({
+          result: () => ({ ...result(), name: share.name() }),
           film: (canvas, progress) => replay.film(canvas, progress),
           stop: () => replay.stop(),
-          send: (file, say) => share.sendClip(result(), file, say),
+          send: (captured, file, say) => share.sendClip(captured, file, say),
         });
         $("shareClip").addEventListener("click", () => {
           if (state === "dead" && !$("over").classList.contains("hide")) clips.open();

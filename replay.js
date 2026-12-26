@@ -240,7 +240,7 @@
   }
 
   // ---------- the sheet ----------
-  // game: { film(canvas, done), stop(), send(file, say) }
+  // game: { result(), film(canvas, done), stop(), send(result, file, say) }
   function sheet(game) {
     const $ = (id) => document.getElementById(id);
     const dialog = $("clipSheet"),
@@ -249,10 +249,21 @@
       button = $("sendClip");
     const say = (text) => ($("clipStatus").textContent = text);
     let file = null,
+      result = null,
       address = "",
+      busy = false,
+      generation = 0;
+    // Rendering and final encoding have separate lifetimes. A closed sheet
+    // or changed run must never accept an earlier promise's result.
+    function invalidate() {
+      generation++;
       busy = false;
+      game.stop();
+    }
     function forget() {
+      invalidate();
       file = null;
+      result = null;
       video.removeAttribute("src");
       video.load();
       if (address) URL.revokeObjectURL(address);
@@ -274,30 +285,47 @@
       dialog.style.setProperty("--done", file ? 1 : 0);
     }
     async function make() {
+      const mine = ++generation;
+      const current = () => mine === generation && dialog.open;
+      const captured = { ...game.result() };
       busy = true;
       show();
       say("Making your clip. Keep the game open.");
       try {
-        file = await game.film(canvas, (done) =>
-          dialog.style.setProperty("--done", done),
-        );
+        const made = await game.film(canvas, (done) => {
+          if (current()) dialog.style.setProperty("--done", done);
+        });
+        if (!current()) return;
+        result = captured;
+        file = made;
         address = URL.createObjectURL(file);
         video.src = address;
         play();
         say("Ready to share.");
       } catch (error) {
+        if (!current()) return;
         if (error?.name === "AbortError") say("The clip was interrupted.");
         else {
           console.warn("Neon Rail clip:", error);
           say("This device couldn’t make the video. Try again, or share the picture from Challenge a friend.");
         }
       }
+      if (!current()) return;
       busy = false;
       show();
     }
-    button.onclick = () => (file ? game.send(file, say) : make());
+    button.onclick = () => {
+      if (busy) return;
+      if (!file) return make();
+      const mine = generation;
+      return game.send(result, file, (message) => {
+        if (mine === generation && dialog.open) say(message);
+      });
+    };
     dialog.addEventListener("close", () => {
-      game.stop();
+      // The close event is queued; it may arrive after a new opening.
+      if (dialog.open) return;
+      if (busy) invalidate();
       video.pause();
     });
     return {
