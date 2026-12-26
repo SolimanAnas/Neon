@@ -8,6 +8,10 @@ For obstacles, place the mesh at manifest mount within a rail-centred parent. Tu
 
 Read the 256 px animation cells left to right, top to bottom. Loop shield at 12 fps and play crash once at 30 fps. Scroll speed lines vertically. Repeat the skyline horizontally and clouds on both axes. Use the sky as an equirectangular background. The SVG contains eight named paths in 24-unit cells. Previews use dark backing and illustrative lighting. The manifest covers all assets and previews, excluding itself and this guide.
 
+## Hangar thumbnails
+
+`ui/hangar.webp` contains nine 192 × 192 transparent cells. The first row comes from the loaded Arrow, Interceptor and Twin-fin GLBs. The remaining rows use the Viper, Falcon, Spectre, Titan, Eclipse and Phantom X meshes from `NeonFleet.build`. To refresh a cell, render the corresponding ship without its plume using the Midnight palette, an orthographic camera at (0, 1.35, 1) facing the origin and a Y rotation of −0.53 radians. Center the projected bounds and fit the longer side to 93% of the cell. The cell positions are keyed by ship ID in `hangar.js`.
+
 ## Rights
 
 Original artwork created for Neon Rail. No reference pixels, third-party game assets or font files were used. The logo uses custom linework. The first feature graphic was generated with OpenAI image generation under OpenAI's applicable terms. Its replacement renders the supplied models and uses the existing custom linework wordmark. Other artwork was constructed procedurally. No additional attribution or royalty is requested for commercial use. Tool licences apply to the tools themselves. This statement does not guarantee exclusivity, copyright protection or trademark clearance.

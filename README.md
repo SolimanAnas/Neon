@@ -11,7 +11,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 
 ## Features
 
-- [x] Five themes: Midnight (default), Frost, Aurora, Acid and Sunset, picked by tapping the active theme on the home screen
+- [x] Five themes: Midnight (default), Frost, Aurora, Acid and Sunset, available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
 - [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, and a saved Hangar loadout
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
@@ -111,7 +111,7 @@ Earn 2 XP per full second of unassisted flight in a life, 3 XP per clean gate (5
 Open **Missions** for three daily and three weekly objectives. Each daily goal pays 35 XP and 4 gems, with 10 extra gems for finishing all three. Each weekly goal pays 150 XP and 20 gems. Rewards are automatic. Daily goals reset at local midnight and weekly goals reset on Monday. There is no streak requirement.
 
 Use the arrows beside the ship to browse all nine models. Unlocked ships equip immediately. Locked ships appear in full color with a padlock and their unlock requirement. Play shows the equipped ship and level during a locked preview and always launches the saved selection. Open **Hangar → Ships** to see the full fleet and progress.
-The six unlockable ships use tapered fuselages, curved canopies, swept airfoils and recessed exhausts. The Hangar icons use the same wing stations and canopy sizes as the flight models. Handling and collision rules are identical across ships. Run `node scripts/check-fleet.js` to check the meshes and engine alignment.
+The six unlockable ships use tapered fuselages, curved canopies, swept airfoils and recessed exhausts. The compact Hangar shows all nine flight models as pre-rendered thumbnails, including locked ships. Tap outside the panel, use the close button or press Escape to dismiss it from any tab. Handling and collision rules are identical across ships. Run `node scripts/check-fleet.js` to check the meshes and engine alignment.
 
 | Ship      | Unlock                                    |
 | --------- | ----------------------------------------- |

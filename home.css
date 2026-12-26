@@ -96,29 +96,37 @@ body.art-logo #menu #logo {
 #levelDots { display: flex; gap: 7px; margin: 7px auto; }
 #levelDots i { width: 13px; height: 4px; border-radius: 6px; background: #adc1ff61; }
 #levelDots .active { background: var(--a); box-shadow: 0 0 9px var(--a); }
-#chooseTheme {
-  display: inline-flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: center;
-  padding-inline: 14px;
+#themes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: min(100%, 344px);
+  margin: 4px auto 0;
 }
-#chooseTheme i {
-  border-radius: 50%;
+#themes button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 52px;
+  font-size: clamp(12px, 1.65cqh, 14px);
+  font-weight: 600;
+  line-height: 1.1;
+  border-radius: 10px;
+}
+#themes i {
   width: 24px;
-  height: 24px;
-  background: linear-gradient(135deg, var(--b) 50%, var(--a) 50%);
-  box-shadow: 0 0 12px #9debff44;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 18%, #ffffff85, transparent 40%),
+    linear-gradient(145deg, var(--c1) 25%, var(--c2) 78%);
+  box-shadow: inset 0 0 0 1px #ffffff4d, 0 2px 6px #010521ac;
 }
-#chooseTheme::after {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: translateY(-2px) rotate(45deg);
+#themes [aria-checked="true"] i {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  box-shadow: 0 0 14px var(--c1);
 }
-#menu #themeName { font-size: 16px; text-transform: none; letter-spacing: .03em; color: white; }
 #launchPad {
   position: relative;
   align-self: stretch;
@@ -228,7 +236,6 @@ body.art-logo #menu #logo {
 .sheet .level-choices button[aria-disabled=true] { color: white; }
 .sheet .level-choices button[aria-disabled=true] span::after { color: #ffda80; }
 .sheet #levelHint { margin-top: 10px; font-size: 14px; }
-.sheet .themes { margin: 0; gap: min(1.3vw, 6px); }
 #settingsSheet { text-align: left; font-size: 14px; }
 #settingsSheet h3 { color: var(--a); }
 #homeSensitivity { width: 100%; height: 36px; accent-color: var(--a); touch-action: none; }
@@ -288,9 +295,13 @@ body.art-logo #menu #logo {
     align-items: center;
     gap: 4px;
   }
+  .home-top { grid-template-columns: 1fr 1.2fr minmax(238px, 1.45fr); }
   .pilot-bar { grid-column: 1/-1; }
+  #themes { margin: 0 auto; }
+  #themes button { font-size: clamp(11px, 1.55cqw, 13px); min-height: 44px; }
+  #themes i { width: 20px; }
   #menu #shipName { font-size: 13px; }
-  body.art-logo #menu #logo { --logo-w: min(26cqw, 205px); }
+  body.art-logo #menu #logo { --logo-w: min(23cqw, 205px); }
   body:not(.art-logo) #menu #logo { font-size: 20px; }
   #levelStrip { grid-template-columns: 40px 1fr 40px; }
   #menu #levelStrip .arrow { width: 40px; }
@@ -321,6 +332,19 @@ body.art-logo #menu #logo {
   #shareSheet #shareCard { grid-row: 2 / span 5; height: min(66cqh, 300px); margin: 0; }
   #shareSheet #nickname { justify-self: center; }
 }
+@container (orientation: landscape) and (max-width: 675px) {
+  #menu .home-dock { grid-template-columns: minmax(198px, 1fr) 1fr 82px; }
+  #menu #homeTiltToggle { flex-direction: column; }
+}
+@container (orientation: landscape) and (max-width: 600px) {
+  .home-top { grid-template-columns: 1fr minmax(162px, 1.4fr) 238px; }
+  body.art-logo #menu #logo { --logo-w: 19cqw; }
+}
+@container (orientation: landscape) and (max-width: 540px) {
+  .home-top { grid-template-columns: 1fr 238px; }
+  .pilot-bar, #menu #logo { grid-area: 1 / 1 / 2 / -1; }
+  body.art-logo #menu #logo { --logo-w: 26cqw; }
+}
 body.rotated .sheet {
   inset: 50% auto auto 50%;
   margin: 0;
@@ -329,13 +353,13 @@ body.rotated .sheet {
   transform: translate(-50%, -50%) rotate(90deg);
 }
 @container (max-height: 510px) and (orientation: portrait) {
-  #menu .home-top { display: grid; grid-template-columns: 1fr auto; align-items: center; }
-  .pilot-bar, #menu #logo { grid-column: 1/-1; }
+  body.art-logo #menu #logo { --logo-w: 32cqh; }
   #menu #levelStrip { grid-template-columns: 36px 1fr 36px; }
   #menu #levelStrip .arrow { width: 36px; }
   #menu #levelTitle { font-size: 15px; }
-  #menu #chooseTheme { padding: 2px; gap: 5px; }
-  #menu #themeName { font-size: 12px; }
+  #themes { margin: 0 auto; }
+  #themes button { min-height: 44px; }
+  #themes i { width: 20px; }
   #launchPad { padding: 0; }
   #shipPreview { bottom: calc(50% + 32px); }
 }

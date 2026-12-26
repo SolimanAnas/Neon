@@ -535,72 +535,12 @@
       .keys b {
         color: var(--a);
       }
-      .themes {
-        position: relative;
-        display: inline-flex;
-        gap: 6px;
-        margin: 18px auto 4px;
-        padding: 6px;
-        border-radius: 99px;
-        background: #061124cf;
-        border: 1px solid #ffffff1f;
-      }
-      .themes .knob {
-        position: absolute;
-        top: 6px;
-        left: 0;
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        border: 2px solid var(--ink);
-        box-shadow: 0 0 14px var(--a);
-        pointer-events: none;
-        transition:
-          transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
-          box-shadow 0.4s;
-      }
-      .sw {
-        position: relative;
-        width: 40px;
-        height: 40px;
-        padding: 0;
-        border: 0;
-        border-radius: 50%;
-        cursor: pointer;
-        background: transparent;
-      }
-      .sw i {
-        position: absolute;
-        inset: 7px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, var(--c1) 50%, var(--c2) 50%);
-        box-shadow: 0 0 8px var(--c1);
-        transition: transform 0.3s;
-      }
-      .sw[aria-checked="true"] i {
-        transform: rotate(180deg) scale(1.08);
-      }
-      .sw:focus-visible {
-        outline: 2px solid #fff;
-        outline-offset: 2px;
-      }
       #ships {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: 7px;
         margin: 16px auto 0;
-      }
-      #themeName {
-        height: 1.4em;
-        font-size: 14px;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-        color: var(--a);
-        transition: opacity 0.2s;
-      }
-      #themeName.swap {
-        opacity: 0;
       }
       #shipName {
         height: 1.4em;
@@ -1450,7 +1390,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 17 12 9 20"/></svg>
           </button>
         </div>
-        <button id="chooseTheme" aria-haspopup="dialog"><i></i><span id="themeName"></span></button>
+        <div id="themes" role="radiogroup" aria-label="Theme"></div>
       </div>
       <div id="launchPad" role="group" aria-label="Ship preview">
         <button type="button" class="arrow" id="prevShip" aria-label="Previous ship">
@@ -1626,14 +1566,6 @@
             </button>
           </div>
           <p id="levelHint" role="status">The original Neon Rail pace.</p>
-        </div>
-    </dialog>
-    <dialog class="sheet" id="themeSheet" aria-label="Theme">
-      <header><strong>Theme</strong><form method="dialog">
-        <button aria-label="Close Theme" autofocus>×</button>
-      </form></header>
-        <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
-          <span class="knob" id="knob"></span>
         </div>
     </dialog>
     <dialog class="sheet" id="settingsSheet" aria-label="Settings">
@@ -1913,7 +1845,7 @@
             dir: 0xffb070,
           },
         };
-        // These outlines serve both the picker icons and the rendered hulls.
+        // Fallback hulls used until the three starter models load.
         const standardShips = {
           arrow: {
             label: "Arrow",
@@ -2079,10 +2011,9 @@
           message.textContent = text;
           message.hidden = false;
           $("levelStrip").hidden = true;
-          $("chooseTheme").hidden = true;
           $("launchPad").hidden = true;
           $("play").disabled = true;
-          $("themes").style.display = "none";
+          $("themes").hidden = true;
           $("ships").style.display = "none";
           $("shipName").style.display = "none";
           $("fs").disabled = true;
@@ -2773,8 +2704,7 @@
           if (T.grid) gridGroup.userData.mat.color.setHex(T.grid);
           shieldMesh.material.color.setHex(T.ship[0]);
           art.theme(T);
-          $("themeName").textContent = T.label;
-          placeKnob();
+          syncThemes();
           applyShipColour();
         }
 
@@ -3593,11 +3523,6 @@
           $("joinTest").hidden =
             androidTestApp || !!sessionStorage.getItem("neonrail-android");
         } catch {}
-        $("chooseTheme").onclick = () => {
-          $("themeSheet").showModal();
-          placeKnob();
-          $("themes").querySelector('[aria-checked="true"]').focus();
-        };
         let swipeStart, swiped = false;
         const strip = $("levelStrip");
         strip.onpointerdown = (e) => {
@@ -4024,33 +3949,26 @@
         });
         $("exitRun").addEventListener("click", askExit);
         $("tomenu").addEventListener("click", askExit);
-        // theme toggle: one swatch per theme, a knob that slides to the
-        // chosen one, and a short fade while the scene switches colours
+        // Show every theme on the home screen.
         const keys = ["mid", "frost", "aurora", "acid", "sun"];
         for (const k of keys) {
           const T = THEMES[k];
           const b = document.createElement("button");
-          b.className = "sw";
           b.type = "button";
           b.dataset.k = k;
           b.setAttribute("role", "radio");
-          b.setAttribute("aria-label", T.label);
           const hex = (n) => "#" + n.toString(16).padStart(6, "0");
           b.style.setProperty("--c1", hex(T.ship[0]));
           b.style.setProperty("--c2", hex(T.ship[1]));
-          b.appendChild(document.createElement("i"));
-          b.addEventListener("click", () => {
-            pickTheme(k);
-            $("themeSheet").close();
-          });
+          b.append(document.createElement("i"), T.label);
+          b.addEventListener("click", () => pickTheme(k));
           $("themes").appendChild(b);
         }
-        function placeKnob() {
-          for (const b of $("themes").querySelectorAll(".sw")) {
+        function syncThemes() {
+          for (const b of $("themes").children) {
             const on = b.dataset.k === themeKey;
             b.setAttribute("aria-checked", on);
             b.tabIndex = on ? 0 : -1;
-            if (on) $("knob").style.transform = `translateX(${b.offsetLeft}px)`;
           }
         }
         let swapTimer = 0;
@@ -4060,16 +3978,14 @@
           swapTimer = 0;
           applyTheme();
           $("fade").classList.remove("on");
-          $("themeName").classList.remove("swap");
         }
         function pickTheme(k) {
           if (k === themeKey || !THEMES[k]) return;
           themeKey = k;
           save();
-          placeKnob();
+          syncThemes();
           tone(520 + keys.indexOf(k) * 90, 0.08, "triangle", 0.04);
           $("fade").classList.add("on");
-          $("themeName").classList.add("swap");
           clearTimeout(swapTimer);
           swapTimer = setTimeout(finishThemeSwap, 190);
         }
