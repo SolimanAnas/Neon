@@ -15,7 +15,7 @@
   align-items: center;
   padding: 3px 12px;
   gap: 9px;
-  text-align: left;
+  text-align: start;
   width: 124px;
 }
 #ships svg {
@@ -52,7 +52,7 @@
   color: #f1f9ff;
   border: 1px solid #6e95c875;
   border-radius: 21px;
-  text-align: left;
+  text-align: start;
   font:
     500 14px/1.4 system-ui,
     sans-serif;

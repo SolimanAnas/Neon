@@ -5,6 +5,7 @@ window.NeonShare = function (game) {
   const rules = window.NeonChallenge;
   const levels = window.NeonRailLevels;
   const nameKey = "neonrail-nickname";
+  const t = window.NeonLang?.t || ((text) => text);
   const today = () => window.NeonPilot.calendar(new Date()).daily;
   let storage = null;
   try {
@@ -188,7 +189,7 @@ window.NeonShare = function (game) {
       { ...run, streak: run.day === today() ? game.streak().days : 0 },
       address,
     );
-  const text = () => message(run, link());
+  const text = () => t(message(run, link()));
 
   function draw() {
     const g = canvas.getContext("2d");
@@ -226,6 +227,7 @@ window.NeonShare = function (game) {
     g.fillRect(0, 0, w, h);
 
     const line = (value, y, size, color, weight = 700) => {
+      value = t(value);
       g.fillStyle = color;
       do {
         g.font = `${weight} ${size}px "Chakra Petch", system-ui, sans-serif`;
@@ -344,7 +346,7 @@ window.NeonShare = function (game) {
     name: () => rules.cleanName(nickname.value),
     sendClip(result, file, say) {
       const address = rules.publicLink(result);
-      return send(file, message(result, address), say, "video");
+      return send(file, t(message(result, address)), say, "video");
     },
   };
 };

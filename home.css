@@ -209,7 +209,7 @@ body.art-logo #menu #logo {
   width: 11px;
   height: 11px;
   background: #98aac5;
-  margin-right: 5px;
+  margin-inline-end: 5px;
   border-radius: 50%;
 }
 #homeTiltToggle[aria-pressed="true"] #homeTiltState::before {
@@ -239,10 +239,10 @@ body.art-logo #menu #logo {
 .sheet .level-choices button[aria-disabled=true] { color: white; }
 .sheet .level-choices button[aria-disabled=true] span::after { color: #ffda80; }
 .sheet #levelHint { margin-top: 10px; font-size: 14px; }
-#settingsSheet { text-align: left; font-size: 14px; }
+#settingsSheet { text-align: start; font-size: 14px; }
 #settingsSheet h3 { color: var(--a); }
 #homeSensitivity { width: 100%; height: 36px; accent-color: var(--a); touch-action: none; }
-#homeValue { float: right; }
+#homeValue { float: inline-end; }
 #settingsSheet a, #settingsSheet #checkUpdate, #openProgress {
   display: inline-block;
   color: var(--a);
@@ -439,7 +439,7 @@ body.rotated #clipSheet .btns { align-self: start; }
 body.filming #c { visibility: hidden; }
 
 /* Save transfer uses the existing sheet style, with no nested cards. */
-#progressSheet { text-align: left; font-size: 14px; }
+#progressSheet { text-align: start; font-size: 14px; }
 #progressSheet .btns { margin: 12px 0; }
 #progressSheet label { display: block; margin: 12px 0 5px; }
 #progressCode, #progressFile { width: 100%; box-sizing: border-box; color: inherit; font: inherit; }
@@ -447,3 +447,22 @@ body.filming #c { visibility: hidden; }
 #progressFile { margin-bottom: 12px; }
 #progressSheet #applyProgress { width: 100%; }
 #progressStatus { overflow-wrap: anywhere; }
+
+#language { display: flex; gap: 8px; }
+#language button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid #ffffff38;
+  border-radius: 10px;
+  background: #ffffff0d;
+  color: inherit;
+  font: 700 16px "Chakra Petch", system-ui, sans-serif;
+}
+#language [aria-pressed="true"] { border-color: var(--a); background: color-mix(in srgb, var(--a) 22%, transparent); }
+
+/* Arabic: menus read from the right. Steering, arrows and the run display
+   keep their sides, and joined letters must not be spaced apart. */
+[lang="ar"] body, [lang="ar"] body * { letter-spacing: 0 !important; font-family: "Chakra Petch", system-ui, sans-serif !important; }
+[lang="ar"] #logo, [lang="ar"] #gems, [lang="ar"] #lifeHud, [lang="ar"] .side, [lang="ar"] #flightActions, [lang="ar"] #levelStrip, [lang="ar"] #launchPad, [lang="ar"] .arrow { direction: ltr; }
+[lang="ar"] .xp-track i { background: linear-gradient(-90deg, #5981ff, #54fcff); }
+[lang="ar"] #levelTitle, [lang="ar"] #shipPreview, [lang="ar"] #levelNumber { direction: rtl; }
