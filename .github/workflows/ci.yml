@@ -39,3 +39,4 @@ jobs:
           node scripts/check-progress.js
           node scripts/check-shaders.js
           node scripts/check-replay.js
+          node scripts/check-wreck.js

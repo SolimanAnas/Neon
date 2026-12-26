@@ -16,7 +16,7 @@ const save = {
   "neonrail-unlock-times": '{"velocity":103.31}',
   "neonrail-challenge-levels": '["rush","redline"]',
   "neonrail-vault": '{"found":["white","gold"],"goldenRuns":20,"trail":"gold"}',
-  "neonrail-pilot-v1": '{"xp":1234,"gems":99,"gates":252,"shattered":7,"longest":61,"wins":2,"owned":["solar"],"trail":"solar","paints":["gold"],"paint":"gold","badge":"rival","streak":{"day":20812,"days":4,"best":9},"daily":{"serial":20812,"scores":{"gates":20}},"weekly":{"serial":2973,"scores":{"gems":50}}}',
+  "neonrail-pilot-v1": '{"xp":1234,"gems":99,"gates":252,"shattered":7,"longest":61,"wins":2,"owned":["solar"],"trail":"solar","paints":["gold"],"paint":"gold","wrecks":["hole"],"wreck":"hole","badge":"rival","streak":{"day":20812,"days":4,"best":9},"daily":{"serial":20812,"scores":{"gates":20}},"weekly":{"serial":2973,"scores":{"gems":50}}}',
   "neonrail-daily-v1": '{"day":20812,"best":1234,"tries":4}',
   "neonrail-level": "rush",
   "neonrail-theme": "aurora",
@@ -40,7 +40,7 @@ for (const broken of [
   JSON.stringify({ app: "Neon Rail", version: 1, saves: { ...save, "other-app": "oops" } }),
   JSON.stringify({ app: "Neon Rail", version: 1, saves: { ...save, "neonrail-pilot-v1": "null" } }),
   JSON.stringify({ app: "Neon Rail", version: 1, saves: { ...save, "neonrail-best": "-5" } }),
-  ...['{"wins":-1}', '{"paints":[4]}', '{"paint":{}}', '{"badge":9}', '{"streak":{"day":1}}', '{"streak":[]}'].map((pilot) =>
+  ...['{"wins":-1}', '{"paints":[4]}', '{"paint":{}}', '{"wrecks":[1]}', '{"wreck":3}', '{"badge":9}', '{"streak":{"day":1}}', '{"streak":[]}'].map((pilot) =>
     JSON.stringify({ app: "Neon Rail", version: 1, saves: { ...save, "neonrail-pilot-v1": pilot } })),
   "x".repeat(progress.maxLength + 1),
 ]) {

@@ -1297,7 +1297,7 @@
       <nav aria-label="Pilot sections">
         <button data-page="fleet">Ships</button>
         <button data-page="paints">Paint</button>
-        <button data-page="engines">Exhaust</button>
+        <button data-page="engines">Effects</button>
         <button data-page="goals">Missions</button>
         <button data-page="badges">Badges</button>
       </nav>
@@ -1702,6 +1702,7 @@
     <script src="pilot.js"></script>
     <script src="fleet.js"></script>
     <script src="badges.js"></script>
+    <script src="wreck.js"></script>
     <script src="paint.js"></script>
     <script src="hangar.js"></script>
     <script src="vault.js"></script>
@@ -2161,6 +2162,10 @@
         }
         const shipModels = {};
         const paint = window.NeonPaint.create(THREE);
+        const wreck = window.NeonWreck.create(THREE, lowMemory);
+        scene.add(wreck.group);
+        let wreckColours = [];
+        let demo = null; // a crash picked in the Hangar, shown on the menu
         paint.dress(shipMat);
         for (const [key, spec] of Object.entries(SHIPS)) {
           if (spec.wings) {
@@ -2726,6 +2731,8 @@
             }
           }
           shipEdges.color.setHex(lines).lerp(new THREE.Color(0xffffff), 0.55);
+          const look = window.NeonPaint.looks[pilot.data.paint];
+          wreckColours = [look?.[1] ?? 0x9fc0ff, look?.[2] ?? 0x5b7fc4, lines, 0x27324a];
         }
 
         function clearWorld(firstPower) {
@@ -3203,6 +3210,12 @@
           announceUnlock(next, wasOpen);
         }
 
+        // The painted burst suits only the crashes that throw sparks.
+        function sparkPuff() {
+          if (!reduceMotion.matches && [null, "fireworks"].includes(pilot.data.wreck))
+            art.crash(crashedObstacle?.z ?? 0, impact?.strength ?? 0.5);
+        }
+
         function crash(obstacle, impactSpeed) {
           state = "dead";
           combo.crash();
@@ -3211,11 +3224,12 @@
             at: performance.now(),
             strength: Math.min(1, Math.max(0, (impactSpeed - 12) / 42)),
             direction: Math.sign(omega) || 1,
+            seed: Math.floor(Math.random() * 2 ** 32),
           };
           crashedObstacle = obstacle;
           resetInput();
           clearCrashTimers();
-          if (!reduceMotion.matches) art.crash(obstacle.z, impact.strength);
+          sparkPuff();
           $("flash").style.transition = "none";
           $("flash").style.opacity = reduceMotion.matches ? 0 : 0.25;
           requestAnimationFrame(() => {
@@ -3651,6 +3665,10 @@
           tone(110, 0.4, "sine", 0.26, 38, context);
           tone(710, 0.075, "triangle", 0.12, 135, context);
           tone(230, 0.22, "triangle", 0.09, 54, context);
+          const { wreck } = pilot.data;
+          if (wreck === "pixels") tone(920, 0.34, "square", 0.05, 90, context);
+          else if (wreck === "fireworks") tone(420, 0.5, "sine", 0.06, 2100, context);
+          else if (wreck === "hole") tone(190, 1.25, "sawtooth", 0.09, 24, context);
           try {
             const length = Math.floor(context.sampleRate * 0.12);
             const buffer = context.createBuffer(1, length, context.sampleRate);
@@ -4060,8 +4078,17 @@
               collection.equip(collection.equipped.hull);
             applyShipColour();
           },
+          async wreck(id) {
+            const before = pilot.data.wreck;
+            if (!(await pilot.equipWreck(id, true)) || before === id) return;
+            $("hangar").addEventListener("close", showWreck, { once: true });
+          },
           badges,
         });
+        function showWreck() {
+          if (state !== "menu" || reduceMotion.matches) return;
+          demo = { at: performance.now(), seed: Math.floor(Math.random() * 2 ** 32), strength: 0.4, direction: 1 };
+        }
         function stepShip(direction) {
           const ids = Object.keys(SHIPS);
           const key = ids[(ids.indexOf(previewShip) + direction + ids.length) % ids.length];
@@ -5314,8 +5341,7 @@
             const dt = crashed ? Math.min(0.05, (now - job.last) / 1000) : at - job.at;
             if (crashed && !job.crashed) {
               job.crashed = now;
-              if (!reduceMotion.matches)
-                art.crash(crashedObstacle?.z ?? 0, impact?.strength ?? 0.5);
+              sparkPuff();
             }
             t = mixed(a.t, b.t, mix);
             theta = mixed(a.theta, b.theta, mix);
@@ -5730,6 +5756,29 @@
           }
           glow.material.opacity = 0.42 + boostPower * 0.38;
           ship.visible = true;
+          const dead = state === "dead" && impact;
+          if (reduceMotion.matches || !(dead || (state === "menu" && demo))) wreck.hide();
+          else {
+            const hit = dead || demo;
+            const age = Math.max(0, (now - hit.at) / 1000);
+            if (!dead && age > 1.9) demo = null;
+            ship.visible = false;
+            wreck.show(pilot.data.wreck, age, {
+              seed: hit.seed,
+              strength: hit.strength,
+              direction: hit.direction,
+              colors: wreckColours,
+              from: [0, R + 0.1, 0],
+            }, cam);
+            // The menu ship is closer to the camera, so show it smaller there.
+            const fit = dead ? 1 : 0.5;
+            wreck.group.scale.setScalar(fit);
+            wreck.group.position.set(
+              0,
+              dead ? 0 : (R + 0.1) * (1 - fit) + menuLift,
+              dead ? 0 : menuZ,
+            );
+          }
           if (shield) shieldMesh.rotation.y += dt * 2;
           const launch = 1 - THREE.MathUtils.smoothstep(t, 0, 0.65);
           ship.position.z = state === "menu" ? menuZ : launchZ * launch;
