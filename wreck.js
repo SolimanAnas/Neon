@@ -158,6 +158,7 @@
 
   function create(THREE, few) {
     const group = new THREE.Group();
+    group.visible = false;
     const MAX = 260;
     const box = new THREE.BoxGeometry(1, 1, 1);
     const pieces = new THREE.InstancedMesh(
@@ -188,10 +189,12 @@
             float r = length(at) / max(size, .001);
             // A tilted disc of light circles the dark middle.
             vec2 tilt = vec2(at.x, at.y * 3.1 + at.x * .5) / max(size, .001);
-            float ring = length(tilt), angle = atan(tilt.y, tilt.x);
+            float ring = length(tilt);
+            float angle = ring > .0001 ? atan(tilt.y, tilt.x) : 0.;
             float swirl = .62 + .38 * sin(angle * 3. + ring * 7. - clock * 13.);
             float disc = smoothstep(.34, .46, ring) * (1. - smoothstep(.55, 1.2, ring)) * swirl;
-            float rim = exp(-pow((r - .36) * 15., 2.));
+            float rimOffset = (r - .36) * 15.;
+            float rim = exp(-rimOffset * rimOffset);
             float dark = 1. - smoothstep(.31, .35, r);
             // The near half of the disc passes in front of the hole.
             float front = 1. - smoothstep(-.05, .05, tilt.y);
@@ -199,7 +202,8 @@
             vec3 light = mix(inner, outer, smoothstep(.45, 1.05, ring)) * shown * 1.5
               + mix(inner, vec3(1.), .5) * rim * .85
               + outer * exp(-r * 2.6) * .35 * (1. - dark);
-            float wave = exp(-pow((length(at) - flash * 1.2) * 13., 2.)) * step(.001, flash) * (1. - flash);
+            float waveOffset = (length(at) - flash * 1.2) * 13.;
+            float wave = exp(-waveOffset * waveOffset) * step(.001, flash) * (1. - flash);
             light += mix(inner, vec3(1.), .4) * wave;
             float edge = 1. - smoothstep(1.05, 1.28, length(at));
             float lit = clamp(max(light.r, max(light.g, light.b)), 0., 1.);
@@ -210,6 +214,7 @@
         depthTest: false,
       }),
     );
+    hole.visible = false;
     hole.renderOrder = 4;
     lights.renderOrder = 5;
     pieces.frustumCulled = lights.frustumCulled = false;
@@ -229,6 +234,8 @@
     let run = null;
 
     function hide() {
+      group.visible = false;
+      hole.visible = false;
       if (!run) return;
       run = null;
       pieces.count = lights.count = 0;
@@ -237,6 +244,12 @@
     // info: { seed, strength, direction, from: [x, y, z],
     //   colors: [hull, second, trim, dark] }
     function show(kind, age, info, camera) {
+      // Finished effects must not submit draws or update instance matrices.
+      if (age >= LASTS) {
+        hide();
+        return;
+      }
+      group.visible = true;
       if (!run || run.info.seed !== info.seed || run.kind !== kind || age < run.age) {
         run = { kind, info, age: 0, steps: 0, ...scene(kind, info, few), centre: holeAt(info.from) };
         hole.position.set(...run.centre);
@@ -252,9 +265,8 @@
           for (const body of list)
             if (body.on && now >= body.born) advance(body, kind, now, STEP, run.centre);
       }
-      const gone = age >= LASTS;
-      pieces.count = gone ? 0 : run.chunks.length;
-      lights.count = gone ? 0 : run.sparks.length;
+      pieces.count = run.chunks.length;
+      lights.count = run.sparks.length;
       run.chunks.forEach((c, i) => {
         const fade = !c.on ? 0 : Math.min(1, (LASTS - age) * 3);
         if (kind === "pixels") {
@@ -281,9 +293,8 @@
       uniforms.size.value = kind === "hole" ? holeSize(age) * 0.95 : 0;
       uniforms.flash.value = kind === "hole" ? Math.min(1, Math.max(0, (age - 1.22) / 0.4)) % 1 : 0;
       uniforms.clock.value = age;
-      if (kind === "hole") {
-        hole.quaternion.copy(camera.quaternion);
-      }
+      hole.visible = kind === "hole" && (uniforms.size.value > 0.01 || uniforms.flash.value > 0);
+      if (hole.visible) hole.quaternion.copy(camera.quaternion);
     }
     return { group, show, hide };
   }

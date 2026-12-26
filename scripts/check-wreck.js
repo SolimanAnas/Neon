@@ -47,3 +47,40 @@ assert(W.BURSTS.at(-1) < shown - 0.4 && 1.4 < shown);
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 assert(read("sw.js").includes('"wreck.js"') && read("index.html").includes('src="wreck.js"'));
 console.log("Crash effects: 4 kinds, repeatable, clear of the rail, bounded and finished in time.");
+
+// Real Three objects: hidden effects must submit no draws or matrix updates.
+// A completed live effect can be replayed again from the same seed.
+const THREE = require("../vendor/three.min.js");
+for (const few of [false, true]) {
+  const renderer = W.create(THREE, few);
+  const [pieces, sparks, hole] = renderer.group.children;
+  const camera = new THREE.PerspectiveCamera();
+  assert.equal(renderer.group.visible, false, "idle group visible");
+  assert.equal(hole.visible, false, "idle hole visible");
+  assert(!/\bpow\s*\(/.test(hole.material.fragmentShader), "negative-base pow is not portable in GLSL");
+  let writes = 0;
+  for (const mesh of [pieces, sparks]) {
+    const set = mesh.setMatrixAt.bind(mesh);
+    mesh.setMatrixAt = (...args) => { writes++; return set(...args); };
+  }
+  for (const kind of [null, ...Object.keys(P.wrecks)]) {
+    renderer.show(kind, 0.8, info, camera);
+    assert.equal(renderer.group.visible, true);
+    assert.equal(hole.visible, kind === "hole");
+    assert(pieces.count > 0);
+    renderer.show(kind, W.LASTS, info, camera);
+    assert.equal(renderer.group.visible, false);
+    assert.equal(hole.visible, false);
+    assert.equal(pieces.count + sparks.count, 0);
+    const settled = writes;
+    for (let frame = 0; frame < 60; frame++)
+      renderer.show(kind, W.LASTS + frame / 60, info, camera);
+    assert.equal(writes, settled, "expired crash still updates matrices");
+    renderer.show(kind, 0.8, info, camera);
+    assert.equal(renderer.group.visible, true, "replay didn't restart");
+    renderer.hide();
+    assert.equal(renderer.group.visible, false);
+    assert.equal(hole.visible, false);
+  }
+}
+console.log("Crash renderer: idle, expiry, redraw, replay restart and portable shader checks passed.");
