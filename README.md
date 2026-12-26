@@ -157,6 +157,8 @@ Close the Hangar after picking one to see it on the menu. `wreck.js` simulates e
 
 **Tokyo** opens at rank 10 and replaces the planet with a lattice tower. `tokyo.js` draws the rain, the rings on the rail and the shop signs in shaders, with no downloads. Rain leans towards you as you speed up. Reduced motion turns the rain off. A device without a Japanese font shows plain lit bars on the signs.
 
+**Arabic** starts by itself on a device set to Arabic, and **Settings** switches between English and العربية. The game's code writes English; `lang.js` translates it on the page, in challenge messages and on share pictures and clips. Add an Arabic line there for every new text: `scripts/check-lang.js` fails when one is missing. The run display, arrows and steering keep their sides. Arabic letters use Changa, stored in `vendor/fonts`.
+
 **Hangar → Badges** holds seven badges, and the one you choose appears on your share picture. Progress already saved counts toward them.
 
 | Badge            | Goal                                         |

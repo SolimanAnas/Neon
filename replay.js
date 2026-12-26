@@ -175,6 +175,7 @@
     g.textAlign = "center";
     g.textBaseline = "alphabetic";
     return (value, y, size, color, weight = 700, glow = "") => {
+      value = root.NeonLang?.t(value) ?? value;
       do {
         g.font = `${weight} ${size}px "Chakra Petch", system-ui, sans-serif`;
         size -= 2;
