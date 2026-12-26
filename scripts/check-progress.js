@@ -27,8 +27,12 @@ const save = {
   "neonrail-nickname": "فارس",
 };
 assert.equal(Object.keys(save).length, progress.keys.length);
-for (const world of ["tokyo", "mars", "vice"])
-  assert.doesNotThrow(() => progress.parse(JSON.stringify({ app: "Neon Rail", version: 1, saves: { "neonrail-theme": world } })));
+for (const world of ["mid", "frost", "aurora", "acid", "sun", "tokyo", "mars", "vice"]) {
+  const source = storage({ ...save, "neonrail-theme": world });
+  const destination = storage();
+  progress.restore(destination, progress.exportSave(source));
+  assert.deepEqual(destination.values, source.values);
+}
 const old = storage({ ...save, "sibling-app": "untouched", "neonrail-unknown": "not exported" });
 const backup = progress.exportSave(old);
 assert.deepEqual(progress.parse(backup), save);

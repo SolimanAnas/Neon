@@ -15,7 +15,7 @@
     <link rel="canonical" href="https://solimananas.github.io/Neon/" />
     <meta
       name="description"
-      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, nine ships, and six worlds."
+      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, nine ships, and eight worlds."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Neon Rail" />
@@ -195,14 +195,15 @@
         );
       }
       body.t-vice {
-        --a: #ff8dc2;
-        --b: #66f9e5;
-        --bad: #ff4a68;
-        --ink: #fff4f8;
-        --bg: #100c25;
-        --panel: #20132dcc;
-        --orb: #ffdb91;
-        --sky: linear-gradient(to bottom, #10152e, #7e456f 40%, #ff9c6b 50%, #174b60 50.1%, #100c25 100%);
+        --a: #62f5ee;
+        --b: #ff83a7;
+        --bad: #ff4766;
+        --ink: #fff6ef;
+        --bg: #0a102b;
+        --panel: #111632e6;
+        --orb: #ffca84;
+        --sky: linear-gradient(#121541, #644385 28%, #ef7688 43%,
+          #ffc893 50%, #198c9f 50.1%, #083859 63%, #060d22);
       }
       body.t-sun {
         --a: #ffc23d;
@@ -696,6 +697,11 @@
           transparent 80%,
           #0206159c
         );
+      }
+      body.in-run.t-vice::after {
+        background:
+          radial-gradient(ellipse 185px 155px at 96% 4%, #050e28dd, transparent),
+          linear-gradient(#020615bb, transparent 18%, transparent 80%, #0206159c);
       }
       .side {
         color: #fff;
@@ -1901,19 +1907,19 @@
           },
           vice: {
             label: "Vice Coast",
-            names: ["teal", "blue"],
-            fog: 0x7e456f,
+            names: ["teal", "pink"],
+            fog: 0x392449,
             fogNear: 14,
             fogFar: 78,
-            tube: ["#100d27", "#302152", "#ff87b5", "#52ffe555"],
-            solid: [0xd81e46, 0xffb8c4],
-            a: [0x0fb5a4, 0xc4fff5],
-            b: [0x4a6cff, 0xd2dcff],
-            ship: [0xff86b5, 0x4fe6d6],
-            mote: 0xffc49a,
-            grid: 0x75456a,
-            hemi: [0xffb7cc, 0x061d35],
-            dir: 0xffc5a0,
+            tube: ["#060e25", "#172746", "#56e7e5", "#ff729c55"],
+            solid: [0xd41042, 0xffbbc1],
+            a: [0x06aaaf, 0xcffffe],
+            b: [0xce388e, 0xffd5fb],
+            ship: [0x62f5ee, 0xff83a7],
+            mote: 0xffd8b1,
+            grid: 0x185968,
+            hemi: [0xffe0d6, 0x041421],
+            dir: 0xffc592,
           },
           sun: {
             label: "Sunset",
@@ -4434,10 +4440,10 @@
               rail: 0.6,
             },
             vice: {
-              sky: [0x10152e, 0x7e456f, 0xffd29b],
-              city: [0x37263e, 0x66f9e5],
-              tower: 0x34203b,
-              rail: 0.6,
+              sky: [0x101542, 0x80508a, 0xffbd89],
+              city: [0x251d40, 0xffba9d],
+              tower: 0x272143,
+              rail: 0.5,
             },
             sun: { rail: 0.55 },
           };
@@ -5071,15 +5077,6 @@
             } catch (error) {
               console.warn("Mars scenery unavailable.", error);
             }
-            try {
-              const vice = window.NeonVice?.make(THREE, { lowMemory });
-              if (vice) {
-                group.add(vice.group);
-                parts.vice = vice;
-              }
-            } catch (error) {
-              console.warn("Vice Coast scenery unavailable.", error);
-            }
             const haze = horizonGlow();
             group.add(haze);
             parts.haze = haze.material;
@@ -5099,7 +5096,7 @@
               acid: [0xffffff, 0x8b62c4, 0xffffff],
               tokyo: [0xffffff, 0x9a4f86, 0xffffff],
               mars: [0xffffff, 0xb06a4a, 0xffffff],
-              vice: [0xffffff, 0x558997, 0xffffff],
+              vice: [0xffffff, 0x488a98, 0xffffff],
               sun: [0xff9876, 0xe7988f, 0xffb65f],
             }[themeKey];
             const look = SCENES[themeKey];
@@ -5163,21 +5160,36 @@
               night.color.setHex(tint[2]);
               ring.material = sunset ? dusk : night;
             }
-            // Mars brings its own sky and land in place of the city's.
-            const desert = (themeKey === "mars" && Boolean(parts.mars)) || (themeKey === "vice" && Boolean(parts.vice));
-            parts.mars?.show(themeKey === "mars", reduceMotion.matches);
+            // Allocate the waterfront only on the first visit. If the module
+            // fails, retain the normal themed city and its CSS fallback.
+            if (themeKey === "vice" && parts.scenery && parts.vice === undefined) {
+              parts.vice = null;
+              try {
+                const coast = window.NeonVice?.make(THREE, { lowMemory });
+                if (coast) {
+                  parts.scenery.add(coast.group);
+                  parts.vice = coast;
+                }
+              } catch (error) {
+                console.warn("Vice Coast scenery unavailable.", error);
+              }
+            }
+            // Mars and Vice Coast bring their own sky and ground.
+            const custom = Boolean(
+              (themeKey === "mars" && parts.mars) || (themeKey === "vice" && parts.vice),
+            );
             parts.vice?.show(themeKey === "vice");
+            parts.mars?.show(themeKey === "mars", reduceMotion.matches);
             for (const part of [parts.city, parts.skyline?.ring, parts.clouds?.sea, parts.glow])
-              if (part) part.visible = !desert;
+              if (part) part.visible = !custom;
             if (parts.pylons)
-              for (const tower of parts.pylons.list) tower.visible = !desert;
-            if (desert && parts.sky) parts.sky.visible = false;
-            // The procedural Mars sky and land are complete without any image.
-            const scenery = Boolean(parts.scenery && (desert || status.sky === "ok"));
+              for (const tower of parts.pylons.list) tower.visible = !custom;
+            if (custom && parts.sky) parts.sky.visible = false;
+            const scenery = Boolean(parts.scenery && (custom || status.sky === "ok"));
             if (parts.scenery) parts.scenery.visible = scenery;
-            gridGroup.visible = !desert && !!T.grid && status.sky === "failed";
+            gridGroup.visible = !custom && !!T.grid && status.sky === "failed";
             document.body.classList.toggle("art-scenery", scenery);
-            if (desert || status.sky !== "loading")
+            if (custom || status.sky !== "loading")
               document.body.classList.remove("art-wait");
           }
 
@@ -5196,7 +5208,8 @@
             if (parts.orbit) {
               // Small and low beside the city on the menu, then it rises
               // clear of the course for the run.
-              parts.orbit.visible = !["sun", "tokyo"].includes(themeKey) && !(themeKey === "mars" && parts.mars) && !(themeKey === "vice" && parts.vice);
+              parts.orbit.visible = !["sun", "tokyo"].includes(themeKey) &&
+                !parts.mars?.group.visible && !parts.vice?.group.visible;
               const want = state === "menu" ? 0 : 1;
               planetRise = reduceMotion.matches
                 ? want
@@ -5233,11 +5246,8 @@
               parts.mars.show(on, calm);
               if (on) parts.mars.update(dt, dz, calm);
             }
-            if (parts.vice) {
-              const on = themeKey === "vice";
-              parts.vice.show(on);
-              if (on) parts.vice.update(dt, dz, reduceMotion.matches);
-            }
+            if (parts.vice?.group.visible)
+              parts.vice.update(dt, dz, reduceMotion.matches);
             if (parts.pylons && dz)
               for (const p of parts.pylons.list) {
                 p.position.z += dz;
@@ -5317,7 +5327,7 @@
             covered = false;
             document.body.classList.toggle(
               "art-wait",
-              status.sky === "loading" && !(themeKey === "mars" && parts.mars) && !(themeKey === "vice" && parts.vice),
+              status.sky === "loading" && !parts.mars?.group.visible && !parts.vice?.group.visible,
             );
             // Two frames upload the textures before the scene is shown.
             requestAnimationFrame(() =>

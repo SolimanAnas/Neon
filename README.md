@@ -159,7 +159,7 @@ Pick a crash effect to preview it on the ship directly above the compact Hangar.
 
 **Mars** opens at rank 25 and replaces the city, cloud and planet with a desert. `mars.js` draws the dusk sky, two moons, rocks, small bases, dust devils and blowing sand in shaders, with no downloads. On Mars the sky is red and the light around the setting sun is blue. Reduced motion turns the moving dust off.
 
-**Vice Coast** opens at rank 15 (1,274 XP). Original procedural Art Deco waterfronts, palm trees, yachts, coral sunset and turquoise water; the scenery never changes collision geometry. No new downloads. Reduced motion freezes water animation while preserving flight motion.
+**Vice Coast** opens at rank 15 (1,274 XP) alongside Hologram paint and costs no gems. The rail runs over a turquoise bay between palms, neon Art Deco hotels and yachts. `vice.js` builds the scenery on first selection. The sky and water share one shader, and the waterfront uses a single indexed mesh. The standard profile reuses that mesh to draw reflections. Devices reporting 4 GB or less skip the extra pass and use fewer buildings, palm fronds and ripple layers. Reduced motion freezes the clouds and water shimmer while the shoreline follows the rail.
 
 **Arabic** starts by itself on a device set to Arabic, and **Settings** switches between English and العربية. The game's code writes English; `lang.js` translates it on the page, in challenge messages and on share pictures and clips. Add an Arabic line there for every new text: `scripts/check-lang.js` fails when one is missing. The run display, arrows and steering keep their sides. Arabic letters use Changa, stored in `vendor/fonts`.
 

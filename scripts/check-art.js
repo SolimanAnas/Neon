@@ -8,6 +8,7 @@ const root = path.join(__dirname, "..");
 const files = [
   "visuals.js",
   "city.js",
+  "vice.js",
   "assets/models/ship-arrow.glb",
   "assets/models/ship-interceptor.glb",
   "assets/models/ship-twin.glb",
@@ -315,91 +316,103 @@ assert(shell.includes("if (on) parts.mars.update(dt, dz, calm)"));
 console.log("Mars: clear corridor, no overlaps, hidden startup, reduced motion and both detail tiers passed.");
 
 
+// Vice Coast has a fixed draw budget independent of the number of hotels,
+// windows and palm fronds. Reflections share geometry on the larger tier.
+const vice = require("../vice.js");
+assert(shell.includes('src="vice.js"') && worker.includes('"vice.js"'));
+let fullTriangles;
+for (const lowMemory of [false, true]) {
+  const coast = vice.make(THREE, { lowMemory });
+  const [bay, marina, mirror] = coast.group.children;
+  assert(!coast.group.visible);
+  assert.equal(coast.group.children.length, lowMemory ? 2 : 3);
+  assert(coast.group.children.every(mesh => mesh.isMesh && !mesh.children.length && !Array.isArray(mesh.material)));
+  if (mirror) assert.equal(mirror.geometry, marina.geometry);
+  const shape = marina.geometry;
+  const { position, tag } = shape.attributes;
+  const triangles = shape.index.count / 3;
+  assert(triangles < (lowMemory ? 4200 : 9500));
+  if (lowMemory) assert(triangles < fullTriangles / 2);
+  else fullTriangles = triangles;
+  for (const attr of Object.values(shape.attributes)) {
+    assert.equal(attr.count, position.count);
+    assert(attr.array.every(Number.isFinite));
+  }
+  for (let i = 0; i < shape.index.count; i += 3) {
+    const [a, b, c] = shape.index.array.subarray(i, i + 3);
+    const side = Math.sign(position.getX(a));
+    for (const v of [a, b, c]) {
+      assert(side * position.getX(v) > 6, "geometry cuts across the flight corridor");
+      assert.equal(tag.getX(v), tag.getX(a), "a triangle cannot wrap separately from its lot");
+    }
+  }
+  const { travel, clock } = bay.material.uniforms;
+  assert.equal(marina.material.uniforms.travel, travel);
+  assert.deepEqual(vice.make(THREE, { lowMemory }).group.children[1].geometry.attributes.position.array, position.array);
+  coast.show(true);
+  coast.update(.25, vice.LOOP + 1, false);
+  assert(coast.group.visible);
+  assert.equal(travel.value, 1);
+  assert.equal(clock.value, .25);
+  coast.update(.25, 2, true);
+  assert.equal(travel.value, 3);
+  assert.equal(clock.value, .25, "reduced motion freezes the clouds and waves");
+  for (let i = 0; i < 800; i++) {
+    coast.update(.02, 1, false);
+    assert(travel.value >= 0 && travel.value < vice.LOOP);
+  }
+  coast.show(false);
+  assert(!coast.group.visible);
+  console.log("Vice Coast: " + triangles + " marina triangles, " + coast.group.children.length + " draws, clear corridor and motion settings passed.");
+}
+
 // Deliberately fail the legacy sky texture; the actual visibility logic must
-// keep procedural Mars visible, disable the legacy grid, and restore Frost.
+// keep the procedural worlds visible, disable the legacy grid, and restore Frost.
 {
   const vm = require("node:vm");
-  const start = shell.indexOf("// Mars brings its own sky and land");
+  const start = shell.indexOf("// Allocate the waterfront only");
   const end = shell.indexOf("\n          }\n\n          function crash", start);
   assert(start >= 0 && end > start);
   const code = "{\n" + shell.slice(start, end) + "\n}";
   for (const skyStatus of ["loading", "failed", "ok"]) {
     const marsWorld = mars.make(THREE, { lowMemory: true });
-    const parts = { scenery: {visible: false}, mars: marsWorld, sky: { visible: true }, city: { visible: true } };
+    const parts = { scenery: new THREE.Group(), mars: marsWorld, sky: { visible: true }, city: { visible: true } };
     const gridGroup = { visible: true };
     const classes = new Set(["art-wait"]);
-    const context = vm.createContext({parts, gridGroup, T: {grid: true}, themeKey: "mars", status: {sky:skyStatus}, reduceMotion: {matches:false}, document:{body:{classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),remove:k=>classes.delete(k)}}}});
+    const context = vm.createContext({parts, THREE, lowMemory: true, window: { NeonVice: vice }, gridGroup, T: {grid: true}, themeKey: "mars", status: {sky:skyStatus}, reduceMotion: {matches:false}, document:{body:{classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),remove:k=>classes.delete(k)}}}});
     vm.runInContext(code, context);
     assert(parts.scenery.visible && marsWorld.group.visible && marsWorld.weather.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     assert(classes.has("art-scenery") && !classes.has("art-wait"));
+    assert.equal(parts.vice, undefined, "no allocation before selection");
+    context.themeKey = "vice";
+    vm.runInContext(code, context);
+    assert(!marsWorld.group.visible && !marsWorld.weather.visible);
+    assert(parts.vice.group.visible && parts.scenery.visible);
+    assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
+    vm.runInContext(code, context);
+    assert.equal(parts.scenery.children.length, 1, "reuse a single waterfront");
+    context.themeKey = "mars";
+    vm.runInContext(code, context);
+    assert(marsWorld.group.visible && !parts.vice.group.visible);
     context.themeKey = "frost";
     vm.runInContext(code, context);
     assert(!marsWorld.group.visible && !marsWorld.weather.visible);
+    assert(!parts.vice.group.visible);
     assert.equal(parts.scenery.visible, skyStatus === "ok");
     assert.equal(gridGroup.visible, skyStatus === "failed");
     assert(parts.city.visible);
+    context.window = {};
+    parts.vice = undefined;
+    context.themeKey = "vice";
+    vm.runInContext(code, context);
+    assert.equal(parts.scenery.visible, skyStatus === "ok");
+    assert.equal(gridGroup.visible, skyStatus === "failed");
   }
   // If procedural construction itself fails, retain the original fallback.
   const parts = {scenery:{visible:false}};
   const gridGroup = {visible:false};
   vm.runInNewContext(code,{parts,gridGroup,T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
   assert(!parts.scenery.visible && gridGroup.visible);
-  console.log("Mars procedural scenery survives missing legacy sky; ordinary fallback preserved.");
+  console.log("Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
 }
-
-// Vice Coast uses independent geometry and a bounded repeating waterfront.
-const vice = require("../vice.js");
-let viceTriangles = Infinity;
-for (const lowMemory of [false, true]) {
-  const world = vice.make(THREE, { lowMemory });
-  assert(!world.group.visible, "Vice Coast starts hidden");
-  assert(world.triangles < viceTriangles && world.triangles < 40000);
-  viceTriangles = world.triangles;
-  assert(world.rows.length <= 9);
-  for (const row of world.rows) {
-    const pos = row.geometry.attributes.position.array;
-    assert(pos.every(Number.isFinite));
-    for (let i = 0; i < pos.length; i += 3)
-      assert(Math.abs(pos[i]) > 4, "waterfront structure outside flight corridor");
-    assert(row.geometry.attributes.color.array.every(Number.isFinite));
-  }
-  world.show(true);
-  assert(world.group.visible);
-  const at = world.rows[0].position.z;
-  world.update(.02, 1, false);
-  assert.equal(world.rows[0].position.z, at + 1);
-  const clock = world.clock.value;
-  world.update(.02, 1, true);
-  assert.equal(world.clock.value, clock, "reduced motion freezes water animation");
-  assert.equal(world.travel.value, 2, "scenery follows the rail with reduced motion");
-  for (let i = 0; i < 800; i++) world.update(.02, 1, false);
-  assert(world.rows.every(m => m.position.z <= 30 && m.position.z > 30 - world.rows.length * 18));
-  world.show(false);
-  assert(!world.group.visible);
-}
-assert(shell.includes('src="vice.js"') && worker.includes('"vice.js"'));
-assert(shell.includes("if (on) parts.vice.update(dt, dz, reduceMotion.matches)"));
-{
-  const vm = require("node:vm");
-  const start = shell.indexOf("// Mars brings its own sky and land");
-  const end = shell.indexOf("\n          }\n\n          function crash", start);
-  const code = "{\n" + shell.slice(start,end) + "\n}";
-  for (const sky of ["loading","failed","ok"]) {
-    const marsWorld = mars.make(THREE,{lowMemory:true});
-    const viceWorld = vice.make(THREE,{lowMemory:true});
-    const parts={mars:marsWorld,vice:viceWorld,scenery:{visible:false},sky:{visible:true},city:{visible:true}};
-    const gridGroup={visible:true};
-    const vmContext=vm.createContext({parts,gridGroup,T:{grid:true},themeKey:"vice",status:{sky},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
-    vm.runInContext(code,vmContext);
-    assert(parts.scenery.visible && viceWorld.group.visible && !marsWorld.group.visible && !gridGroup.visible);
-    vmContext.themeKey="mars";vm.runInContext(code,vmContext);
-    assert(marsWorld.group.visible && !viceWorld.group.visible);
-    vmContext.themeKey="frost";vm.runInContext(code,vmContext);
-    assert(!marsWorld.group.visible && !viceWorld.group.visible && parts.city.visible);
-    assert.equal(parts.scenery.visible,sky==="ok");
-    parts.vice=undefined;vmContext.themeKey="vice";vm.runInContext(code,vmContext);
-    assert.equal(parts.scenery.visible,sky==="ok");
-  }
-}
-console.log("Vice Coast: bounded waterfront, both detail tiers, reduced motion, fallback and world switching passed.");

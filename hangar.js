@@ -17,12 +17,13 @@ window.NeonHangar = function (pilot, ships, loadout) {
 
   function rankLine() {
     const { rank, title, progress, need } = pilot.status();
-    const prize =
-      rank === 1
-        ? "Viper"
-        : Object.values(paints).find((paint) => paint[2] === rank + 1)?.[0] ||
-          Object.values(worlds).find((world) => world[1] === rank + 1)?.[0];
-    const next = (prize ? prize + " + " : "") + reward(rank + 1) + " gems";
+    // A rank can unlock both a paint and a world.
+    const next = [
+      rank === 1 && "Viper",
+      Object.values(paints).find((paint) => paint[2] === rank + 1)?.[0],
+      Object.values(worlds).find((world) => world[1] === rank + 1)?.[0],
+      reward(rank + 1) + " gems",
+    ].filter(Boolean).join(" + ");
     return `<div class="pilot-line"><strong>Rank ${rank} · ${title}</strong>
       <b>${gem} ${pilot.data.gems}</b></div>
       ${bar(progress)}

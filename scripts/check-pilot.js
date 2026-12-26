@@ -325,7 +325,7 @@ sharedSave().catch((error) => {
   const map = new Map();
   const storage = { getItem: k => map.get(k) ?? null, setItem: (k,v) => map.set(k,v) };
   const pilot = P.create(storage);
-  const buttons = ["frost", "tokyo"].map(k => ({
+  const buttons = ["frost", "tokyo", "vice", "mars"].map(k => ({
     dataset: { k }, attributes: {}, classList: { toggle() {} },
     setAttribute(name, value) { this.attributes[name] = String(value); },
   }));
@@ -353,7 +353,20 @@ sharedSave().catch((error) => {
   assert.equal(buttons[1].attributes["aria-disabled"], "true");
   assert.equal(storage.getItem("neonrail-theme"), "frost");
   assert.equal(applied, 1);
-  console.log("Tokyo: cross-tab rank unlock, backup downgrade and menu reconciliation passed.");
+  assert.equal(P.paints.holo[2], 15);
+  for (const rank of [14, 15, 24, 25]) {
+    storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(rank), gems: 0 }));
+    vm.runInContext("refreshWorldAccess()", ctx);
+    assert.equal(buttons[1].attributes["aria-disabled"], "false");
+    assert.equal(buttons[2].attributes["aria-disabled"], String(rank < 15));
+    assert.equal(buttons[3].attributes["aria-disabled"], String(rank < 25));
+  }
+  ctx.themeKey = "vice";
+  storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(15) - 1, gems: 500 }));
+  vm.runInContext("refreshWorldAccess()", ctx);
+  assert.equal(ctx.themeKey, "frost");
+  assert.equal(buttons[2].attributes["aria-disabled"], "true");
+  console.log("Tokyo, Vice Coast and Mars: rank unlocks, backup downgrade and menu reconciliation passed.");
 }
 
 // Legacy earnings are estimated from retained paid items and wallet; new
