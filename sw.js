@@ -1,12 +1,15 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v45`;
+const cacheName = `${prefix}v46`;
 const shell = new URL("index.html", scope).href;
 const files = [
   "index.html",
   "privacy.html",
   "support.html",
   "testers.html",
+  "privacy-ar.html",
+  "support-ar.html",
+  "testers-ar.html",
   "info.css",
   "assets/ui/wordmark.svg",
   "native.js",

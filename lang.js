@@ -349,6 +349,11 @@
       texts = new WeakMap();
       labels = new WeakMap();
     }
+    // Help pages have an Arabic copy each.
+    for (const link of document.querySelectorAll("a[data-ar]")) {
+      link.dataset.en ??= link.getAttribute("href");
+      link.setAttribute("href", link.dataset[lang]);
+    }
     for (const button of document.querySelectorAll("[data-lang]"))
       button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
   }
