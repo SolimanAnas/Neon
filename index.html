@@ -1296,8 +1296,10 @@
       </header>
       <nav aria-label="Pilot sections">
         <button data-page="fleet">Ships</button>
+        <button data-page="paints">Paint</button>
         <button data-page="engines">Exhaust</button>
         <button data-page="goals">Missions</button>
+        <button data-page="badges">Badges</button>
       </nav>
       <p id="gearHelp"></p>
       <div id="gearList"></div>
@@ -1681,6 +1683,8 @@
     <script src="tilt.js"></script>
     <script src="pilot.js"></script>
     <script src="fleet.js"></script>
+    <script src="badges.js"></script>
+    <script src="paint.js"></script>
     <script src="hangar.js"></script>
     <script src="vault.js"></script>
     <script src="vault-view.js"></script>
@@ -1964,6 +1968,8 @@
           !window.NeonFleet ||
           !window.NeonPilot ||
           !window.NeonHangar ||
+          !window.NeonBadges ||
+          !window.NeonPaint ||
           !boostRules
         ) {
           showStartupError(
@@ -2134,6 +2140,8 @@
           return geometry;
         }
         const shipModels = {};
+        const paint = window.NeonPaint.create(THREE);
+        paint.dress(shipMat);
         for (const [key, spec] of Object.entries(SHIPS)) {
           if (spec.wings) {
             const craft = window.NeonFleet.build(THREE, spec);
@@ -2567,10 +2575,24 @@
             rabbits.length,
           );
         }
+        function badges() {
+          const closed = locks();
+          return window.NeonBadges.list({
+            redline: bestTimes.redline,
+            longest: pilot.data.longest,
+            gates: pilot.data.gates,
+            wins: pilot.data.wins,
+            rabbits: ["white", "gold", "comet"].filter((key) =>
+              collection.found.has(key),
+            ).length,
+            ships: Object.keys(SHIPS).filter((key) => !closed[key]).length,
+          });
+        }
         const discover = window.NeonVaultView.bindVault(
           collection,
           async () => {
             if (collection.equipped.trail) await pilot.equip(null);
+            if (collection.equipped.hull) await pilot.equipPaint(null);
             applyShipColour();
           },
         );
@@ -2639,7 +2661,8 @@
         }
 
         function applyShipColour() {
-          const ice = collection.equipped.hull === "white";
+          const coat = paint.set(pilot.data.paint);
+          const ice = coat === null && collection.equipped.hull === "white";
           const trail = collection.equipped.trail;
           const hue = ice ? 0xe9faff : THEMES[themeKey].ship[0];
           const effect = window.NeonPilot.trails[pilot.data.trail];
@@ -2661,20 +2684,23 @@
           gemHalo.color.setHex(THEMES[themeKey].ship[0]);
           if (jets) jets.material.uniforms.tint.value.setHex(exhaust);
           shipMat.emissive.setHex(hue);
+          const lines = coat ?? hue;
           for (const model of Object.values(shipModels)) {
-            model.userData.trim?.color.setHex(hue);
+            model.userData.trim?.color.setHex(lines);
             model.userData.edges?.color
-              .setHex(hue)
+              .setHex(lines)
               .lerp(new THREE.Color(0xffffff), 0.48);
             const hull = model.userData.hull;
             if (hull) {
+              paint.dress(hull);
+              if (model.userData.panel) paint.dress(model.userData.panel);
               hull.emissive.setHex(hue);
               if (model.userData.trim)
                 hull.color.setHex(ice ? 0x9bb7d2 : 0x263957);
               else hull.color.setHex(ice ? 0xe1f5ff : 0x5374b0);
             }
           }
-          shipEdges.color.setHex(hue).lerp(new THREE.Color(0xffffff), 0.55);
+          shipEdges.color.setHex(lines).lerp(new THREE.Color(0xffffff), 0.55);
         }
 
         function clearWorld(firstPower) {
@@ -3817,6 +3843,7 @@
             b: "#" + THEMES[themeKey].ship[1].toString(16).padStart(6, "0"),
             ship: SHIPS[shipKey].label,
             rank: pilot.status().title,
+            badge: window.NeonBadges.worn(badges(), pilot.data.badge),
           }),
           // The drawing buffer is cleared after each frame, so draw one now.
           snapshot() {
@@ -3973,6 +4000,14 @@
               collection.equip(collection.equipped.trail);
             applyShipColour();
           },
+          vaultHull: () => vaultRules.items[collection.equipped.hull]?.reward,
+          async paint(id) {
+            if (!(await pilot.equipPaint(id, true))) return;
+            if (id && collection.equipped.hull)
+              collection.equip(collection.equipped.hull);
+            applyShipColour();
+          },
+          badges,
         });
         function stepShip(direction) {
           const ids = Object.keys(SHIPS);
@@ -4849,7 +4884,10 @@
               );
               parts.orbit.scale.setScalar(0.56 + 0.44 * planetRise);
             }
-            if (!reduceMotion.matches) skyLook.clock.value += dt;
+            if (!reduceMotion.matches) {
+              skyLook.clock.value += dt;
+              paint.tick(dt);
+            }
             if (parts.rail && dz) {
               parts.rail.scroll = (parts.rail.scroll + dz) % SEG;
               parts.rail.mesh.position.z = parts.rail.scroll;
@@ -5071,6 +5109,7 @@
               challengeRules.hundredths(t) > duel.time
             ) {
               passedTarget = true;
+              if (!duel.own) pilot.earn("win");
               hint(
                 duel.own
                   ? "New daily best!"

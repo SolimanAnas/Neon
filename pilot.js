@@ -23,6 +23,17 @@
     void: ["Void", "#8355ff", 7, 200],
     pulse: ["Ion Pulse", "#55ff9b", 8, 280],
   };
+  // name, gem price or null, rank or null, swatch
+  const paints = {
+    carbon: ["Carbon", 20, null, "repeating-conic-gradient(#11151d 0 25%, #46515f 0 50%) 0 0 / 9px 9px"],
+    crimson: ["Crimson", 40, null, "linear-gradient(160deg, #ff5a6e, #d3122f 45%, #5a0617)"],
+    ember: ["Ember Tiger", null, 5, "repeating-linear-gradient(115deg, #ff7a1c 0 8px, #1b0d0c 8px 13px)"],
+    chrome: ["Chrome", 90, null, "linear-gradient(170deg, #fff, #8ea2ba 45%, #f4f9ff 55%, #5d7087)"],
+    holo: ["Hologram", null, 15, "linear-gradient(120deg, #7ff6ff, #a9a4ff 35%, #ff9af0 60%, #fff3a8)"],
+    gold: ["Solid Gold", 160, null, "linear-gradient(165deg, #fff0b0, #ffb52e 45%, #9a5a08)"],
+    galaxy: ["Galaxy", null, 30, "radial-gradient(circle at 35% 40%, #ff8bf5, #6b2bd6 38%, #120a35 75%)"],
+    prism: ["Prism", null, 50, "linear-gradient(180deg, #ff5a5a, #ffd84a, #4dff88, #4ac8ff, #b56bff)"],
+  };
   const goals = [
     ["gates", "Clear gates without a hit", 20, 160],
     ["gems", "Collect gems", 8, 50],
@@ -54,9 +65,18 @@
       gates: 0,
       shattered: 0,
       longest: 0,
+      wins: 0,
       owned: [],
       trail: null,
+      paints: [],
+      paint: null,
+      badge: null,
     };
+    // Some paints are bought with gems; the others come with a rank.
+    const ownsPaint = (id) =>
+      Object.hasOwn(paints, id ?? "") &&
+      (data.paints.includes(id) ||
+        (paints[id][2] !== null && rankAt(data.xp) >= paints[id][2]));
     let snapshot;
     let persistent = !!storage;
     let pending = Promise.resolve();
@@ -87,12 +107,17 @@
             try {
               saved = JSON.parse(raw);
             } catch {}
-            for (const field of ["xp", "gems", "gates", "shattered", "longest"])
+            for (const field of ["xp", "gems", "gates", "shattered", "longest", "wins"])
               data[field] = count(saved?.[field]);
             data.owned = Object.keys(trails).filter(
               (id) => Array.isArray(saved?.owned) && saved.owned.includes(id),
             );
             data.trail = data.owned.includes(saved?.trail) ? saved.trail : null;
+            data.paints = Object.keys(paints).filter(
+              (id) => Array.isArray(saved?.paints) && saved.paints.includes(id),
+            );
+            data.paint = ownsPaint(saved?.paint) ? saved.paint : null;
+            data.badge = typeof saved?.badge === "string" ? saved.badge : null;
             changed = reloaded = true;
           }
         } catch {
@@ -203,6 +228,9 @@
           break;
         case "boost":
           break;
+        case "win":
+          data.wins++;
+          break;
         default:
           return;
       }
@@ -270,8 +298,31 @@
         return true;
       });
     }
+    function equipPaint(id, allowPurchase = false) {
+      return change(() => {
+        if (id !== null && !ownsPaint(id)) {
+          const price = Object.hasOwn(paints, id) ? paints[id][1] : null;
+          if (!allowPurchase || price === null || price > data.gems)
+            return false;
+          data.gems -= price;
+          data.paints.push(id);
+        }
+        data.paint = id;
+        save();
+        return true;
+      });
+    }
+    function wear(id) {
+      return change(() => {
+        data.badge = id;
+        save();
+      });
+    }
     return {
       data,
+      ownsPaint,
+      equipPaint,
+      wear,
       status,
       summary,
       refresh,
@@ -288,7 +339,7 @@
         }),
     };
   }
-  const api = { create, trails, threshold, rankAt, reward, calendar };
+  const api = { create, trails, paints, threshold, rankAt, reward, calendar };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonPilot = api;
 })(globalThis);

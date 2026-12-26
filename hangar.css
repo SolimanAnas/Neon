@@ -130,6 +130,49 @@ body.rotated #hangar {
   margin: 10px;
   gap: 8px;
 }
+#hangar nav {
+  grid-template-columns: repeat(5, auto);
+  gap: 5px;
+}
+#hangar nav button {
+  padding: 0 4px;
+  font-size: 13px;
+}
+#gearList .coat {
+  width: clamp(46px, 7.5cqh, 68px);
+  aspect-ratio: 1;
+  position: relative;
+  background: var(--coat);
+  -webkit-mask: url("assets/ui/hangar.webp") var(--craft) / 300% 300% no-repeat;
+  mask: url("assets/ui/hangar.webp") var(--craft) / 300% 300% no-repeat;
+}
+/* The thumbnail's own light and shade over the paint. */
+#gearList .coat i {
+  position: absolute;
+  inset: 0;
+  background: url("assets/ui/hangar.webp") var(--craft) / 300% 300% no-repeat;
+  filter: grayscale(1) contrast(1.15);
+  mix-blend-mode: hard-light;
+  opacity: 0.62;
+}
+#gearList .badge {
+  width: clamp(48px, 8cqh, 70px);
+}
+#gearList.badges button {
+  justify-content: flex-start;
+}
+#gearList.badges button:disabled {
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+#gearList.badges button:disabled .badge {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+#gearList.badges .state {
+  margin-top: auto;
+  color: #87f3ff;
+}
 #hangar nav button[aria-pressed="true"] {
   background: #79efff;
   color: #061327;

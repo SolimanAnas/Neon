@@ -2,12 +2,14 @@
 // enters the view through validated numbers and catalog keys.
 window.NeonHangar = function (pilot, ships, loadout) {
   const $ = (id) => document.getElementById(id);
-  const { trails, reward } = window.NeonPilot;
+  const { trails, paints, reward } = window.NeonPilot;
+  const { emblem, worn } = window.NeonBadges;
   const dialog = $("hangar");
   const content = $("gearList");
   const gem = '<span class="currency" aria-label="gems">◆</span>';
   let tab = "fleet";
   let initialShips = [];
+  let initialBadges = [];
   let runGeneration = 0;
   let buying = false;
   const bar = (value) =>
@@ -15,7 +17,11 @@ window.NeonHangar = function (pilot, ships, loadout) {
 
   function rankLine() {
     const { rank, title, progress, need } = pilot.status();
-    const next = rank === 1 ? "Viper + 4 gems" : reward(rank + 1) + " gems";
+    const prize =
+      rank === 1
+        ? "Viper"
+        : Object.values(paints).find((paint) => paint[2] === rank + 1)?.[0];
+    const next = (prize ? prize + " + " : "") + reward(rank + 1) + " gems";
     return `<div class="pilot-line"><strong>Rank ${rank} · ${title}</strong>
       <b>${gem} ${pilot.data.gems}</b></div>
       ${bar(progress)}
@@ -95,6 +101,38 @@ window.NeonHangar = function (pilot, ships, loadout) {
         .join("")
     );
   }
+  // The preview tints the equipped ship's own thumbnail.
+  function paintShop() {
+    const active = pilot.data.paint;
+    const craft = thumbnails[loadout.ship()];
+    const base = loadout.vaultHull();
+    const row = (id, title, swatch, note, open) =>
+      `<button data-paint="${id}" aria-pressed="${(active || "") === id}" ${open ? "" : "disabled"}>
+        <span class="coat" aria-hidden="true" style="--craft:${craft};--coat:${swatch}"><i></i></span>
+        <strong>${title}</strong><small>${(active || "") === id ? "Equipped" : note}</small></button>`;
+    return (
+      row("", base || "Theme colours", "linear-gradient(#a8ecff, #4a86d8)", "Equip", true) +
+      Object.entries(paints)
+        .map(([id, [title, price, rank, swatch]]) => {
+          if (pilot.ownsPaint(id)) return row(id, title, swatch, "Equip", true);
+          if (price === null) return row(id, title, swatch, "🔒 Rank " + rank, false);
+          return row(id, title, swatch, "Buy · " + gem + " " + price, price <= pilot.data.gems);
+        })
+        .join("")
+    );
+  }
+  function badgeWall() {
+    const all = loadout.badges();
+    const shown = worn(all, pilot.data.badge)?.id;
+    return all
+      .map(
+        (b) => `<button data-badge="${b.id}" aria-pressed="${b.id === shown}" ${b.done ? "" : "disabled"}>
+        ${emblem(b.id)}<strong>${b.name}</strong>
+        <small>${b.hint}</small>
+        <small class="state">${b.id === shown ? "On your share card" : b.done ? "Tap to show" : b.goal > 1 ? b.value + " / " + b.goal : "Not yet"}</small></button>`,
+      )
+      .join("");
+  }
   function missions() {
     return ["daily", "weekly"]
       .map((type) => {
@@ -121,10 +159,17 @@ window.NeonHangar = function (pilot, ships, loadout) {
     for (const b of dialog.querySelectorAll("[data-page]"))
       b.setAttribute("aria-pressed", String(tab === b.dataset.page));
     content.className = tab;
-    content.innerHTML =
-      tab === "fleet" ? fleet() : tab === "engines" ? engines() : missions();
+    content.innerHTML = {
+      fleet,
+      paints: paintShop,
+      engines,
+      goals: missions,
+      badges: badgeWall,
+    }[tab]();
     $("gearHelp").textContent = {
       fleet: "All ships handle the same.",
+      paints: "Paints fit every ship. Buy with gems or rank up.",
+      badges: "Your badge appears on the picture you send to friends.",
       engines:
         "Spend saved gems to unlock a trail permanently. Shields use their own meter.",
       goals: "Rewards are automatic. Missions follow your device’s local time.",
@@ -162,12 +207,14 @@ window.NeonHangar = function (pilot, ships, loadout) {
   content.onclick = async (event) => {
     const b = event.target.closest("button");
     if (!b || b.disabled || buying) return;
-    const { ship, engine } = b.dataset;
+    const { ship, engine, paint, badge } = b.dataset;
     if (ship) loadout.pick(ship);
-    else if (engine !== undefined) {
+    else if (badge) await pilot.wear(badge);
+    else if (engine !== undefined || paint !== undefined) {
       buying = true;
       try {
-        await loadout.exhaust(engine || null);
+        if (paint !== undefined) await loadout.paint(paint || null);
+        else await loadout.exhaust(engine || null);
       } finally {
         buying = false;
       }
@@ -191,6 +238,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
       initialShips = Object.entries(loadout.locks())
         .filter(([, locked]) => locked)
         .map(([id]) => id);
+      initialBadges = loadout.badges().filter((b) => !b.done).map((b) => b.id);
     }
     const begun = pilot.begin();
     if (begun?.then) begun.then(snapshot);
@@ -207,7 +255,15 @@ window.NeonHangar = function (pilot, ships, loadout) {
       .map((id) => ships[id].label);
     const awards = [];
     if (rank > before) awards.push("Rank up!");
+    for (const [title, , needed] of Object.values(paints))
+      if (needed > before && needed <= rank) unlocked.push(title + " paint");
     if (unlocked.length) awards.push(unlocked.join(", ") + " unlocked");
+    const earned = loadout
+      .badges()
+      .filter((b) => b.done && initialBadges.includes(b.id))
+      .map((b) => b.name);
+    if (earned.length)
+      awards.push((earned.length > 1 ? "Badges" : "Badge") + ": " + earned.join(", "));
     if (completed)
       awards.push(
         completed +

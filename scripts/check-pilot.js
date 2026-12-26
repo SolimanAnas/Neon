@@ -110,6 +110,55 @@ for (const [id, [, , , price]] of Object.entries(P.trails)) {
   assert.equal(load().data.trail, id);
 }
 assert.equal(store.get("neonrail-vault"), '{"found":["gold"]}');
+
+// Paints: gems buy some, ranks give the others, and neither can be skipped.
+const looks = require("../paint.js").looks;
+assert.deepEqual(Object.keys(P.paints).sort(), Object.keys(looks).sort());
+{
+  const disk = new Map();
+  const open = () =>
+    P.create({ getItem: (k) => disk.get(k), setItem: (k, v) => disk.set(k, v) }, () => date);
+  const put = (save) => disk.set("neonrail-pilot-v1", JSON.stringify(save));
+  for (const [id, [, price, rank]] of Object.entries(P.paints)) {
+    assert.equal(price === null, rank !== null, id + " needs one way to unlock");
+    if (price !== null) {
+      put({ gems: price - 1 });
+      assert(!open().equipPaint(id, true));
+      put({ gems: price + 3 });
+      assert(!open().equipPaint(id));
+      assert(open().equipPaint(id, true));
+      assert.equal(open().data.gems, 3);
+      assert(open().equipPaint(null) && open().equipPaint(id));
+      assert.equal(open().data.gems, 3);
+    } else {
+      put({ xp: P.threshold(rank) - 1, gems: 9999 });
+      assert(!open().equipPaint(id, true));
+      put({ xp: P.threshold(rank), gems: 7 });
+      assert(open().equipPaint(id));
+      assert.equal(open().data.gems, 7);
+    }
+    assert.equal(open().data.paint, id);
+  }
+  put({ paint: "prism", paints: ["prism?", "gold"], badge: 4 });
+  assert.equal(open().data.paint, null);
+  assert.deepEqual(open().data.paints, ["gold"]);
+  assert.equal(open().data.badge, null);
+  open().earn("win");
+  assert.equal(open().data.wins, 1);
+  assert.equal(open().data.xp, 0);
+  open().wear("gates");
+  assert.equal(open().data.badge, "gates");
+}
+
+const B = require("../badges.js");
+assert.equal(B.list({}).length, 6);
+assert(B.list({}).every((b) => !b.done && b.value === 0));
+assert.equal(B.worn(B.list({}), "gates"), null);
+const some = B.list({ redline: 45, gates: 499.9, wins: 3 });
+assert.deepEqual(some.filter((b) => b.done).map((b) => b.id), ["redline", "rival"]);
+assert.equal(some.find((b) => b.id === "gates").value, 499);
+assert.equal(B.worn(some, "redline").id, "redline");
+assert.equal(B.worn(some, "gates").id, "rival");
 assert.equal(P.create().status().persistent, false);
 for (const bad of [
   "broken",
@@ -121,10 +170,10 @@ for (const bad of [
   assert.equal(load().status().rank, 1);
 }
 const worker = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
-for (const file of ["pilot.js", "fleet.js", "hangar.js", "hangar.css"])
+for (const file of ["pilot.js", "fleet.js", "paint.js", "badges.js", "hangar.js", "hangar.css"])
   assert(worker.includes('"' + file + '"'));
 console.log(
-  "50 ranks, fleet unlocks, mission payouts and resets, wallet and 8 exhausts passed.",
+  "50 ranks, fleet unlocks, mission payouts and resets, wallet, 8 exhausts, 8 paints and 6 badges passed.",
 );
 
 async function sharedSave() {

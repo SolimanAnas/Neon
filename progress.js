@@ -39,10 +39,11 @@
         (data.goldenRuns === undefined || count(data.goldenRuns)) &&
         ["hull", "trail"].every((slot) => data[slot] == null || typeof data[slot] === "string");
     if (key === "neonrail-pilot-v1")
-      return ["xp", "gems", "gates", "shattered", "longest"].every((field) =>
+      return ["xp", "gems", "gates", "shattered", "longest", "wins"].every((field) =>
         data[field] === undefined || count(data[field])) &&
-        (data.owned === undefined || (Array.isArray(data.owned) && data.owned.every((value) => typeof value === "string"))) &&
-        (data.trail == null || typeof data.trail === "string") &&
+        ["owned", "paints"].every((field) => data[field] === undefined ||
+          (Array.isArray(data[field]) && data[field].every((value) => typeof value === "string"))) &&
+        ["trail", "paint", "badge"].every((field) => data[field] == null || typeof data[field] === "string") &&
         ["daily", "weekly"].every((period) => data[period] === undefined ||
           (object(data[period]) && Number.isSafeInteger(data[period].serial) &&
           object(data[period].scores) && Object.values(data[period].scores).every(count)));
