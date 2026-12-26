@@ -150,6 +150,7 @@
         clock(run.time) +
         "s\n" +
         squares(run.time) +
+        (run.streak > 1 ? "\n🔥 " + run.streak + "-day streak" : "") +
         "\nSame course, your turn: " +
         link
       );

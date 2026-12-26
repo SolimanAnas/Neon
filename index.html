@@ -1546,6 +1546,11 @@
       <p class="sheet-big" id="dailyLevel"></p>
       <p>One course a day, the same for everyone. Try it as often as you like until midnight.</p>
       <p id="dailyBest"></p>
+      <div id="streak">
+        <strong id="streakDays"></strong>
+        <ol id="streakGifts"></ol>
+        <small id="streakHint"></small>
+      </div>
       <div class="btns">
         <button type="button" class="big" id="playDaily" autofocus>Play</button>
         <button type="button" class="big ghost" id="shareDaily" hidden>Share result</button>
@@ -2534,6 +2539,8 @@
           REVIVE_ALIGN_SECS = 1.25;
         // The Daily Rail or a friend's challenge being played, if any.
         let duel = null;
+        // The day this run started, when it is on today's Daily Rail.
+        let dailyDay = null;
         let state = "menu",
           t = 0,
           speed = 13,
@@ -2599,6 +2606,7 @@
             longest: pilot.data.longest,
             gates: pilot.data.gates,
             wins: pilot.data.wins,
+            streak: pilot.data.streak.best,
             rabbits: ["white", "gold", "comet"].filter((key) =>
               collection.found.has(key),
             ).length,
@@ -3115,7 +3123,8 @@
           passedTarget = false;
           if (duel?.own && duel.day === share.today())
             duel.time = share.record.get(duel.day).best;
-          if (duel?.day === share.today()) share.record.start(duel.day);
+          dailyDay = duel?.day === share.today() ? duel.day : null;
+          if (dailyDay) share.record.start(dailyDay);
           showBest();
           clearWorld(runProfile.firstPower);
           played.add(themeKey);
@@ -3282,6 +3291,7 @@
             "s boosted · +" +
             boostPoints +
             " bonus";
+          if (dailyDay) pilot.playDaily(dailyDay);
           pilot.crash();
           lifeStart = finds.unlockTime;
           hangar.results();
@@ -3882,6 +3892,10 @@
             if (opens) hint(levelRules.get(next.level).label + " unlocked!", 2);
           },
           look: runLook,
+          streak() {
+            pilot.refresh();
+            return pilot.streak();
+          },
           // The drawing buffer is cleared after each frame, so draw one now.
           snapshot() {
             renderer.render(scene, cam);

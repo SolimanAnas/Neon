@@ -159,6 +159,8 @@ assert.equal(C.verdict(5043, 4723, "Sam"), "You beat Sam by 3.20s!");
 assert.equal(C.verdict(4643, 4723, ""), "0.80s behind your friend");
 assert(C.message(run, "LINK").endsWith("LINK"));
 assert(C.message({ day, time: 100 }, "LINK").startsWith("NEON RAIL DAILY #10"));
+assert(C.message({ day, time: 100, streak: 5 }, "LINK").includes("\n🔥 5-day streak\n"));
+assert(!C.message({ day, time: 100, streak: 1 }, "LINK").includes("🔥"));
 
 const worker = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
 for (const file of ["course.js", "challenge.js", "share.js"])
