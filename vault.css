@@ -54,7 +54,7 @@
   border-radius: 22px;
   background:
     radial-gradient(ellipse at top right, #292058, transparent 49%), #070f22;
-  text-align: left;
+  text-align: start;
   touch-action: pan-y;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -111,7 +111,7 @@ body.rotated #vault {
     sans-serif;
 }
 #vault #closeVault {
-  margin-left: auto;
+  margin-inline-start: auto;
   width: 42px;
   height: 42px;
   font-size: 18px;
@@ -173,7 +173,7 @@ body.rotated #vault {
   background: var(--color);
 }
 #vault section button {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 @container (max-width: 690px) {
   #vaultPowers,
