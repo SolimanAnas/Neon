@@ -204,6 +204,46 @@
         --safe-bottom: env(safe-area-inset-left, 0px);
         --safe-left: env(safe-area-inset-top, 0px);
       }
+      /* Covers the page until the scene is complete. The animation is a
+         fallback that lifts it even if the script never gets that far. */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 26px;
+        background: radial-gradient(circle at 50% 46%, #0b1a44, #02030a 62%);
+        transition: opacity 0.4s;
+        animation: boot-lift 0.4s 14s forwards;
+      }
+      #boot i {
+        width: min(72vw, 330px);
+        aspect-ratio: 6;
+        background: url("assets/ui/wordmark.svg") center / contain no-repeat;
+      }
+      #boot b {
+        width: min(44vw, 200px);
+        height: 3px;
+        border-radius: 3px;
+        background: linear-gradient(#22e5ff, #22e5ff) 0 / var(--loaded, 6%)
+          100% no-repeat #ffffff24;
+        transition: background-size 0.3s;
+      }
+      #boot.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      @keyframes boot-lift {
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      body.art-wait #sky {
+        visibility: hidden;
+      }
       #sky {
         position: fixed;
         left: 50%;
@@ -1267,6 +1307,7 @@
     <link rel="stylesheet" href="home.css" />
   </head>
   <body>
+    <div id="boot" role="status" aria-label="Loading Neon Rail"><i></i><b></b></div>
     <div id="sky">
       <div id="stars"></div>
       <div id="orb"></div>
@@ -2019,7 +2060,14 @@
         }
 
         // ---------- three.js scene ----------
+        function endBoot() {
+          const boot = $("boot");
+          if (!boot || boot.classList.contains("done")) return;
+          boot.classList.add("done");
+          setTimeout(() => boot.remove(), 500);
+        }
         function showStartupError(text) {
+          endBoot();
           const message = $("startup-error");
           message.textContent = text;
           message.hidden = false;
@@ -2065,6 +2113,10 @@
         const renderer = createRenderer();
         if (!renderer) return;
         renderer.setClearColor(0x000000, 0);
+        // Waiting for each shader's link result stalls the page on phones.
+        renderer.debug.checkShaderErrors = false;
+        // Nothing is drawn while the loading screen covers the canvas.
+        let covered = true;
         // Supersample the edges on phone-size canvases without letting a
         // high-DPR large screen silently multiply the entire frame cost.
         let renderScale = 1,
@@ -2138,7 +2190,7 @@
         tube.position.z = -LEN / 2 + 8;
         world.add(tube);
 
-        // neon grid far below the rail (midnight theme)
+        // neon grid far below the rail, only if the scenery cannot load
         const CELL = 4;
         const gridGroup = new THREE.Group();
         {
@@ -2150,9 +2202,7 @@
           const gridMat = new THREE.LineBasicMaterial({ color: 0x2433a8 });
           const lines = new THREE.LineSegments(gg, gridMat);
           lines.position.y = -5;
-          const top = lines.clone();
-          top.position.y = 5;
-          gridGroup.add(lines, top);
+          gridGroup.add(lines);
           gridGroup.userData.mat = gridMat;
         }
         world.add(gridGroup);
@@ -4165,9 +4215,9 @@
         });
 
         // ---------- art pack ----------
-        // The procedural shapes above draw the first frames. The art in
-        // assets/ loads afterwards, piece by piece, and replaces them where
-        // it arrives. A piece that fails keeps its procedural look. Obstacle
+        // The art in assets/ loads behind the loading screen and replaces the
+        // procedural shapes above. A piece that fails keeps its procedural
+        // look. Obstacle
         // shapes stay generated, so collisions and the open-gap rule do not
         // change; the art only gives them its surfaces.
         const art = (() => {
@@ -4178,7 +4228,10 @@
             theme() {},
             crash() {},
             update() {},
-            start() {},
+            start() {
+              covered = false;
+              endBoot();
+            },
           };
           // browsers block WebGL from reading image files opened from disk
           if (!kit || location.protocol === "file:") return noop;
@@ -4189,7 +4242,159 @@
           const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
           const color = (c) => new THREE.Color(c);
           let T = THEMES[themeKey];
+          // Each theme recolours the same sky and city: [shadows, body,
+          // highlights] for the sky, [walls, windows] for the buildings.
+          // Midnight keeps the painted colours.
+          const SCENES = {
+            mid: { rail: 0.78 },
+            frost: {
+              sky: [0x0b1830, 0x4d8fc4, 0xf4fdff],
+              city: [0x14263f, 0xc6efff],
+              tower: 0x1b3350,
+              rail: 0.62,
+            },
+            aurora: {
+              sky: [0x020b16, 0x0a5560, 0xc9ffe9],
+              city: [0x03191c, 0x52ffb4],
+              tower: 0x06262a,
+              curtains: 1,
+              rail: 0.52,
+            },
+            acid: {
+              sky: [0x0c0418, 0x5a2394, 0xe9ff7a],
+              city: [0x150c26, 0xd4ff3a],
+              tower: 0x1c1033,
+              rail: 0.44,
+            },
+            sun: { rail: 0.55 },
+          };
+          const skyLook = {
+            deep: { value: color(0) },
+            body: { value: color(0) },
+            light: { value: color(0) },
+            grade: { value: 0 },
+            curtains: { value: 0 },
+            clock: { value: 0 },
+          };
+          const cityLook = {
+            wall: { value: color(0) },
+            lamp: { value: color(0) },
+            grade: { value: 0 },
+          };
+          const railSheen = { value: color(0) };
+          function gradeSky(shader) {
+            Object.assign(shader.uniforms, skyLook);
+            shader.vertexShader = shader.vertexShader
+              .replace("void main() {", "varying vec3 toSky;\nvoid main() {")
+              .replace(
+                "#include <begin_vertex>",
+                "#include <begin_vertex>\ntoSky = position;",
+              );
+            shader.fragmentShader = shader.fragmentShader
+              .replace(
+                "void main() {",
+                `varying vec3 toSky;
+                 uniform vec3 deep, body, light;
+                 uniform float grade, curtains, clock;
+                 // A hanging sheet of light: sharp lower hem, long fade up.
+                 float curtain(float a, float h, float hem, float phase) {
+                   float fold = sin(a*2.6+phase+clock*.11)*.05
+                              + sin(a*6.3-phase*2.+clock*.17)*.022;
+                   float up = h - hem - fold;
+                   float rays = .62 + .24*sin(a*47.+phase*5.+sin(a*9.)*3.+clock*.5)
+                              + .14*sin(a*113.-clock*.8);
+                   return smoothstep(-.012,.02,up)*exp(-max(up,0.)*7.5)*rays;
+                 }
+                 void main() {`,
+              )
+              .replace(
+                "#include <map_fragment>",
+                `#include <map_fragment>
+                 if (grade > 0.) {
+                   float l = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+                   vec3 toned = l < .55 ? mix(deep, body, l/.55)
+                                        : mix(body, light, (l-.55)/.45);
+                   diffuseColor.rgb = mix(diffuseColor.rgb, toned, grade);
+                 }
+                 if (curtains > 0.) {
+                   vec3 d = normalize(toSky);
+                   float a = atan(d.x, -d.z);
+                   float reach = smoothstep(2.4, .6, abs(a));
+                   vec3 glow = vec3(.10,1.,.58)*curtain(a, d.y, .17, 0.)
+                             + vec3(.16,.72,.95)*.55*curtain(a, d.y, .27, 2.1)
+                             + vec3(.62,.28,1.)*.6*curtain(a, d.y, .36, 4.4);
+                   diffuseColor.rgb += glow*reach*curtains*.62;
+                 }`,
+              );
+          }
+          function gradeCity(shader) {
+            Object.assign(shader.uniforms, cityLook);
+            shader.fragmentShader = shader.fragmentShader
+              .replace(
+                "void main() {",
+                "uniform vec3 wall, lamp;\nuniform float grade;\nvoid main() {",
+              )
+              .replace(
+                "#include <map_fragment>",
+                `#include <map_fragment>
+                 float lit = dot(diffuseColor.rgb, vec3(.24,.63,.13));
+                 diffuseColor.rgb = mix(diffuseColor.rgb,
+                   mix(wall, lamp, smoothstep(.05,.85,lit)), grade);`,
+              );
+          }
+          // A small painted studio for the hull to reflect: sky above, a
+          // bright horizon, two coloured strip lights and a dark floor.
+          const studios = {};
+          let pmrem = null;
+          function studio() {
+            if (studios[themeKey]) return studios[themeKey];
+            const canvas = document.createElement("canvas");
+            canvas.width = 256;
+            canvas.height = 128;
+            const x = canvas.getContext("2d");
+            const css = (c, k = 1) =>
+              "#" + color(c).multiplyScalar(k).getHexString();
+            const [above, horizonLight] = SCENES[themeKey].sky
+              ? [SCENES[themeKey].sky[1], SCENES[themeKey].sky[2]]
+              : themeKey === "sun"
+                ? [0x7a3358, 0xffc890]
+                : [0x2748a8, 0x9fd0ff];
+            const g = x.createLinearGradient(0, 0, 0, 128);
+            g.addColorStop(0, css(above, 0.75));
+            g.addColorStop(0.42, css(above));
+            g.addColorStop(0.5, css(horizonLight));
+            g.addColorStop(0.56, css(T.fog, 0.8));
+            g.addColorStop(1, "#010208");
+            x.fillStyle = g;
+            x.fillRect(0, 0, 256, 128);
+            x.filter = "blur(2px)";
+            x.fillStyle = "#ffffff";
+            x.fillRect(40, 16, 70, 9);
+            x.fillRect(150, 22, 56, 7);
+            x.fillStyle = css(T.ship[0]);
+            x.fillRect(0, 34, 26, 22);
+            x.fillStyle = css(T.ship[1]);
+            x.fillRect(120, 34, 26, 22);
+            const map = new THREE.CanvasTexture(canvas);
+            map.mapping = THREE.EquirectangularReflectionMapping;
+            pmrem ??= new THREE.PMREMGenerator(renderer);
+            studios[themeKey] = pmrem.fromEquirectangular(map).texture;
+            map.dispose();
+            return studios[themeKey];
+          }
+          function reflect() {
+            const map = studio();
+            for (const model of Object.values(shipModels))
+              model.traverse((part) => {
+                const mat = part.material;
+                if (!mat?.isMeshStandardMaterial) return;
+                if (!mat.envMap) mat.needsUpdate = true;
+                mat.envMap = map;
+                mat.envMapIntensity = 0.5;
+              });
+          }
           const parts = {};
+          let planetRise = 0;
 
           function track(name, promise) {
             status[name] = "loading";
@@ -4234,8 +4439,8 @@
             }
             const hull = new THREE.MeshStandardMaterial({
               color: 0x5374b0,
-              metalness: 0.35,
-              roughness: 0.58,
+              metalness: 0.55,
+              roughness: 0.4,
               emissive: new THREE.Color(THEMES[themeKey].ship[0]),
               emissiveIntensity: 1.35,
               emissiveMap: map,
@@ -4247,6 +4452,7 @@
             group.userData.hull = hull;
             group.add(new THREE.Mesh(m.geometry, hull));
             applyShipColour();
+            reflect();
           }
 
           // Rail: 10 m segments tiled along the track and scrolled.
@@ -4335,6 +4541,21 @@
                 side: THREE.DoubleSide,
               });
               mat.normalScale.setScalar(0.68);
+              // Light from the scene catches the flanks of the rail.
+              mat.onBeforeCompile = (shader) => {
+                shader.uniforms.sheen = railSheen;
+                shader.fragmentShader = shader.fragmentShader
+                  .replace(
+                    "void main() {",
+                    "uniform vec3 sheen;\nvoid main() {",
+                  )
+                  .replace(
+                    "#include <emissivemap_fragment>",
+                    `#include <emissivemap_fragment>
+                     float side = smoothstep(.5, 1., abs(normal.x));
+                     totalEmissiveRadiance += sheen * side;`,
+                  );
+              };
               const mesh = new THREE.InstancedMesh(m.geometry, mat, SEGS);
               const at = new THREE.Matrix4();
               for (let i = 0; i < SEGS; i++)
@@ -4461,8 +4682,8 @@
             });
           }
 
-          // Midnight scenery: night sky, city skyline, a sea of cloud below
-          // and pylons on both sides. Other themes keep their own skies.
+          // Night sky, city skyline, a sea of cloud below and pylons on both
+          // sides, coloured by theme. Sunset keeps its own sky and sun.
           function horizonGlow() {
             const glow = new THREE.Mesh(
               new THREE.PlaneGeometry(230, 64),
@@ -4510,6 +4731,7 @@
                       depthWrite: false,
                     }),
                   );
+                  sky.material.onBeforeCompile = gradeSky;
                   sky.renderOrder = -2;
                   group.add(sky);
                   parts.sky = sky;
@@ -4546,6 +4768,7 @@
                          );`,
                       );
                     };
+                    ring.material.onBeforeCompile = gradeCity;
                     parts.skyline = { ring, night: ring.material, dusk };
                     ring.renderOrder = -1;
                     group.add(ring);
@@ -4645,14 +4868,32 @@
             T = next || T;
             const tint = {
               mid: [0xffffff, 0x79a8dd, 0xb0d5ed],
-              aurora: [0x97d7c5, 0x44b79c, 0xa7ffe4],
-              frost: [0xd0d9ff, 0x9abff4, 0xc1dbff],
-              acid: [0xb29aff, 0x706ca8, 0xcef5a3],
+              aurora: [0xffffff, 0x3fae9c, 0xffffff],
+              frost: [0xffffff, 0xb9dcf6, 0xffffff],
+              acid: [0xffffff, 0x8b62c4, 0xffffff],
               sun: [0xff9876, 0xe7988f, 0xffb65f],
             }[themeKey];
+            const look = SCENES[themeKey];
+            skyLook.grade.value = look.sky ? 1 : 0;
+            cityLook.grade.value = look.city ? 1 : 0;
+            skyLook.curtains.value = look.curtains || 0;
+            if (look.sky) {
+              skyLook.deep.value.setHex(look.sky[0]);
+              skyLook.body.value.setHex(look.sky[1]);
+              skyLook.light.value.setHex(look.sky[2]);
+              cityLook.wall.value.setHex(look.city[0]);
+              cityLook.lamp.value.setHex(look.city[1]);
+            }
+            railSheen.value.setHex(T.ship[0]).multiplyScalar(0.3);
+            // Frost drifts snow; the other themes drift fine dust.
+            moteMat.size = themeKey === "frost" ? 0.14 : 0.085;
+            reflect();
             if (parts.rail) {
               parts.rail.mat.color.set(0x8594bb).lerp(color(T.tube[2]), 0.16);
-              parts.rail.mat.emissive.set(T.tube[2]);
+              parts.rail.mat.emissive
+                .set(T.tube[2])
+                .lerp(color(T.ship[0]), 0.4);
+              parts.rail.mat.emissiveIntensity = look.rail;
               parts.rail.rails.material.uniforms.hue.value.setHex(T.ship[0]);
             }
             if (parts.walls)
@@ -4670,6 +4911,7 @@
             const sunset = themeKey === "sun";
             if (parts.pylons) {
               const { list, mat, dusk } = parts.pylons;
+              mat.color.setHex(look.tower ?? 0x0a1230);
               mat.emissive.set(T.tube[2]);
               for (const tower of list) tower.material = sunset ? dusk : mat;
             }
@@ -4691,8 +4933,10 @@
             }
             const scenery = Boolean(parts.scenery && status.sky === "ok");
             if (parts.scenery) parts.scenery.visible = scenery;
-            gridGroup.visible = !!T.grid && !(scenery && parts.clouds);
+            gridGroup.visible = !!T.grid && status.sky === "failed";
             document.body.classList.toggle("art-scenery", scenery);
+            if (status.sky !== "loading")
+              document.body.classList.remove("art-wait");
           }
 
           function crash(z, strength) {
@@ -4707,8 +4951,22 @@
           }
 
           function update(dt, dz) {
-            if (parts.orbit)
-              parts.orbit.visible = themeKey !== "sun" && state !== "menu";
+            if (parts.orbit) {
+              // Small and low beside the city on the menu, then it rises
+              // clear of the course for the run.
+              parts.orbit.visible = themeKey !== "sun";
+              const want = state === "menu" ? 0 : 1;
+              planetRise = reduceMotion.matches
+                ? want
+                : planetRise + (want - planetRise) * Math.min(1, dt * 2.6);
+              parts.orbit.position.set(
+                17 - 7 * planetRise,
+                20 + 9 * planetRise,
+                -95,
+              );
+              parts.orbit.scale.setScalar(0.56 + 0.44 * planetRise);
+            }
+            if (!reduceMotion.matches) skyLook.clock.value += dt;
             if (parts.rail && dz) {
               parts.rail.scroll = (parts.rail.scroll + dz) % SEG;
               parts.rail.mesh.position.z = parts.rail.scroll;
@@ -4757,20 +5015,47 @@
             const logo = new Image();
             logo.onload = () => document.body.classList.add("art-logo");
             logo.src = ASSETS + "ui/wordmark.svg";
-            for (const key of shipKeys) track("ship-" + key, loadShip(key));
+            // Everything the first view needs loads together behind the
+            // loading screen, so the game opens on the finished scene.
+            const shown = shipKeys.filter((key) => key === shipKey);
             const pieces = [
               ["rail", loadRail],
               ["walls", loadWalls],
               ["gem", loadGem],
               ["fx", loadEffects],
+              ...shown.map((key) => ["ship-" + key, () => loadShip(key)]),
             ];
-            Promise.all(
-              pieces.map(([name, load]) =>
-                track(name, load()).then(() => theme()),
-              ),
-            )
-              .then(() => loadScenery())
-              .then(() => theme());
+            let done = 0;
+            const total = pieces.length + 1;
+            const step = () => {
+              theme();
+              $("boot")?.style.setProperty(
+                "--loaded",
+                Math.round((++done / total) * 100) + "%",
+              );
+            };
+            Promise.all([
+              ...pieces.map(([name, load]) => track(name, load()).then(step)),
+              loadScenery().then(step),
+            ])
+              .then(ready, ready)
+              .then(() => {
+                for (const key of shipKeys)
+                  if (!shown.includes(key))
+                    track("ship-" + key, loadShip(key));
+              });
+            // On a very slow connection, let the player start anyway.
+            setTimeout(ready, 8000);
+          }
+          function ready() {
+            if (!covered) return;
+            covered = false;
+            document.body.classList.toggle(
+              "art-wait",
+              status.sky === "loading",
+            );
+            // Two frames upload the textures before the scene is shown.
+            requestAnimationFrame(() => requestAnimationFrame(endBoot));
           }
 
           return { theme, crash, update, start };
@@ -5129,13 +5414,12 @@
             cam.position.y += Math.cos(age * 59) * kick * 0.06;
             cam.position.z += rebound * 0.27;
           }
-          renderer.render(scene, cam);
+          if (!covered) renderer.render(scene, cam);
         }
         requestAnimationFrame(frame);
         share.menu();
         share.readLink();
-        // load the art once the first frames are on screen
-        setTimeout(() => art.start(), 400);
+        art.start();
       })();
     </script>
     <script src="progress.js"></script>
