@@ -15,7 +15,7 @@
     <link rel="canonical" href="https://solimananas.github.io/Neon/" />
     <meta
       name="description"
-      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, nine ships, and five themes."
+      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, nine ships, and six worlds."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Neon Rail" />
@@ -3147,6 +3147,7 @@
             return;
           // Cancel recording before changing the tape, scene or course.
           clips.forget();
+          refreshWorldAccess();
           // A locked model may be visible, but only the equipped model flies.
           if (state === "menu") previewCraft(shipKey);
           hangar.begin();
@@ -3229,7 +3230,7 @@
           if (history.state?.neonRun) history.back();
           $("over").classList.add("hide");
           $("menu").classList.remove("hide");
-          syncThemes();
+          refreshWorldAccess();
           hangar.menu();
           renderLevel();
           $("play").focus({ preventScroll: true });
@@ -4061,7 +4062,20 @@
           applyTheme();
           $("fade").classList.remove("on");
         }
+        function refreshWorldAccess() {
+          pilot.refresh();
+          // A backup restored in another window can lower the current rank.
+          // Never change an active run; reconcile at the menu or next launch.
+          if (!worldOpen(themeKey)) {
+            themeKey = "mid";
+            try { localStorage.setItem("neonrail-theme", themeKey); } catch {}
+            if (swapTimer) finishThemeSwap();
+            else applyTheme();
+          }
+          syncThemes();
+        }
         function pickTheme(k) {
+          refreshWorldAccess();
           if (k === themeKey || !THEMES[k]) return;
           if (!worldOpen(k)) {
             const [name, rank] = window.NeonPilot.worlds[k];
@@ -4087,6 +4101,7 @@
           if (!d) return;
           e.preventDefault();
           e.stopPropagation();
+          refreshWorldAccess();
           const open = keys.filter(worldOpen);
           const n =
             open[(open.indexOf(themeKey) + d + open.length) % open.length];
@@ -4113,6 +4128,7 @@
         if (locks()[shipKey]) pickShip("arrow");
         const hangar = window.NeonHangar(pilot, SHIPS, {
           locks,
+          worldsChanged: syncThemes,
           ship: () => shipKey,
           pick: pickShip,
           vaultTrail: () => vaultRules.items[collection.equipped.trail]?.reward,
@@ -4135,6 +4151,13 @@
             $("hangar").addEventListener("close", showWreck, { once: true });
           },
           badges,
+        });
+        addEventListener("storage", (event) => {
+          if (state === "menu" && (event.key === "neonrail-pilot-v1" || event.key === null))
+            refreshWorldAccess();
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden && state === "menu") refreshWorldAccess();
         });
         function showWreck() {
           if (state !== "menu" || reduceMotion.matches) return;
@@ -5055,7 +5078,11 @@
               parts.clouds.map.offset.y =
                 (parts.clouds.map.offset.y + dz / 445) % 2;
             if (parts.city && dz) parts.city.userData.travel(dz);
-            if (themeKey === "tokyo") parts.tokyo?.update(dt, dz);
+            if (parts.tokyo) {
+              const on = themeKey === "tokyo", calm = reduceMotion.matches;
+              parts.tokyo.show(on, calm);
+              if (on && !calm) parts.tokyo.update(dt, dz);
+            }
             if (parts.pylons && dz)
               for (const p of parts.pylons.list) {
                 p.position.z += dz;

@@ -30,6 +30,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
   }
   function menu() {
     pilot.refresh();
+    loadout.worldsChanged?.();
     const { rank, persistent } = pilot.status();
     $("shipName").innerHTML = persistent
       ? `<span>Rank ${rank}</span><span>${gem} ${pilot.data.gems}</span>`

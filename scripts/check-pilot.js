@@ -311,3 +311,47 @@ sharedSave().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });
+
+// Model the actual menu reconciliation functions with a second writer to the
+// same save, including an imported backup with a lower rank.
+{
+  const vm = require("node:vm");
+  const shell = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  const fragment = (start, end) => {
+    const a = shell.indexOf(start), b = shell.indexOf(end, a);
+    assert(a >= 0 && b > a);
+    return shell.slice(a, b);
+  };
+  const map = new Map();
+  const storage = { getItem: k => map.get(k) ?? null, setItem: (k,v) => map.set(k,v) };
+  const pilot = P.create(storage);
+  const buttons = ["mid", "tokyo"].map(k => ({
+    dataset: { k }, attributes: {}, classList: { toggle() {} },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+  }));
+  let applied = 0;
+  const ctx = vm.createContext({
+    pilot, window: { NeonPilot: P }, localStorage: storage,
+    themeKey: "mid", swapTimer: 0,
+    $: () => ({ children: buttons }),
+    applyTheme: () => applied++,
+    finishThemeSwap: () => applied++,
+  });
+  vm.runInContext(fragment("const worldOpen = (key)", "        if (!worldOpen(themeKey))"), ctx);
+  vm.runInContext(fragment("function syncThemes()", "        let swapTimer"), ctx);
+  vm.runInContext(fragment("function refreshWorldAccess()", "        function pickTheme"), ctx);
+  vm.runInContext("refreshWorldAccess()", ctx);
+  assert.equal(buttons[1].attributes["aria-disabled"], "true");
+  storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(10) }));
+  vm.runInContext("refreshWorldAccess()", ctx);
+  assert.equal(buttons[1].attributes["aria-disabled"], "false");
+  ctx.themeKey = "tokyo";
+  storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: 0 }));
+  vm.runInContext("refreshWorldAccess()", ctx);
+  assert.equal(ctx.themeKey, "mid");
+  assert.equal(buttons[0].attributes["aria-checked"], "true");
+  assert.equal(buttons[1].attributes["aria-disabled"], "true");
+  assert.equal(storage.getItem("neonrail-theme"), "mid");
+  assert.equal(applied, 1);
+  console.log("Tokyo: cross-tab rank unlock, backup downgrade and menu reconciliation passed.");
+}

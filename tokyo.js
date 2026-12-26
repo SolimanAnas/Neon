@@ -147,6 +147,8 @@
   function make(THREE, { lowMemory, city, document }) {
     const group = new THREE.Group(); // turns with the horizon
     const weather = new THREE.Group(); // falls straight down
+    // This group is attached directly to the scene before assets finish loading.
+    group.visible = weather.visible = false;
     const picture = (canvas) => {
       const map = new THREE.CanvasTexture(canvas);
       map.anisotropy = 4;

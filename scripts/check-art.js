@@ -243,3 +243,30 @@ assert(shell.includes('models/background-structures.glb'));
 assert(worker.includes('"city.js"'));
 assert(worker.includes('"models/background-structures.glb"'));
 console.log("City: " + geometry.index.count / 3 + " triangles; six themes, low-memory detail, clear corridor, fallback and offline shell passed.");
+
+// Tokyo is attached to the main scene before the assets finish loading.
+// Its geometry and texture objects must stay hidden until explicitly enabled.
+const gradient = { addColorStop() {} };
+const canvasContext = new Proxy({}, {
+  get(target, key) {
+    if (key === "createRadialGradient" || key === "createLinearGradient") return () => gradient;
+    if (key === "getImageData") return () => ({ data: [0, 0, 0, 0] });
+    return target[key] ?? (() => {});
+  },
+});
+const fakeDocument = { createElement: () => ({ getContext: () => canvasContext }) };
+for (const lowMemory of [false, true]) {
+  const effect = tokyo.make(THREE, { lowMemory, city: standard, document: fakeDocument });
+  assert(!effect.group.visible && !effect.weather.visible, "Tokyo must start hidden");
+  effect.show(true, false);
+  assert(effect.group.visible && effect.weather.visible);
+  effect.show(true, true);
+  assert(effect.group.visible && !effect.weather.visible, "reduced motion must hide rain");
+  effect.show(false, false);
+  assert(!effect.group.visible && !effect.weather.visible);
+  effect.show(true, false);
+  assert(effect.weather.visible);
+}
+assert(shell.includes("parts.tokyo.show(on, calm)"), "apply current motion preference every frame");
+assert(shell.includes("if (on && !calm) parts.tokyo.update(dt, dz)"), "never update inactive rain");
+console.log("Tokyo: hidden startup, enabled world, reduced motion and both detail tiers passed.");

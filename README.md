@@ -12,7 +12,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 ## Features
 
 - [x] Six worlds: Midnight (default), Frost, Aurora, Acid, Sunset and rainy Tokyo (rank 10), available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
-- [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, eight ship paints, six badges, and a saved Hangar loadout
+- [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, nine ship paints, seven badges, and a saved Hangar loadout
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
 - [x] Gem shield
