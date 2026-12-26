@@ -196,6 +196,13 @@ standard.userData.travel(12);
 assert.equal(travel.value, 12);
 standard.userData.travel(160);
 assert.equal(travel.value, 12);
+// Buildings stand still: they may fade in with distance, never rise or sink.
+assert(!/\bat\.y\b/.test(standard.material.vertexShader), "towers must not move vertically");
+assert(/gl_FragColor = vec4\(c, near \*/.test(standard.material.fragmentShader), "towers must fade in");
+const [depth] = standard.children;
+assert.equal(depth.material.colorWrite, false);
+assert.equal(depth.material.uniforms.travel, travel, "both passes must move together");
+assert(depth.renderOrder < standard.renderOrder);
 const palettes = new Set();
 for (const theme of ["mid", "aurora", "frost", "acid", "sun"]) {
   standard.userData.setTheme(theme);

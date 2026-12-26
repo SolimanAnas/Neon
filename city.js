@@ -192,22 +192,22 @@
       vertexShader: `
       attribute vec2 facade, span; attribute float origin;
       uniform float travel;
-      varying vec2 cells, size, data; varying vec3 face, eye;
+      varying vec2 cells, size, data; varying vec3 face, eye; varying float near;
       void main(){
         cells = uv; size = span; data = facade;
         face = normalMatrix * normal;
         float home = mod(origin + travel - (${FAR.toFixed(1)}), ${LOOP.toFixed(1)}) + (${FAR.toFixed(1)});
         vec3 at = position;
         at.z += home - origin;
-        // New buildings rise out of the cloud instead of popping in.
-        at.y -= (1. - smoothstep(${FAR.toFixed(1)}, ${(FAR + 34).toFixed(1)}, home)) * 44.;
+        // Towers stand still and clear out of the distant haze as they near.
+        near = smoothstep(${(FAR + 4).toFixed(1)}, ${(FAR + 64).toFixed(1)}, home);
         vec4 p = modelViewMatrix * vec4(at, 1.);
         eye = p.xyz;
         gl_Position = projectionMatrix * p;
       }`,
       fragmentShader: `
       uniform vec3 wall, reflection, neon, warm, haze, signs;
-      varying vec2 cells, size, data; varying vec3 face, eye;
+      varying vec2 cells, size, data; varying vec3 face, eye; varying float near;
       float rand(vec2 p){
         vec3 q = fract(vec3(p.xyx) * .1031 + floor(data.y + .5) * .137);
         q += dot(q, q.yzx + 33.33);
@@ -238,10 +238,10 @@
           vec3 lamp = mix(warm, mix(neon, vec3(1.), .35), step(.66, rand(vec2(floor(id.y / 5.), 3.))));
           vec3 on = lamp * (.42 + .58 * room);
           vec3 off = wall * 1.5 + reflection * (.05 + .10 * f.y);
-          vec3 near = mix(c, mix(off, on, lit), glass * (1. - service));
+          vec3 panes = mix(c, mix(off, on, lit), glass * (1. - service));
           // Far away the panes merge into an even glow instead of flickering.
           vec3 blend = mix(c, mix(off, on, lit), .42 * (1. - service));
-          c = mix(near, blend, smoothstep(.45, 1.1, max(w.x, w.y)));
+          c = mix(panes, blend, smoothstep(.45, 1.1, max(w.x, w.y)));
           c += reflection * rim * mix(.16, .42, smoothstep(2., 26., up));
           if (kind > 3.5) {
             float edge = min(cells.x, size.x - cells.x), e = fwidth(cells.x);
@@ -264,7 +264,7 @@
         c += neon * exp(-max(up - 1.6, 0.) * .30) * .26;
         c = mix(c, haze, smoothstep(34., 130., far) * .74);
         // The feet dissolve into the cloud deck.
-        gl_FragColor = vec4(c, smoothstep(1.9, 6.2, up));
+        gl_FragColor = vec4(c, near * smoothstep(1.9, 6.2, up));
       }`,
     });
     const mesh = new THREE.Mesh(g, m);
@@ -272,6 +272,14 @@
     mesh.frustumCulled = false;
     // Before the walls, sparks and other see-through parts.
     mesh.renderOrder = -0.5;
+    // Lay down depth first, so a half-clear tower shows only its front walls.
+    const solid = m.clone();
+    solid.uniforms = uniforms;
+    solid.colorWrite = false;
+    const depth = new THREE.Mesh(g, solid);
+    depth.frustumCulled = false;
+    depth.renderOrder = -0.6;
+    mesh.add(depth);
     mesh.userData.setTheme = (key) => {
       const p = palette[key] || palette.mid;
       names.forEach((name, i) => uniforms[name].value.setHex(p[i]));
