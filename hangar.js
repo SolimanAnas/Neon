@@ -33,47 +33,20 @@ window.NeonHangar = function (pilot, ships, loadout) {
       .filter((g) => g.done).length;
     $("missionCount").textContent = count + "/6";
   }
-  function icon(spec) {
-    if (spec.wings) {
-      const [radius, length] = spec.canopy;
-      const x = spec.width * 100;
-      const wings = spec.wings.map((stations) => {
-        const front = stations.map(([span, z]) => [span, z]);
-        const rear = stations.map(([span, , z]) => [span, z]).reverse();
-        return `<polygon points="${front.concat(rear).join(" ")}" fill="#56779f"
-          stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
-          <polyline points="${rear.join(" ")}" fill="none" stroke="#bcd6ed" stroke-width="1.5"/>`;
-      }).join("");
-      const half = `${wings}
-        <path fill="#9ab7d8" d="M0 ${spec.nose} Q${spec.beam + 3} -1 2 19H0Z"/>
-        <g transform="translate(${x} 0)">
-          <path fill="#263957" d="M0 -8 Q4 0 2.2 22H-2.2Q-4 0 0 -8"/>
-          <path stroke="currentColor" stroke-width="1.4" d="M0 -2V10M-2 18H2"/>
-          <path stroke="white" stroke-width="1.5" d="M-2 22H2"/>
-        </g>`;
-      return `<svg class="craft custom" viewBox="-23 -28 46 56" aria-hidden="true">
-        <g stroke="none">${half}<g transform="scale(-1 1)">${half}</g>
-          <ellipse cy="-2" rx="${radius}" ry="${length}" fill="#03142e"/>
-          <path stroke="currentColor" stroke-width="1.5" d="M-${radius} 1H${radius}M-2 19H2"/>
-        </g></svg>`;
-    }
-    const body = spec.hulls
-      .map(
-        (h) =>
-          '<polygon points="' + h.map((p) => p.join(",")).join(" ") + '"/>',
-      )
-      .join("");
-    return `<svg class="craft" viewBox="-20 -26 40 52" aria-hidden="true">${body}
-      <path d="M0 -13 4 6 0 14 -4 6Z" fill="#04152e"/>
-      <path d="M0 -9 1 5 0 9 -1 5Z" fill="white"/></svg>`;
-  }
+  // Grid coordinates in assets/ui/hangar.webp, independent of display order.
+  const thumbnails = {
+    arrow: "0 0", interceptor: "50% 0", twin: "100% 0",
+    viper: "0 50%", falcon: "50% 50%", spectre: "100% 50%",
+    titan: "0 100%", eclipse: "50% 100%", phantomX: "100% 100%",
+  };
   function fleet() {
     const locks = loadout.locks();
     return Object.entries(ships)
       .map(([id, spec]) => {
         const active = loadout.ship() === id;
         return `<button data-ship="${id}" aria-pressed="${active}" ${locks[id] ? "disabled" : ""}>
-        ${icon(spec)}<strong>${locks[id] ? "🔒 " : ""}${spec.label}</strong>
+        <span class="craft" aria-hidden="true" style="background-position:${thumbnails[id]}"></span>
+        <strong>${spec.label}</strong>
         <small>${locks[id] || (active ? "Equipped" : "Equip")}</small></button>`;
       })
       .join("");
@@ -151,8 +124,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
     content.innerHTML =
       tab === "fleet" ? fleet() : tab === "engines" ? engines() : missions();
     $("gearHelp").textContent = {
-      fleet:
-        "All ships share the same handling. Clean gates and unassisted flight earn XP.",
+      fleet: "All ships handle the same.",
       engines:
         "Spend saved gems to unlock a trail permanently. Shields use their own meter.",
       goals: "Rewards are automatic. Missions follow your device’s local time.",
@@ -167,6 +139,22 @@ window.NeonHangar = function (pilot, ships, loadout) {
   $("openHangar").onclick = () => show("fleet");
   $("openMissions").onclick = () => show("goals");
   $("closeHangar").onclick = () => dialog.close();
+  // The backdrop targets the dialog itself, as do gaps between its cards.
+  // Only dismiss a tap that starts and ends outside the visible panel.
+  function onBackdrop(event) {
+    if (event.target !== dialog) return false;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    return event.clientX < left || event.clientX > right ||
+      event.clientY < top || event.clientY > bottom;
+  }
+  let startedOutside = false;
+  dialog.addEventListener("pointerdown", (event) => {
+    startedOutside = onBackdrop(event);
+  });
+  dialog.addEventListener("click", (event) => {
+    if (startedOutside && onBackdrop(event)) dialog.close();
+    startedOutside = false;
+  });
   dialog.querySelector("nav").onclick = (event) => {
     const b = event.target.closest("[data-page]");
     if (b) show(b.dataset.page);

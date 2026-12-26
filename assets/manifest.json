@@ -651,6 +651,13 @@
     "dimensions": [1024, 500]
   },
   {
+    "file": "ui/hangar.webp",
+    "type": "webp",
+    "bytes": 106844,
+    "triangles": 0,
+    "dimensions": [576, 576]
+  },
+  {
     "file": "ui/ui-icons.svg",
     "type": "svg",
     "bytes": 2317,

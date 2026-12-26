@@ -57,6 +57,17 @@ for (const [file, width, height] of [
     fail(file + " must be a " + width + " × " + height + " PNG");
 }
 
+// The Hangar reads a transparent 3 × 3 sheet of 192 px square cells.
+const hangar = fs.readFileSync(path.join(root, "assets/ui/hangar.webp"));
+if (
+  hangar.length < 30 ||
+  hangar.toString("ascii", 8, 16) !== "WEBPVP8X" ||
+  !(hangar[20] & 0x10) ||
+  hangar.readUIntLE(24, 3) + 1 !== 576 ||
+  hangar.readUIntLE(27, 3) + 1 !== 576
+)
+  fail("Hangar thumbnails must be a transparent 576 × 576 WebP");
+
 function range(array, axis) {
   let min = Infinity,
     max = -Infinity;
