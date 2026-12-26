@@ -141,7 +141,7 @@
       const out = context.createGain();
       out.gain.setValueAtTime(0, now);
       out.gain.setTargetAtTime(1, now, 0.012);
-      out.connect(context.destination);
+      out.connect(context.out ?? context.destination);
       const sources = [];
       const level = (peak, hold, attack, settle, fall = 0.22) => {
         const gain = context.createGain();

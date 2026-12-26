@@ -1578,6 +1578,18 @@
       </div>
       <p id="shareStatus" role="status"></p>
     </dialog>
+    <dialog class="sheet" id="clipSheet" aria-label="Crash replay">
+      <header><strong>Crash replay</strong><form method="dialog">
+        <button aria-label="Close Crash replay">×</button>
+      </form></header>
+      <canvas id="clipCanvas" width="720" height="1280" role="img" aria-label="Replay of your crash"></canvas>
+      <video id="clipVideo" playsinline loop hidden aria-label="Your crash replay video"></video>
+      <div id="clipDone" aria-hidden="true"></div>
+      <p id="clipStatus" role="status"></p>
+      <div class="btns">
+        <button type="button" class="big" id="sendClip">Share video</button>
+      </div>
+    </dialog>
     <div id="fade"></div>
 
     <div class="ov hide" id="over">
@@ -1602,6 +1614,7 @@
             Continue · 1 ♥
           </button>
           <button class="big" id="again" disabled>Run again</button
+          ><button class="big ghost" id="shareClip" hidden>Share clip</button
           ><button class="big ghost" id="shareRun">Challenge a friend</button
           ><button class="big ghost" id="tomenu">Menu</button>
         </div>
@@ -1692,6 +1705,8 @@
     <script src="ghost.js"></script>
     <script src="challenge.js"></script>
     <script src="share.js"></script>
+    <script src="clip-file.js"></script>
+    <script src="replay.js"></script>
     <script src="music.js"></script>
     <script src="art.js"></script>
     <script src="visuals.js"></script>
@@ -2498,6 +2513,7 @@
           void closeCall.offsetWidth;
           closeCall.classList.add("pop");
           closeAt = now;
+          tape.event("close", closeCall.textContent);
           // Everything slows together, so the course and timing stay fair.
           if (combo.count >= 3 && !reduceMotion.matches) slowUntil = now + 280;
           const pitch = 620 * 2 ** (Math.min(combo.count, 8) / 6);
@@ -2540,6 +2556,7 @@
         const continueHeart = $("continueHeart");
         const boostRun = new boostRules.Boost();
         const recorder = new window.NeonGhost.Recorder();
+        const tape = new window.NeonReplay.Tape();
         let flown = 0,
           rival = null;
         const combo = new window.NeonCombo.Combo();
@@ -2961,6 +2978,8 @@
           for (const g of gemList) g.m.visible = visible;
           for (const h of hearts) h.mesh.visible = visible;
           pickups.bonus(!visible, entryAngle);
+          // The clip never cuts between the course and the Rabbit Hole.
+          tape.reset();
           document.body.classList.toggle("in-burrow", !visible);
           renderBoost(true);
         }
@@ -3105,6 +3124,8 @@
           $("runPoints").textContent = "0 PTS";
           boostRun.reset();
           recorder.reset();
+          tape.reset();
+          clips.forget();
           flown = 0;
           setRival();
           combo.reset();
@@ -3134,6 +3155,8 @@
         }
 
         function toMenu() {
+          replay.stop();
+          if ($("clipSheet").open) $("clipSheet").close();
           clearCrashTimers();
           clearWorld();
           state = "menu";
@@ -3225,6 +3248,8 @@
               ? "New best!"
               : "";
           $("shareRun").textContent = "Challenge a friend";
+          $("shareClip").hidden =
+            tape.length < window.NeonReplay.SHORTEST || !window.NeonReplay.canFilm();
           if (duel) {
             const time = challengeRules.hundredths(t);
             const dailyBest =
@@ -3276,6 +3301,8 @@
         function resumeWithHeart() {
           if (state !== "dead" || lives === 0 || continueHeart.disabled) return;
           lives--;
+          tape.reset();
+          clips.forget();
           continueHeart.disabled = true;
           clearCrashTimers();
           if (crashedObstacle) {
@@ -3575,6 +3602,9 @@
           if (!ac) {
             try {
               ac = new (window.AudioContext || window.webkitAudioContext)();
+              // Everything plays through here, so the clip can listen in.
+              ac.out = ac.createGain();
+              ac.out.connect(ac.destination);
             } catch (e) {
               ac = null;
             }
@@ -3585,45 +3615,49 @@
           }
           if (ac && ac.state === "suspended") ac.resume().catch(() => {});
         }
-        function tone(f, d, type, v, f2) {
-          if (!soundOn || !ac) return;
+        function tone(f, d, type, v, f2, context = ac) {
+          if (state === "play") tape.event("tone", [f, d, type, v, f2]);
+          if (!soundOn || !context) return;
           try {
-            const now = ac.currentTime,
-              o = ac.createOscillator(),
-              g = ac.createGain();
+            const now = context.currentTime,
+              o = context.createOscillator(),
+              g = context.createGain();
             o.type = type;
             o.frequency.setValueAtTime(f, now);
             if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + d);
             g.gain.setValueAtTime(v, now);
             g.gain.exponentialRampToValueAtTime(0.0001, now + d);
-            o.connect(g).connect(ac.destination);
+            o.connect(g).connect(context.out ?? context.destination);
             o.start(now);
             o.stop(now + d + 0.02);
           } catch (e) {}
         }
 
-        function impactSound() {
-          if (!soundOn || ac?.state !== "running") return;
+        function impactSound(context = ac) {
+          if (!soundOn || (context === ac && ac?.state !== "running")) return;
           // Low impact, a brief metallic crack, and a quieter rebound.
-          tone(110, 0.4, "sine", 0.26, 38);
-          tone(710, 0.075, "triangle", 0.12, 135);
-          tone(230, 0.22, "triangle", 0.09, 54);
+          tone(110, 0.4, "sine", 0.26, 38, context);
+          tone(710, 0.075, "triangle", 0.12, 135, context);
+          tone(230, 0.22, "triangle", 0.09, 54, context);
           try {
-            const length = Math.floor(ac.sampleRate * 0.12);
-            const buffer = ac.createBuffer(1, length, ac.sampleRate);
+            const length = Math.floor(context.sampleRate * 0.12);
+            const buffer = context.createBuffer(1, length, context.sampleRate);
             const samples = buffer.getChannelData(0);
             for (let i = 0; i < length; i++) samples[i] = Math.random() * 2 - 1;
-            const noise = ac.createBufferSource(),
-              filter = ac.createBiquadFilter();
-            const gain = ac.createGain(),
-              now = ac.currentTime;
+            const noise = context.createBufferSource(),
+              filter = context.createBiquadFilter();
+            const gain = context.createGain(),
+              now = context.currentTime;
             noise.buffer = buffer;
             filter.type = "lowpass";
             filter.frequency.setValueAtTime(2600, now);
             filter.frequency.exponentialRampToValueAtTime(400, now + 0.12);
             gain.gain.setValueAtTime(0.22, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-            noise.connect(filter).connect(gain).connect(ac.destination);
+            noise
+              .connect(filter)
+              .connect(gain)
+              .connect(context.out ?? context.destination);
             noise.start(now);
           } catch {}
         }
@@ -3822,6 +3856,13 @@
           else if (boostRun.release(t, "key:" + k.toLowerCase())) renderBoost();
         });
         const challengeRules = window.NeonChallenge;
+        const runLook = () => ({
+          a: "#" + THEMES[themeKey].ship[0].toString(16).padStart(6, "0"),
+          b: "#" + THEMES[themeKey].ship[1].toString(16).padStart(6, "0"),
+          ship: SHIPS[shipKey].label,
+          rank: pilot.status().title,
+          badge: window.NeonBadges.worn(badges(), pilot.data.badge),
+        });
         const share = window.NeonShare({
           atMenu: () => state === "menu" && !booting,
           levelOpen,
@@ -3838,13 +3879,7 @@
             start();
             if (opens) hint(levelRules.get(next.level).label + " unlocked!", 2);
           },
-          look: () => ({
-            a: "#" + THEMES[themeKey].ship[0].toString(16).padStart(6, "0"),
-            b: "#" + THEMES[themeKey].ship[1].toString(16).padStart(6, "0"),
-            ship: SHIPS[shipKey].label,
-            rank: pilot.status().title,
-            badge: window.NeonBadges.worn(badges(), pilot.data.badge),
-          }),
+          look: runLook,
           // The drawing buffer is cleared after each frame, so draw one now.
           snapshot() {
             renderer.render(scene, cam);
@@ -3859,21 +3894,22 @@
           if (state !== "dead") return;
           const time = challengeRules.hundredths(t);
           if (time < 1) return;
-          share.open(
-            duel?.day
-              ? {
-                  ...challengeRules.daily(duel.day),
-                  time,
-                  ghost: recorder.line,
-                }
-              : {
-                  day: null,
-                  seed: course.seed,
-                  level: runLevel,
-                  time,
-                  ghost: recorder.line,
-                },
-          );
+          share.open(result());
+        });
+        const result = () => ({
+          ...(duel?.day
+            ? challengeRules.daily(duel.day)
+            : { day: null, seed: course.seed, level: runLevel }),
+          time: challengeRules.hundredths(t),
+          ghost: recorder.line,
+        });
+        const clips = window.NeonReplay.sheet({
+          film: (canvas, progress) => replay.film(canvas, progress),
+          stop: () => replay.stop(),
+          send: (file, say) => share.sendClip(result(), file, say),
+        });
+        $("shareClip").addEventListener("click", () => {
+          if (state === "dead" && !$("over").classList.contains("hide")) clips.open();
         });
         $("play").addEventListener("click", start);
         $("again").addEventListener("click", start);
@@ -4989,6 +5025,336 @@
           return { theme, crash, update, start };
         })();
 
+        // ---------- crash replay ----------
+        // One log entry: the flight values and every object on the rail.
+        function filmFrame() {
+          const objects = [
+            ...obs.map((o) => o.g),
+            ...gemList.map((g) => g.m),
+            ...hearts.map((heart) => heart.mesh),
+          ];
+          const places = new Float64Array(objects.length * 6);
+          objects.forEach(({ position: p, rotation: r, visible }, i) =>
+            places.set([p.x, p.y, p.z, r.y, r.z, visible ? 1 : 0], i * 6),
+          );
+          const { offer } = finds;
+          return {
+            t, theta, omega, speed, flown, inv, shield, objects, places,
+            boost: boostPower,
+            boosting: boostRun.active(t),
+            phantom: finds.power === "phantom",
+            offer: offer && { key: offer.key, angle: offer.angle, z: offer.z },
+          };
+        }
+        const replay = (() => {
+          const { plan, mix, film, HOLD, WARM, draw } = window.NeonReplay;
+          const { FPS, RATE, settings, writer } = window.NeonClipFile;
+          let job = null;
+          let live = false; // film in real time after the encoder has failed
+          const mixed = (a, b, mix) => a + (b - a) * mix;
+
+          function place({ a, b, mix }) {
+            const before = new Map(a.objects.map((object, i) => [object, i * 6]));
+            for (const object of job.objects) object.visible = false;
+            b.objects.forEach((object, i) => {
+              const to = i * 6,
+                from = before.get(object);
+              const value = (n) =>
+                from === undefined
+                  ? b.places[to + n]
+                  : mixed(a.places[from + n], b.places[to + n], mix);
+              object.position.set(value(0), value(1), value(2));
+              object.rotation.y = value(3);
+              object.rotation.z = value(4);
+              object.visible = b.places[to + 5] > 0;
+            });
+          }
+
+          function begin(canvas, progress) {
+            stop();
+            const small = lowMemory;
+            // Encoders want sides that divide by 16.
+            canvas.width = small ? 576 : 720;
+            canvas.height = small ? 1024 : 1280;
+            const objects = new Set(tape.frames.flatMap((f) => f.objects));
+            job = {
+              canvas, progress, objects,
+              g: canvas.getContext("2d", { alpha: false }),
+              plan: plan(tape.length),
+              look: {
+                ...runLook(),
+                level: levelRules.get(runLevel).label,
+                sky: "#" + THEMES[themeKey].fog.toString(16).padStart(6, "0"),
+              },
+              name: share.name(),
+              events: tape.events.map((e) => ({ ...e, at: e.at - tape.frames[0].at })),
+              next: 0, from: null, at: 0, flown: tape.frames[0].flown,
+              scale: renderScale,
+              song: music?.position() ?? 0,
+              close: "", closeAt: -9, phase: "",
+            };
+            for (const object of objects) if (!object.parent) world.add(object);
+            document.body.classList.add("filming");
+            renderer.setPixelRatio(1);
+            renderer.setSize(canvas.width, canvas.height, false);
+            cam.aspect = canvas.width / canvas.height;
+            baseFov = 72;
+            cam.fov = baseFov;
+            cam.updateProjectionMatrix();
+            const mine = job;
+            prepare(mine).catch((error) => {
+              if (job !== mine) return;
+              stop();
+              mine.reject(error);
+            });
+            return new Promise((resolve, reject) => {
+              mine.resolve = resolve;
+              mine.reject = reject;
+            });
+          }
+
+          async function prepare(mine) {
+            const { canvas } = mine;
+            const config = live
+              ? null
+              : await settings(canvas.width, canvas.height, soundOn);
+            const sound = config && soundOn ? await score(mine) : null;
+            if (job !== mine) return;
+            if (config) {
+              mine.writer = writer(canvas, config, sound);
+              mine.count = 0;
+            } else if (soundOn) {
+              au();
+              try {
+                mine.ear = ac.createMediaStreamDestination();
+                ac.out.connect(mine.ear);
+              } catch {}
+            }
+            mine.ready = true;
+          }
+
+          // The same sounds the run made, at their place in the clip.
+          async function score({ plan, events, song }) {
+            const { frames, length } = tape;
+            const cues = events
+              .filter((e) => e.kind === "tone")
+              .map((e) => ({
+                at: plan.when(e.at),
+                play: (context) => tone(...e.data, context),
+              }));
+            let jet, on = false;
+            for (const frame of frames) {
+              if (frame.boosting === on) continue;
+              const next = (on = frame.boosting);
+              cues.push({
+                at: plan.when(frame.at - frames[0].at),
+                play(context) {
+                  jet ??= boostRules.createJet(context);
+                  jet(next, false);
+                },
+              });
+            }
+            cues.push({
+              at: plan.crashAt,
+              play(context) {
+                jet?.(false, true);
+                impactSound(context);
+              },
+            });
+            const track = await Promise.resolve(music?.buffer()).catch(() => null);
+            const loud = 0.38 * (volume.valueAsNumber / 100);
+            if (track && loud) {
+              const tune = (context, offset) => {
+                const source = context.createBufferSource();
+                const gain = context.createGain();
+                const now = context.currentTime;
+                source.buffer = track;
+                source.loop = true;
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(loud, now + 0.04);
+                source.connect(gain).connect(context.destination);
+                source.start(now, ((offset % track.duration) + track.duration) % track.duration);
+                return { source, gain, now };
+              };
+              cues.push({
+                at: 0,
+                play(context) {
+                  const { source, gain } = tune(context, song - length);
+                  source.playbackRate.setTargetAtTime(0.55, plan.slowAt, 0.05);
+                  gain.gain.setTargetAtTime(0, plan.crashAt, 0.008);
+                  source.stop(plan.crashAt + 0.05);
+                },
+              });
+              cues.push({
+                at: plan.cardAt,
+                play(context) {
+                  const { gain } = tune(context, song);
+                  gain.gain.setTargetAtTime(0, plan.end - 0.5, 0.14);
+                },
+              });
+            }
+            return mix(plan.end, RATE, cues);
+          }
+
+          // Puts the crash scene back exactly as the run left it.
+          function stop(finished = false) {
+            if (!job) return;
+            const old = job;
+            const final = tape.frames.at(-1);
+            place({ a: final, b: final, mix: 1 });
+            const live = new Set(final.objects);
+            for (const object of old.objects)
+              if (!live.has(object)) world.remove(object);
+            job = null;
+            document.body.classList.remove("filming");
+            resize();
+            renderScale = old.scale;
+            renderer.setPixelRatio(renderScale);
+            setPhantom(finds.power === "phantom");
+            shieldMesh.visible = shield;
+            pickups.update(finds.offer, t, 0, 0, true);
+            try {
+              jetSound?.(false, true);
+              music?.pause();
+              music?.seek(old.song);
+              if (old.ear) ac.out.disconnect(old.ear);
+            } catch {}
+            old.film?.stop();
+            if (finished) {
+              const file = old.writer ? old.writer.finish() : old.film.file;
+              file.then(old.resolve, (error) => {
+                if (old.writer) live = true;
+                old.reject(error);
+              });
+            } else {
+              old.writer?.close();
+              old.film?.file.catch(() => {});
+              old.reject(new DOMException("Clip stopped", "AbortError"));
+            }
+          }
+
+          function sound(phase, boosting) {
+            if (phase !== job.phase) {
+              job.phase = phase;
+              if (phase === "run") {
+                music?.seek(job.song - tape.length);
+                playMusic();
+              } else if (phase === "slow") music?.slow(0.55);
+              else if (phase === "crash") {
+                music?.pause();
+                impactSound();
+              } else playMusic();
+            }
+            try {
+              jetSound?.(boosting && soundOn && !!ac, phase === "crash");
+            } catch {}
+          }
+
+          function step(now) {
+            if (!job) return false;
+            try {
+              shoot(now);
+            } catch (error) {
+              const { reject } = job;
+              if (job.writer) live = true;
+              stop();
+              reject(error);
+              console.warn("Neon Rail clip:", error);
+            }
+            return true;
+          }
+
+          function shoot(now) {
+            job.from ??= now;
+            const { plan, look, writer } = job;
+            if (writer) {
+              // One picture at a time, on the clip's own clock.
+              if (writer.full()) return;
+              now = job.from + (job.count * 1000) / FPS;
+            }
+            const s = writer || job.rolling ? (now - job.from) / 1000 : 0;
+            if (s >= plan.end) return stop(true);
+            const crashed = s >= plan.crashAt;
+            const at = plan.time(s);
+            const moment = tape.at(at);
+            const { a, b, mix } = moment;
+            place(moment);
+            for (; job.next < job.events.length && job.events[job.next].at <= at; job.next++) {
+              const { kind, data } = job.events[job.next];
+              if (kind === "tone") tone(...data);
+              else if (kind === "shatter") pickups.shatter(data);
+              else {
+                job.close = data;
+                job.closeAt = s;
+              }
+            }
+            if (job.rolling)
+              sound(
+                s >= plan.cardAt ? "card" : crashed ? "crash" : s >= plan.slowAt ? "slow" : "run",
+                !crashed && b.boosting,
+              );
+            const kept = { state, t, theta, omega, speed, flown, inv, boostPower, impact, closeAt };
+            const dt = crashed ? Math.min(0.05, (now - job.last) / 1000) : at - job.at;
+            if (crashed && !job.crashed) {
+              job.crashed = now;
+              if (!reduceMotion.matches)
+                art.crash(crashedObstacle?.z ?? 0, impact?.strength ?? 0.5);
+            }
+            t = mixed(a.t, b.t, mix);
+            theta = mixed(a.theta, b.theta, mix);
+            omega = mixed(a.omega, b.omega, mix);
+            speed = b.speed;
+            flown = mixed(a.flown, b.flown, mix);
+            inv = b.inv;
+            boostPower = crashed ? 0 : mixed(a.boost, b.boost, mix);
+            state = crashed ? "dead" : "play";
+            impact = crashed && impact ? { ...impact, at: job.crashed } : null;
+            closeAt = job.close ? job.from + job.closeAt * 1000 : -Infinity;
+            const dz = Math.max(0, flown - job.flown);
+            const clock = runTime(t);
+            job.flown = flown;
+            try {
+              shieldMesh.visible = b.shield;
+              setPhantom(b.phantom);
+              pickups.update(b.offer, t, dt, dz, reduceMotion.matches);
+              paintFrame(now, dt, dz);
+            } finally {
+              ({ state, t, theta, omega, speed, flown, inv, boostPower, impact, closeAt } = kept);
+            }
+            draw(job.g, renderer.domElement, {
+              ...look,
+              name: job.name,
+              clock,
+              close: job.close,
+              closeAge: s - job.closeAt,
+              flash: crashed && !reduceMotion.matches ? 1 - (s - plan.crashAt) / 0.28 : 0,
+              card: s - plan.cardAt,
+            });
+            job.at = at;
+            job.last = now;
+            job.progress(s / plan.end);
+            if (writer) {
+              writer.add();
+              job.count++;
+            }
+            if (writer || !job.ready || job.rolling) return;
+            // Live recording: hold the opening picture until it is awake.
+            const waited = (now - job.from) / 1000;
+            if (!job.film) {
+              job.film = film(job.canvas, job.ear?.stream);
+              job.from = now;
+            } else if (waited > WARM) {
+              job.film.resume();
+              job.rolling = true;
+              job.from = now;
+            } else if (waited > HOLD) job.film.pause();
+          }
+          document.addEventListener("visibilitychange", () => {
+            if (document.hidden) stop();
+          });
+          return { busy: () => !!job, film: begin, stop: () => stop(), step };
+        })();
+
         // ---------- layout ----------
         const far = new THREE.Vector3();
         const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -5022,6 +5388,7 @@
         new ResizeObserver(placeMenuShip).observe(pad);
         let baseFov;
         function resize() {
+          if (replay.busy()) return; // it calls this when it ends
           const rotate = landscapeMode && innerHeight > innerWidth;
           if (rotated !== rotate) resetInput();
           rotated = rotate;
@@ -5058,6 +5425,10 @@
         const sky = $("sky");
         function frame(now) {
           requestAnimationFrame(frame);
+          if (replay.step(now)) {
+            last = now;
+            return;
+          }
           const frameMs = now - last;
           const slow = state === "play" && now < slowUntil ? 0.45 : 1;
           const dt = Math.min(0.05, frameMs / 1000) * slow;
@@ -5167,6 +5538,7 @@
                 o.g.visible = false;
                 pilot.earn("shatter");
                 pickups.shatter(o.z);
+                tape.event("shatter", o.z);
                 tone(210, 0.24, "sawtooth", 0.09, 40);
               }
               if (
@@ -5272,22 +5644,13 @@
             }
 
             if (state === "play") moveFinds(dz, previousTheta);
+            if (!finds.bonus) tape.add(dt / slow, filmFrame, state === "dead");
             $("time").textContent = runTime(t);
           } else if (state === "menu" && !reduceMotion.matches) {
             theta += dt * 0.25;
             dz = dt * 8;
           }
 
-          if (dz) {
-            for (let i = 0; i < MOTES; i++) {
-              motePos[i * 3 + 2] += dz * 1.1;
-              if (motePos[i * 3 + 2] > 4) placeMote(i, SPAWN_Z + rnd(-10, 0));
-            }
-            moteGeo.attributes.position.needsUpdate = true;
-            tex.offset.y -= (dz * REP_Y) / LEN;
-            gridScroll = (gridScroll + dz) % CELL;
-            gridGroup.position.z = gridScroll;
-          }
           if (state === "play") {
             if (hintTimer > 0) {
               hintTimer -= dt;
@@ -5303,6 +5666,22 @@
           boostPower += (targetPower - boostPower) * Math.min(1, dt * 15);
           if (!flying || Math.abs(targetPower - boostPower) < 0.005)
             boostPower = targetPower;
+          document.body.classList.toggle("in-run", state === "play");
+          paintFrame(now, dt, dz);
+        }
+
+        // Draws the current state. The crash replay uses it too.
+        function paintFrame(now, dt, dz) {
+          if (dz) {
+            for (let i = 0; i < MOTES; i++) {
+              motePos[i * 3 + 2] += dz * 1.1;
+              if (motePos[i * 3 + 2] > 4) placeMote(i, SPAWN_Z + rnd(-10, 0));
+            }
+            moteGeo.attributes.position.needsUpdate = true;
+            tex.offset.y -= (dz * REP_Y) / LEN;
+            gridScroll = (gridScroll + dz) % CELL;
+            gridGroup.position.z = gridScroll;
+          }
           const rush = reduceMotion.matches ? 0 : boostPower;
           const fov = baseFov + 6 * rush;
           if (cam.fov !== fov) {
@@ -5316,7 +5695,6 @@
             uniforms.clock.value = t;
           }
           art.update(dt, dz);
-          document.body.classList.toggle("in-run", state === "play");
           horizon.rotation.z = Math.sin(theta) * 0.085;
 
           placeRival();

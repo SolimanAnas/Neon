@@ -38,3 +38,4 @@ jobs:
           node scripts/check-native.js
           node scripts/check-progress.js
           node scripts/check-shaders.js
+          node scripts/check-replay.js

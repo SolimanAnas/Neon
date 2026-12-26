@@ -156,6 +156,12 @@ The pilot profile uses the local storage key `neonrail-pilot-v1`. Existing level
 
 Pilot rewards, paint and exhaust purchases update the latest local save. Modern browsers serialize these writes across open game tabs and installed windows. Run summaries show only rewards earned in that run.
 
+### Crash replay
+
+**Share clip** on the results screen makes a vertical video of the last six seconds: slow motion into the crash, then an end card with the time, badge and game address. It is made on the device, stays there until the player shares it, and uses the game's sound when that is on.
+
+During a run, `replay.js` only logs where things were. The game redraws those seconds with its own drawing code when a clip is asked for. `clip-file.js` encodes the pictures one by one with WebCodecs and writes a standard MP4, so a slow phone takes longer but the clip stays smooth. Browsers without WebCodecs film it live with `MediaRecorder` instead, and the button is hidden where neither exists. Run `node scripts/check-replay.js` to check the log, the clip timing and the MP4 file.
+
 ### Ships and run controls
 
 Arrow, Interceptor and Twin-fin load independently and retain their built-in silhouettes if art is unavailable. Changing hulls does not change steering or collision. Use Pause in the top left or press Escape. The menu and pause sound controls share one saved setting.
