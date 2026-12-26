@@ -114,7 +114,7 @@ Each gem you pick up adds one gem to your wallet and still counts toward the fiv
 
 Earn 2 XP per full second of unassisted flight in a life, 3 XP per clean gate (5 during Boost), 4 XP per gem and 5 XP per power-up. The Rabbit Hole pauses flight progress. Broken gates, wall passes and shield hits earn no gate XP. Each rank up through 50 pays 4 gems, or 15 at multiples of five. The results screen shows cumulative rewards for the current run, including earlier lives. Choosing Continue keeps those totals.
 
-Open **Missions** for three daily and three weekly objectives. Each daily goal pays 35 XP and 4 gems, with 10 extra gems for finishing all three. Each weekly goal pays 150 XP and 20 gems. Rewards are automatic. Daily goals reset at local midnight and weekly goals reset on Monday. There is no streak requirement.
+Open **Missions** for three daily and three weekly objectives. Each daily goal pays 35 XP and 4 gems, with 10 extra gems for finishing all three. Each weekly goal pays 150 XP and 20 gems. Rewards are automatic. Daily goals reset at local midnight and weekly goals reset on Monday. Missions have no streak requirement.
 
 Use the arrows beside the ship to browse all nine models. Unlocked ships equip immediately. Locked ships appear in full color with a padlock and their unlock requirement. Play shows the equipped ship and level during a locked preview and always launches the saved selection. Open **Hangar → Ships** to see the full fleet and progress.
 The six unlockable ships use tapered fuselages, curved canopies, swept airfoils and recessed exhausts. The compact Hangar shows all nine flight models as pre-rendered thumbnails, including locked ships. Tap outside the panel, use the close button or press Escape to dismiss it from any tab. Handling and collision rules are identical across ships. Run `node scripts/check-fleet.js` to check the meshes and engine alignment.
@@ -128,7 +128,9 @@ The six unlockable ships use tapered fuselages, curved canopies, swept airfoils 
 | Eclipse   | Unlock Redline                            |
 | Phantom X | Discover all three bunnies                |
 
-**Hangar → Paint** holds eight paints that fit every ship. A paint replaces the Moon ice hull, and equipping either one takes the other off. They are drawn by a small shader in `paint.js`, so they add no downloads and change nothing about handling.
+Finish one run on today's **Daily** to add a day to your streak. Day 3 pays 15 gems, day 7 gives the Daybreak paint and day 14 gives the Daily Devotee badge. One missed day is forgiven, and two in a row restart the count. Rewards you have earned stay yours. A run counts for the local day it started on.
+
+**Hangar → Paint** holds nine paints that fit every ship. A paint replaces the Moon ice hull, and equipping either one takes the other off. They are drawn by a small shader in `paint.js`, so they add no downloads and change nothing about handling.
 
 | Paint       | Unlock   |
 | ----------- | -------- |
@@ -140,8 +142,9 @@ The six unlockable ships use tapered fuselages, curved canopies, swept airfoils 
 | Hologram    | Rank 15  |
 | Galaxy      | Rank 30  |
 | Prism       | Rank 50  |
+| Daybreak    | 7-day Daily streak |
 
-**Hangar → Badges** holds six badges, and the one you choose appears on your share picture. Progress already saved counts toward them.
+**Hangar → Badges** holds seven badges, and the one you choose appears on your share picture. Progress already saved counts toward them.
 
 | Badge            | Goal                                         |
 | ---------------- | -------------------------------------------- |
@@ -150,6 +153,7 @@ The six unlockable ships use tapered fuselages, curved canopies, swept airfoils 
 | Gate Crasher     | Clear 500 gates across all runs              |
 | Rabbit Hunter    | Find all three bunnies in the Vault          |
 | Rival Slayer     | Beat a friend's challenge                    |
+| Daily Devotee    | Reach a 14-day Daily Rail streak             |
 | Fleet Commander  | Unlock all nine ships                        |
 
 The pilot profile uses the local storage key `neonrail-pilot-v1`. Existing level and Vault saves count toward Eclipse and Phantom X. New cumulative counters start at zero. Run `node scripts/check-pilot.js` to verify rank thresholds, rewards, mission resets and spending.

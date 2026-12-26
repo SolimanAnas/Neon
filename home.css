@@ -258,6 +258,26 @@ body.art-logo #menu #logo {
   font-weight: 700;
   line-height: 1.1;
 }
+#streak { margin: 12px 0; }
+#streakDays { color: #ffc46b; font-size: 18px; }
+#streakGifts {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+}
+#streakGifts li {
+  border: 1px solid #79dfff40;
+  border-radius: 12px;
+  padding: 8px 4px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+#streakGifts b { display: block; color: var(--a); }
+#streakGifts .done { border-color: #ffc46b; background: #ffc46b1c; }
+#streakGifts .done b { color: #ffc46b; }
 #shareCard {
   position: static;
   display: block;
@@ -331,6 +351,17 @@ body.art-logo #menu #logo {
   #shareSheet header { grid-column: 1/-1; margin-bottom: 4px; }
   #shareSheet #shareCard { grid-row: 2 / span 5; height: min(66cqh, 300px); margin: 0; }
   #shareSheet #nickname { justify-self: center; }
+  #dailySheet[open] {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    column-gap: 18px;
+    align-content: start;
+    width: min(94cqw, 640px);
+  }
+  #dailySheet header { grid-column: 1/-1; }
+  #dailySheet p { grid-column: 1; margin: 4px 0; }
+  #dailySheet #streak { grid-area: 2 / 2 / span 3; margin: 0; }
+  #dailySheet .btns { grid-column: 1/-1; margin-top: 10px; }
 }
 @container (orientation: landscape) and (max-width: 675px) {
   #menu .home-dock { grid-template-columns: minmax(198px, 1fr) 1fr 82px; }

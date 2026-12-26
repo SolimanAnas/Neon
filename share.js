@@ -21,14 +21,43 @@ window.NeonShare = function (game) {
   function menu() {
     const daily = rules.daily(today());
     const { best } = record.get(daily.day);
-    $("dailyBadge").textContent = best ? "✓" : "•";
+    const { days } = game.streak();
+    $("dailyBadge").textContent = best ? "✓" : days ? "🔥" + days : "•";
     $("openDaily").setAttribute(
       "aria-label",
       "Daily Rail " +
         daily.number +
-        (best ? ", best " + rules.clock(best) + " seconds" : ", not played"),
+        (best ? ", best " + rules.clock(best) + " seconds" : ", not played") +
+        (days ? ", " + days + "-day streak" : ""),
     );
     receive();
+  }
+  function showStreak() {
+    const { days, best, today, lastChance } = game.streak();
+    $("streakDays").textContent = days ? "🔥 " + days + "-day streak" : "Start a streak";
+    $("streakHint").textContent = today
+      ? "Today is done. Come back tomorrow."
+      : lastChance
+        ? "You missed yesterday. Play today to keep your streak."
+        : days
+          ? "Play today to add a day."
+          : "Finish one Daily run a day. Missing a single day is fine.";
+    const { streakGifts, paints } = window.NeonPilot;
+    const names = {
+      gems: (n) => "◆ " + n + " gems",
+      paint: (id) => paints[id][0] + " paint",
+      badge: (id) => window.NeonBadges.catalog[id][0] + " badge",
+    };
+    $("streakGifts").replaceChildren(
+      ...streakGifts.map(([goal, kind, gift]) => {
+        const item = document.createElement("li");
+        const step = document.createElement("b");
+        item.classList.toggle("done", best >= goal);
+        step.textContent = best >= goal ? "✓ Earned" : "Day " + goal;
+        item.append(step, names[kind](gift));
+        return item;
+      }),
+    );
   }
   function showDaily() {
     const daily = rules.daily(today());
@@ -43,6 +72,7 @@ window.NeonShare = function (game) {
         (tries === 1 ? " try" : " tries")
       : "Not played yet today";
     $("shareDaily").hidden = !best;
+    showStreak();
     if (!$("dailySheet").open) $("dailySheet").showModal();
   }
   $("openDaily").onclick = showDaily;
@@ -153,7 +183,12 @@ window.NeonShare = function (game) {
   function link() {
     return rules.publicLink({ ...run, name: nickname.value });
   }
-  const text = () => rules.message(run, link());
+  const message = (run, address) =>
+    rules.message(
+      { ...run, streak: run.day === today() ? game.streak().days : 0 },
+      address,
+    );
+  const text = () => message(run, link());
 
   function draw() {
     const g = canvas.getContext("2d");
@@ -298,7 +333,7 @@ window.NeonShare = function (game) {
     name: () => rules.cleanName(nickname.value),
     sendClip(result, file, say) {
       const address = rules.publicLink(result);
-      return send(file, rules.message(result, address), say, "Video saved.");
+      return send(file, message(result, address), say, "Video saved.");
     },
   };
 };

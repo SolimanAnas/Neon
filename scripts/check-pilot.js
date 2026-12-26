@@ -119,8 +119,8 @@ assert.deepEqual(Object.keys(P.paints).sort(), Object.keys(looks).sort());
   const open = () =>
     P.create({ getItem: (k) => disk.get(k), setItem: (k, v) => disk.set(k, v) }, () => date);
   const put = (save) => disk.set("neonrail-pilot-v1", JSON.stringify(save));
-  for (const [id, [, price, rank]] of Object.entries(P.paints)) {
-    assert.equal(price === null, rank !== null, id + " needs one way to unlock");
+  for (const [id, [, price, rank, , days]] of Object.entries(P.paints)) {
+    assert.equal([price, rank, days].filter((way) => way != null).length, 1, id + " needs one way to unlock");
     if (price !== null) {
       put({ gems: price - 1 });
       assert(!open().equipPaint(id, true));
@@ -130,6 +130,11 @@ assert.deepEqual(Object.keys(P.paints).sort(), Object.keys(looks).sort());
       assert.equal(open().data.gems, 3);
       assert(open().equipPaint(null) && open().equipPaint(id));
       assert.equal(open().data.gems, 3);
+    } else if (days) {
+      put({ xp: 99999, gems: 9999, streak: { day: 9, days: 1, best: days - 1 } });
+      assert(!open().equipPaint(id, true));
+      put({ streak: { day: 9, days: 1, best: days } });
+      assert(open().equipPaint(id));
     } else {
       put({ xp: P.threshold(rank) - 1, gems: 9999 });
       assert(!open().equipPaint(id, true));
@@ -150,8 +155,70 @@ assert.deepEqual(Object.keys(P.paints).sort(), Object.keys(looks).sort());
   assert.equal(open().data.badge, "gates");
 }
 
+// Daily streak: one day at a time, one missed day forgiven, gifts paid once.
+{
+  const disk = new Map();
+  let at = new Date(2026, 9, 20, 12);
+  const open = () =>
+    P.create({ getItem: (k) => disk.get(k), setItem: (k, v) => disk.set(k, v) }, () => at);
+  const go = (days) => (at = new Date(at.getFullYear(), at.getMonth(), at.getDate() + days, 12));
+  const play = () => {
+    const p = open();
+    p.playDaily(P.calendar(at).daily);
+    return p;
+  };
+  const shows = (days, best, today, lastChance) =>
+    assert.deepEqual(open().streak(), { days, best, today, lastChance });
+  shows(0, 0, false, false);
+  assert.deepEqual(play().summary().streakDay, { days: 1, best: 1, before: 0 });
+  assert.equal(play().summary().streakDay, null);
+  shows(1, 1, true, false);
+  go(1);
+  shows(1, 1, false, false);
+  play();
+  go(1);
+  assert.equal(play().summary().gems, 15);
+  assert.equal(open().data.gems, 15);
+  go(2); // one day missed
+  shows(3, 3, false, true);
+  play();
+  shows(4, 4, true, false);
+  go(-1); // flying west, or a clock put back
+  play();
+  shows(4, 4, true, false);
+  go(4); // two days missed
+  shows(0, 4, false, false);
+  play();
+  shows(1, 4, true, false);
+  // Through the end of summer time, and past day 3 again without a second gift.
+  for (let i = 0; i < 6; i++) { go(1); play(); }
+  shows(7, 7, true, false);
+  assert.equal(open().data.gems, 15);
+  assert(open().equipPaint("daybreak"));
+  go(9);
+  shows(0, 7, false, false);
+  assert.equal(open().data.paint, "daybreak");
+  go(-400); // the clock had been wrong
+  play();
+  shows(1, 7, true, false);
+  // A run that starts before midnight and ends after it counts for its own day.
+  const yesterday = P.calendar(at).daily;
+  go(1);
+  const late = open();
+  late.playDaily(yesterday);
+  shows(1, 7, false, false);
+  for (const bad of ['{"streak":4}', '{"streak":{"day":"x","days":-2,"best":1e99}}']) {
+    disk.set("neonrail-pilot-v1", bad);
+    shows(0, 0, false, false);
+  }
+}
+for (const [, kind, id] of P.streakGifts)
+  assert(kind === "gems" || (kind === "paint" ? P.paints : require("../badges.js").catalog)[id]);
+
 const B = require("../badges.js");
-assert.equal(B.list({}).length, 6);
+assert.equal(B.list({}).length, 7);
+assert.equal(B.catalog.streak[2], P.streakGifts.find((gift) => gift[1] === "badge")[0]);
+assert.equal(P.paints.daybreak[4], P.streakGifts.find((gift) => gift[1] === "paint")[0]);
 assert(B.list({}).every((b) => !b.done && b.value === 0));
 assert.equal(B.worn(B.list({}), "gates"), null);
 const some = B.list({ redline: 45, gates: 499.9, wins: 3 });
@@ -173,7 +240,7 @@ const worker = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
 for (const file of ["pilot.js", "fleet.js", "paint.js", "badges.js", "hangar.js", "hangar.css"])
   assert(worker.includes('"' + file + '"'));
 console.log(
-  "50 ranks, fleet unlocks, mission payouts and resets, wallet, 8 exhausts, 8 paints and 6 badges passed.",
+  "50 ranks, fleet unlocks, mission payouts and resets, wallet, 8 exhausts, 9 paints, 7 badges and the Daily streak passed.",
 );
 
 async function sharedSave() {

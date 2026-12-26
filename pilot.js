@@ -23,7 +23,7 @@
     void: ["Void", "#8355ff", 7, 200],
     pulse: ["Ion Pulse", "#55ff9b", 8, 280],
   };
-  // name, gem price or null, rank or null, swatch
+  // name, gem price or null, rank or null, swatch, Daily streak if that is the way
   const paints = {
     carbon: ["Carbon", 20, null, "repeating-conic-gradient(#11151d 0 25%, #46515f 0 50%) 0 0 / 9px 9px"],
     crimson: ["Crimson", 40, null, "linear-gradient(160deg, #ff5a6e, #d3122f 45%, #5a0617)"],
@@ -33,7 +33,16 @@
     gold: ["Solid Gold", 160, null, "linear-gradient(165deg, #fff0b0, #ffb52e 45%, #9a5a08)"],
     galaxy: ["Galaxy", null, 30, "radial-gradient(circle at 35% 40%, #ff8bf5, #6b2bd6 38%, #120a35 75%)"],
     prism: ["Prism", null, 50, "linear-gradient(180deg, #ff5a5a, #ffd84a, #4dff88, #4ac8ff, #b56bff)"],
+    daybreak: ["Daybreak", null, null, "repeating-linear-gradient(180deg, transparent 0 7px, #2a0b45 7px 9px), radial-gradient(circle at 50% 45%, #ffd23f 12%, #ff7a4d 38%, #ff2f8e 65%)", 7],
   };
+  // Days in a row on the Daily Rail. Rewards stay earned if a streak ends.
+  const streakGifts = [
+    [3, "gems", 15],
+    [7, "paint", "daybreak"],
+    [14, "badge", "streak"],
+  ];
+  // One missed day is forgiven: it adds nothing, but the streak goes on.
+  const streakAlive = (last, day) => day - last <= 2 && day - last >= -1;
   const goals = [
     ["gates", "Clear gates without a hit", 20, 160],
     ["gems", "Collect gems", 8, 50],
@@ -71,12 +80,14 @@
       paints: [],
       paint: null,
       badge: null,
+      streak: { day: 0, days: 0, best: 0 },
     };
-    // Some paints are bought with gems; the others come with a rank.
+    // Some paints are bought with gems; the others come with a rank or a streak.
     const ownsPaint = (id) =>
       Object.hasOwn(paints, id ?? "") &&
       (data.paints.includes(id) ||
-        (paints[id][2] !== null && rankAt(data.xp) >= paints[id][2]));
+        (paints[id][2] !== null && rankAt(data.xp) >= paints[id][2]) ||
+        data.streak.best >= (paints[id][4] ?? Infinity));
     let snapshot;
     let persistent = !!storage;
     let pending = Promise.resolve();
@@ -116,6 +127,8 @@
             data.paints = Object.keys(paints).filter(
               (id) => Array.isArray(saved?.paints) && saved.paints.includes(id),
             );
+            for (const field of ["day", "days", "best"])
+              data.streak[field] = count(saved?.streak?.[field]);
             data.paint = ownsPaint(saved?.paint) ? saved.paint : null;
             data.badge = typeof saved?.badge === "string" ? saved.badge : null;
             changed = reloaded = true;
@@ -187,11 +200,12 @@
           : 1,
       };
     }
-    let runXP, runGems, startRank, cleanSeconds, completed, lastGoal;
+    let runXP, runGems, startRank, cleanSeconds, completed, lastGoal, streakDay;
     function beginRun() {
       startRank = rankAt(data.xp);
       runXP = runGems = cleanSeconds = completed = 0;
       lastGoal = null;
+      streakDay = null;
     }
     beginRun();
     function summary() {
@@ -201,6 +215,39 @@
         before: startRank,
         completed,
         lastGoal,
+        streakDay,
+      };
+    }
+    // `day` is the day the run started, so a run across midnight still counts.
+    function playDaily(day) {
+      return change(() => {
+        const { streak } = data;
+        if (streak.day === day && streak.days) return;
+        // A clock or time zone moved back never counts the same day twice.
+        if (day === streak.day - 1 && streak.days) return;
+        const before = streak.best;
+        streak.days = streakAlive(streak.day, day) ? streak.days + 1 : 1;
+        streak.day = day;
+        streak.best = Math.max(before, streak.days);
+        for (const [days, kind, gems] of streakGifts)
+          if (kind === "gems" && before < days && streak.best >= days) {
+            data.gems += gems;
+            runGems += gems;
+          }
+        streakDay = { days: streak.days, best: streak.best, before };
+        save();
+      });
+    }
+    function streak() {
+      const { daily } = calendar(now());
+      const { day, days, best } = data.streak;
+      const alive = days > 0 && streakAlive(day, daily);
+      return {
+        days: alive ? days : 0,
+        best,
+        today: alive && day >= daily,
+        // Yesterday was missed, so today is the last chance.
+        lastChance: alive && daily - day === 2,
       };
     }
     function addReward(event, boosted) {
@@ -322,6 +369,8 @@
       data,
       ownsPaint,
       equipPaint,
+      playDaily,
+      streak,
       wear,
       status,
       summary,
@@ -339,7 +388,7 @@
         }),
     };
   }
-  const api = { create, trails, paints, threshold, rankAt, reward, calendar };
+  const api = { create, trails, paints, streakGifts, threshold, rankAt, reward, calendar };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonPilot = api;
 })(globalThis);

@@ -44,6 +44,8 @@
         ["owned", "paints"].every((field) => data[field] === undefined ||
           (Array.isArray(data[field]) && data[field].every((value) => typeof value === "string"))) &&
         ["trail", "paint", "badge"].every((field) => data[field] == null || typeof data[field] === "string") &&
+        (data.streak === undefined || (object(data.streak) &&
+          ["day", "days", "best"].every((field) => count(data.streak[field])))) &&
         ["daily", "weekly"].every((period) => data[period] === undefined ||
           (object(data[period]) && Number.isSafeInteger(data[period].serial) &&
           object(data[period].scores) && Object.values(data[period].scores).every(count)));

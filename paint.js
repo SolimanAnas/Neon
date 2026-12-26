@@ -12,6 +12,7 @@
     holo: [3, 0x8fd8ff, 0xff9af0, 0xe9fbff, 0.6, 0.2, 0.4],
     galaxy: [4, 0x120a35, 0xb04dff, 0xb9a2ff, 0.4, 0.32, 0.6],
     prism: [5, 0xffffff, 0xffffff, 0xffffff, 0.35, 0.25, 0.5],
+    daybreak: [7, 0xffc83a, 0xff2f8e, 0xff9ec4, 0.35, 0.3, 0.45],
   };
 
   function create(THREE) {
@@ -71,6 +72,15 @@
                 * (1. - smoothstep(.06, .2, length(grid - cell - .5)));
               vec3 sky = mix(paintA, paintB, smoothstep(.42, .82, dust));
               return mix(sky, vec3(.25, .75, 1.), smoothstep(.62, .9, cloudy(p * 9. + 21.)) * .6) + star * .9;
+            }
+            if (paintFinish > 6.5) {
+              // A low sun: gold along the body, pink at the wingtips, cut by
+              // dark bands that widen outwards.
+              float wide = clamp(abs(p.x) * 4.6, 0., 1.);
+              float band = abs(fract(p.y * 9. + .25) - .5);
+              float cut = mix(.05, .2, wide);
+              vec3 sun = mix(paintA, paintB, smoothstep(.12, .8, wide));
+              return mix(vec3(.13, .03, .25), sun, smoothstep(cut, cut + .06, band));
             }
             if (paintFinish > 5.5) {
               // Polished metal: bright sky, a dark horizon line, lit ground.

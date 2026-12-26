@@ -113,9 +113,9 @@ window.NeonHangar = function (pilot, ships, loadout) {
     return (
       row("", base || "Theme colours", "linear-gradient(#a8ecff, #4a86d8)", "Equip", true) +
       Object.entries(paints)
-        .map(([id, [title, price, rank, swatch]]) => {
+        .map(([id, [title, price, rank, swatch, days]]) => {
           if (pilot.ownsPaint(id)) return row(id, title, swatch, "Equip", true);
-          if (price === null) return row(id, title, swatch, "🔒 Rank " + rank, false);
+          if (price === null) return row(id, title, swatch, "🔒 " + (days ? days + "-day Daily streak" : "Rank " + rank), false);
           return row(id, title, swatch, "Buy · " + gem + " " + price, price <= pilot.data.gems);
         })
         .join("")
@@ -168,7 +168,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
     }[tab]();
     $("gearHelp").textContent = {
       fleet: "All ships handle the same.",
-      paints: "Paints fit every ship. Buy with gems or rank up.",
+      paints: "Paints fit every ship. Earn them with gems, ranks or a Daily streak.",
       badges: "Your badge appears on the picture you send to friends.",
       engines:
         "Spend saved gems to unlock a trail permanently. Shields use their own meter.",
@@ -248,15 +248,20 @@ window.NeonHangar = function (pilot, ships, loadout) {
     const generation = runGeneration;
     await pilot.ready();
     if (generation !== runGeneration) return;
-    const { xp, gems, before, completed, lastGoal } = pilot.summary();
+    const { xp, gems, before, completed, lastGoal, streakDay } = pilot.summary();
     const { rank } = pilot.status();
     const unlocked = initialShips
       .filter((id) => !loadout.locks()[id])
       .map((id) => ships[id].label);
     const awards = [];
     if (rank > before) awards.push("Rank up!");
-    for (const [title, , needed] of Object.values(paints))
-      if (needed > before && needed <= rank) unlocked.push(title + " paint");
+    if (streakDay?.days > 1) awards.push("🔥 " + streakDay.days + "-day streak");
+    for (const [title, , needed, , days] of Object.values(paints))
+      if (
+        (needed > before && needed <= rank) ||
+        (days > streakDay?.before && days <= streakDay.best)
+      )
+        unlocked.push(title + " paint");
     if (unlocked.length) awards.push(unlocked.join(", ") + " unlocked");
     const earned = loadout
       .badges()

@@ -110,6 +110,7 @@ function shareUI(session, atMenu = true) {
   const share = window.NeonShare({
     atMenu: () => atMenu,
     levelOpen: () => true,
+    streak: () => ({ days: 0, best: 0, today: false, lastChance: false }),
     play: (run) => { played = run; },
   });
   return { share, get, played: () => played, menu: () => { atMenu = true; share.menu(); } };
