@@ -105,6 +105,23 @@ for (const file of ["replay.js", "clip-file.js"]) {
   assert(read("sw.js").includes(`"${file}"`));
   assert(read("index.html").includes(`src="${file}"`));
 }
+// The first frame of a run can be stamped before the tap that started it.
+// The run clock must start at zero, never below, and lose no later time.
+{
+  const page = read("index.html").replace(/\r\n/g, "\n");
+  const from = page.indexOf("const frameMs = "), end = "last = Math.max(last, now);";
+  assert(from > 0 && page.indexOf(end, from) > from);
+  const step = new Function("now", "last", "state", "slowUntil",
+    page.slice(from, page.indexOf(end, from) + end.length) + " return [dt, last];");
+  let last = 1000, t = 0;
+  for (const now of [900, 990, 1010, 1030, 1050]) {
+    const [dt, next] = step(now, last, "play", 0);
+    assert(dt >= 0 && next >= last, "time ran backwards");
+    t += dt;
+    last = next;
+  }
+  near(t, 0.05);
+}
 console.log("Replay: log at three frame rates, smooth playback, clip plan, MP4 index and video formats passed.");
 
 async function checkSheetLifecycle() {

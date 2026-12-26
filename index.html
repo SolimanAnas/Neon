@@ -5683,10 +5683,12 @@
             last = now;
             return;
           }
-          const frameMs = now - last;
+          // A frame can be stamped before the tap that started the run.
+          // Game time must never run backwards.
+          const frameMs = Math.max(0, now - last);
           const slow = state === "play" && now < slowUntil ? 0.45 : 1;
           const dt = Math.min(0.05, frameMs / 1000) * slow;
-          last = now;
+          last = Math.max(last, now);
           // Give slower mobile GPUs back frame time instead of keeping a
           // hard quality target. Ignore startup, menus, and isolated spikes.
           if (state === "play" && t > 1.25 && frameMs <= 300) {
