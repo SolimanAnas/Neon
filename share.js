@@ -158,7 +158,7 @@ window.NeonShare = function (game) {
   function draw() {
     const g = canvas.getContext("2d");
     const { width: w, height: h } = canvas;
-    const { a, b, ship, rank } = game.look();
+    const { a, b, ship, rank, badge } = game.look();
     const back = g.createLinearGradient(0, 0, 0, h);
     back.addColorStop(0, "#030714");
     back.addColorStop(0.55, "#0b1a3c");
@@ -214,6 +214,11 @@ window.NeonShare = function (game) {
       50,
       b,
     );
+    if (badge) {
+      // Above the ship, which sits in the lower half of the picture.
+      window.NeonBadges.draw(g, badge.id, w / 2 - 66, 592, 132);
+      line(badge.name, 776, 44, badge.color);
+    }
     line("Can you beat it?", h - 170, 82, "#ffffff");
     line(ship + " · " + rank, h - 98, 40, "#c9dcff", 500);
     line("solimananas.github.io/Neon", h - 44, 34, a, 500);

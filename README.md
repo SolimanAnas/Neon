@@ -12,7 +12,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 ## Features
 
 - [x] Five themes: Midnight (default), Frost, Aurora, Acid and Sunset, available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
-- [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, and a saved Hangar loadout
+- [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, eight ship paints, six badges, and a saved Hangar loadout
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
 - [x] Gem shield
@@ -128,9 +128,33 @@ The six unlockable ships use tapered fuselages, curved canopies, swept airfoils 
 | Eclipse   | Unlock Redline                            |
 | Phantom X | Discover all three bunnies                |
 
+**Hangar → Paint** holds eight paints that fit every ship. A paint replaces the Moon ice hull, and equipping either one takes the other off. They are drawn by a small shader in `paint.js`, so they add no downloads and change nothing about handling.
+
+| Paint       | Unlock   |
+| ----------- | -------- |
+| Carbon      | 20 gems  |
+| Crimson     | 40 gems  |
+| Chrome      | 90 gems  |
+| Solid Gold  | 160 gems |
+| Ember Tiger | Rank 5   |
+| Hologram    | Rank 15  |
+| Galaxy      | Rank 30  |
+| Prism       | Rank 50  |
+
+**Hangar → Badges** holds six badges, and the one you choose appears on your share picture. Progress already saved counts toward them.
+
+| Badge            | Goal                                         |
+| ---------------- | -------------------------------------------- |
+| Redline Survivor | Last 45 seconds on Redline                   |
+| Untouchable      | Fly 90 unassisted seconds in one life        |
+| Gate Crasher     | Clear 500 gates across all runs              |
+| Rabbit Hunter    | Find all three bunnies in the Vault          |
+| Rival Slayer     | Beat a friend's challenge                    |
+| Fleet Commander  | Unlock all nine ships                        |
+
 The pilot profile uses the local storage key `neonrail-pilot-v1`. Existing level and Vault saves count toward Eclipse and Phantom X. New cumulative counters start at zero. Run `node scripts/check-pilot.js` to verify rank thresholds, rewards, mission resets and spending.
 
-Pilot rewards and exhaust purchases update the latest local save. Modern browsers serialize these writes across open game tabs and installed windows. Run summaries show only rewards earned in that run.
+Pilot rewards, paint and exhaust purchases update the latest local save. Modern browsers serialize these writes across open game tabs and installed windows. Run summaries show only rewards earned in that run.
 
 ### Ships and run controls
 

@@ -64,7 +64,7 @@ window.NeonFleet = (() => {
     glass.emissive.setHex(0x032044);
     const trim = new THREE.MeshBasicMaterial({ color: 0x64ffff });
     const core = new THREE.MeshBasicMaterial({ color: 0xf1ffff });
-    group.userData = { hull, trim };
+    group.userData = { hull, trim, panel: silver };
 
     // Batch surfaces by material. Each section is wound around its axis.
     const batches = new Map();
