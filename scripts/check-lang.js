@@ -67,3 +67,4 @@ for (const name of ["privacy", "support", "testers"]) {
 const date = (name) => read(name).match(/datetime="([\d-]+)"/)[1];
 assert.equal(date("privacy-ar.html"), date("privacy.html"), "policy dates differ");
 console.log(`Arabic: ${found.size} texts covered; numbers, unlocks and nicknames passed.`);
+same("Next world: Vice Coast · Rank 15", "العالم التالي: فايس كوست · الرتبة 15");

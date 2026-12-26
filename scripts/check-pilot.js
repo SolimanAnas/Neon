@@ -393,3 +393,7 @@ sharedSave().catch((error) => {
 
 assert(fs.readFileSync(path.join(__dirname, "../index.html"), "utf8").includes('let themeKey = "frost",'));
 assert(fs.readFileSync(path.join(__dirname, "../index.html"), "utf8").includes('const keys = ["frost", "mid",'));
+assert.deepEqual(P.worlds.vice, ["Vice Coast", 15]);
+assert.equal(P.threshold(15), 1274);
+assert.equal(P.rankAt(1273), 14);
+assert.equal(P.rankAt(1274), 15);

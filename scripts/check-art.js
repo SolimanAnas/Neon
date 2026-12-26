@@ -216,12 +216,12 @@ assert.equal(compact.material.depthWrite, false);
 assert.equal(depth.material.uniforms.travel, travel, "both passes must move together");
 assert(depth.renderOrder < standard.renderOrder);
 const palettes = new Set();
-for (const theme of ["mid", "aurora", "frost", "acid", "sun", "tokyo", "mars"]) {
+for (const theme of ["mid", "aurora", "frost", "acid", "sun", "tokyo", "mars", "vice"]) {
   standard.userData.setTheme(theme);
   palettes.add(standard.material.uniforms.wall.value.getHexString());
   assert.equal(standard.geometry, geometry);
 }
-assert.equal(palettes.size, 7);
+assert.equal(palettes.size, 8);
 // Tokyo's signs hang clear of the rail and never cover one another.
 const tokyo = require("../tokyo.js");
 const signs = tokyo.hangSigns(standard.userData.rows);
@@ -243,7 +243,7 @@ assert(shell.includes("parts.city.userData.travel(dz)"), "the city must move wit
 assert(shell.includes('models/background-structures.glb'));
 assert(worker.includes('"city.js"'));
 assert(worker.includes('"models/background-structures.glb"'));
-console.log("City: " + geometry.index.count / 3 + " triangles; seven themes, low-memory detail, clear corridor, fallback and offline shell passed.");
+console.log("City: " + geometry.index.count / 3 + " triangles; eight themes, low-memory detail, clear corridor, fallback and offline shell passed.");
 
 // Tokyo is attached to the main scene before the assets finish loading.
 // Its geometry and texture objects must stay hidden until explicitly enabled.
@@ -347,3 +347,59 @@ console.log("Mars: clear corridor, no overlaps, hidden startup, reduced motion a
   assert(!parts.scenery.visible && gridGroup.visible);
   console.log("Mars procedural scenery survives missing legacy sky; ordinary fallback preserved.");
 }
+
+// Vice Coast uses independent geometry and a bounded repeating waterfront.
+const vice = require("../vice.js");
+let viceTriangles = Infinity;
+for (const lowMemory of [false, true]) {
+  const world = vice.make(THREE, { lowMemory });
+  assert(!world.group.visible, "Vice Coast starts hidden");
+  assert(world.triangles < viceTriangles && world.triangles < 40000);
+  viceTriangles = world.triangles;
+  assert(world.rows.length <= 9);
+  for (const row of world.rows) {
+    const pos = row.geometry.attributes.position.array;
+    assert(pos.every(Number.isFinite));
+    for (let i = 0; i < pos.length; i += 3)
+      assert(Math.abs(pos[i]) > 4, "waterfront structure outside flight corridor");
+    assert(row.geometry.attributes.color.array.every(Number.isFinite));
+  }
+  world.show(true);
+  assert(world.group.visible);
+  const at = world.rows[0].position.z;
+  world.update(.02, 1, false);
+  assert.equal(world.rows[0].position.z, at + 1);
+  const clock = world.clock.value;
+  world.update(.02, 1, true);
+  assert.equal(world.clock.value, clock, "reduced motion freezes water animation");
+  assert.equal(world.travel.value, 2, "scenery follows the rail with reduced motion");
+  for (let i = 0; i < 800; i++) world.update(.02, 1, false);
+  assert(world.rows.every(m => m.position.z <= 30 && m.position.z > 30 - world.rows.length * 18));
+  world.show(false);
+  assert(!world.group.visible);
+}
+assert(shell.includes('src="vice.js"') && worker.includes('"vice.js"'));
+assert(shell.includes("if (on) parts.vice.update(dt, dz, reduceMotion.matches)"));
+{
+  const vm = require("node:vm");
+  const start = shell.indexOf("// Mars brings its own sky and land");
+  const end = shell.indexOf("\n          }\n\n          function crash", start);
+  const code = "{\n" + shell.slice(start,end) + "\n}";
+  for (const sky of ["loading","failed","ok"]) {
+    const marsWorld = mars.make(THREE,{lowMemory:true});
+    const viceWorld = vice.make(THREE,{lowMemory:true});
+    const parts={mars:marsWorld,vice:viceWorld,scenery:{visible:false},sky:{visible:true},city:{visible:true}};
+    const gridGroup={visible:true};
+    const vmContext=vm.createContext({parts,gridGroup,T:{grid:true},themeKey:"vice",status:{sky},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
+    vm.runInContext(code,vmContext);
+    assert(parts.scenery.visible && viceWorld.group.visible && !marsWorld.group.visible && !gridGroup.visible);
+    vmContext.themeKey="mars";vm.runInContext(code,vmContext);
+    assert(marsWorld.group.visible && !viceWorld.group.visible);
+    vmContext.themeKey="frost";vm.runInContext(code,vmContext);
+    assert(!marsWorld.group.visible && !viceWorld.group.visible && parts.city.visible);
+    assert.equal(parts.scenery.visible,sky==="ok");
+    parts.vice=undefined;vmContext.themeKey="vice";vm.runInContext(code,vmContext);
+    assert.equal(parts.scenery.visible,sky==="ok");
+  }
+}
+console.log("Vice Coast: bounded waterfront, both detail tiers, reduced motion, fallback and world switching passed.");
