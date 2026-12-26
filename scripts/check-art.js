@@ -190,6 +190,12 @@ for (let i = 0; i < pointCount; i++) {
   assert(Math.abs(x) > 9, "city geometry enters the rail corridor");
 }
 assert.deepEqual(city.make(THREE, false).geometry.attributes.position.array, geometry.attributes.position.array);
+// The towers stream past with the rail and repeat without a jump.
+const travel = standard.material.uniforms.travel;
+standard.userData.travel(12);
+assert.equal(travel.value, 12);
+standard.userData.travel(160);
+assert.equal(travel.value, 12);
 const palettes = new Set();
 for (const theme of ["mid", "aurora", "frost", "acid", "sun"]) {
   standard.userData.setTheme(theme);
@@ -201,6 +207,7 @@ const shell = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 assert(shell.includes('src="city.js"'));
 assert(shell.includes('!parts.city'));
+assert(shell.includes("parts.city.userData.travel(dz)"), "the city must move with the rail");
 assert(shell.includes('models/background-structures.glb'));
 assert(worker.includes('"city.js"'));
 assert(worker.includes('"models/background-structures.glb"'));

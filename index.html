@@ -4854,6 +4854,7 @@
             if (parts.clouds && dz)
               parts.clouds.map.offset.y =
                 (parts.clouds.map.offset.y + dz / 445) % 2;
+            if (parts.city && dz) parts.city.userData.travel(dz);
             if (parts.pylons && dz)
               for (const p of parts.pylons.list) {
                 p.position.z += dz;
