@@ -11,7 +11,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 
 ## Features
 
-- [x] Six worlds: Midnight (default), Frost, Aurora, Acid, Sunset and rainy Tokyo (rank 10), available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
+- [x] Six worlds: Frost (default), Midnight, Aurora, Acid, Sunset and rainy Tokyo (rank 10), available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
 - [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, nine ship paints, seven badges, and a saved Hangar loadout
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
@@ -153,7 +153,7 @@ Finish one run on today's **Daily** to add a day to your streak. Day 3 pays 15 g
 | Fireworks   | 120 gems  |
 | Black Hole  | 200 gems  |
 
-Close the Hangar after picking one to see it on the menu. `wreck.js` simulates each crash from a seed, so the replay clip shows the same crash you saw. With reduced motion on, the ship just stops at the wall. Run `node scripts/check-wreck.js` to check the simulation.
+Pick a crash effect to preview it on the ship directly above the compact Hangar. `wreck.js` simulates each crash from a seed, so the replay clip shows the same crash you saw. With reduced motion on, the ship just stops at the wall. Run `node scripts/check-wreck.js` to check the simulation.
 
 **Tokyo** opens at rank 10 and replaces the planet with a lattice tower. `tokyo.js` draws the rain, the rings on the rail and the shop signs in shaders, with no downloads. Rain leans towards you as you speed up. Reduced motion turns the rain off. A device without a Japanese font shows plain lit bars on the signs.
 
@@ -173,7 +173,7 @@ Close the Hangar after picking one to see it on the menu. `wreck.js` simulates e
 
 The pilot profile uses the local storage key `neonrail-pilot-v1`. Existing level and Vault saves count toward Eclipse and Phantom X. New cumulative counters start at zero. Run `node scripts/check-pilot.js` to verify rank thresholds, rewards, mission resets and spending.
 
-Pilot rewards, paint and exhaust purchases update the latest local save. Modern browsers serialize these writes across open game tabs and installed windows. Run summaries show only rewards earned in that run.
+Pilot rewards, paint and exhaust purchases update the latest local save. Modern browsers serialize these writes across open game tabs and installed windows. Run summaries show only rewards earned in that run. The Hangar header shows total pilot XP, spendable gem balance and lifetime gems earned; old saves with paid items use an approximate starting total, and subsequent gem rewards are counted exactly. A short coin chime plays only when a purchase succeeds, respecting Sound Off.
 
 ### Crash replay
 

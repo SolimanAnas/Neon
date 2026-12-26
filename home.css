@@ -463,6 +463,6 @@ body.filming #c { visibility: hidden; }
 /* Arabic: menus read from the right. Steering, arrows and the run display
    keep their sides, and joined letters must not be spaced apart. */
 [lang="ar"] body, [lang="ar"] body * { letter-spacing: 0 !important; font-family: "Chakra Petch", system-ui, sans-serif !important; }
-[lang="ar"] #logo, [lang="ar"] #gems, [lang="ar"] #flightActions, [lang="ar"] #levelStrip, [lang="ar"] #launchPad, [lang="ar"] .arrow { direction: ltr; }
+[lang="ar"] #logo, [lang="ar"] #gems, [lang="ar"] #lifeHud, [lang="ar"] .side, [lang="ar"] #flightActions, [lang="ar"] #levelStrip, [lang="ar"] #launchPad, [lang="ar"] .arrow { direction: ltr; }
 [lang="ar"] .xp-track i { background: linear-gradient(-90deg, #5981ff, #54fcff); }
 [lang="ar"] #levelTitle, [lang="ar"] #shipPreview, [lang="ar"] #levelNumber { direction: rtl; }

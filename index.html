@@ -1338,8 +1338,10 @@
         <button data-page="goals">Missions</button>
         <button data-page="badges">Badges</button>
       </nav>
-      <p id="gearHelp"></p>
-      <div id="gearList"></div>
+      <div class="gear-scroll">
+        <p id="gearHelp"></p>
+        <div id="gearList"></div>
+      </div>
     </dialog>
     <div class="ov" id="menu">
       <div class="home-top">
@@ -1946,7 +1948,7 @@
           },
         };
         const SHIPS = { ...standardShips, ...window.NeonFleet?.ships };
-        let themeKey = "mid",
+        let themeKey = "frost",
           shipKey = "arrow";
         try {
           const model = localStorage.getItem("neonrail-ship");
@@ -2099,6 +2101,8 @@
         const CAM_POS = new THREE.Vector3(0, R + 0.62, 2.65);
         cam.position.copy(CAM_POS);
         cam.lookAt(0, R + 0.42, -10);
+        const hangarCam = cam.clone();
+        const hangarSize = new THREE.Vector2();
         const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 0.95);
         scene.add(hemi);
         const sunLight = new THREE.DirectionalLight(0xffffff, 0.7);
@@ -2650,7 +2654,7 @@
         );
         const worldOpen = (key) =>
           pilot.status().rank >= (window.NeonPilot.worlds[key]?.[1] ?? 0);
-        if (!worldOpen(themeKey)) themeKey = "mid"; // a save from another pilot
+        if (!worldOpen(themeKey)) themeKey = "frost"; // a save from another pilot
         function locks() {
           const rabbits = ["white", "gold", "comet"].filter((key) =>
             collection.found.has(key),
@@ -3724,6 +3728,14 @@
           } catch (e) {}
         }
 
+        function purchaseSound() {
+          // A short metallic coin impact: one bright ring and two fast overtones.
+          if (!soundOn || !ac) return;
+          tone(1570, 0.19, "sine", 0.075, 1450);
+          tone(2930, 0.065, "triangle", 0.032, 2240);
+          tone(685, 0.045, "sine", 0.025, 510);
+        }
+
         function impactSound(context = ac) {
           if (!soundOn || (context === ac && ac?.state !== "running")) return;
           // Low impact, a brief metallic crack, and a quieter rebound.
@@ -4053,7 +4065,7 @@
         $("exitRun").addEventListener("click", askExit);
         $("tomenu").addEventListener("click", askExit);
         // Show every theme on the home screen.
-        const keys = ["mid", "frost", "aurora", "acid", "sun", "tokyo"];
+        const keys = ["frost", "mid", "aurora", "acid", "sun", "tokyo"];
         for (const k of keys) {
           const T = THEMES[k];
           const b = document.createElement("button");
@@ -4090,7 +4102,7 @@
           // A backup restored in another window can lower the current rank.
           // Never change an active run; reconcile at the menu or next launch.
           if (!worldOpen(themeKey)) {
-            themeKey = "mid";
+            themeKey = "frost";
             try { localStorage.setItem("neonrail-theme", themeKey); } catch {}
             if (swapTimer) finishThemeSwap();
             else applyTheme();
@@ -4154,24 +4166,27 @@
           worldsChanged: syncThemes,
           ship: () => shipKey,
           pick: pickShip,
+          preview: () => previewCraft(shipKey),
           vaultTrail: () => vaultRules.items[collection.equipped.trail]?.reward,
           async exhaust(id) {
-            if (!(await pilot.equip(id, true))) return;
+            au();
+            if (!(await pilot.equip(id, true, purchaseSound))) return;
             if (id && collection.equipped.trail)
               collection.equip(collection.equipped.trail);
             applyShipColour();
           },
           vaultHull: () => vaultRules.items[collection.equipped.hull]?.reward,
           async paint(id) {
-            if (!(await pilot.equipPaint(id, true))) return;
+            au();
+            if (!(await pilot.equipPaint(id, true, purchaseSound))) return;
             if (id && collection.equipped.hull)
               collection.equip(collection.equipped.hull);
             applyShipColour();
           },
           async wreck(id) {
-            const before = pilot.data.wreck;
-            if (!(await pilot.equipWreck(id, true)) || before === id) return;
-            $("hangar").addEventListener("close", showWreck, { once: true });
+            au();
+            if (!(await pilot.equipWreck(id, true, purchaseSound))) return;
+            showWreck();
           },
           badges,
         });
@@ -5556,6 +5571,7 @@
           menuLift = Math.max(0, 0.52 - slope * depth);
         }
         new ResizeObserver(placeMenuShip).observe(pad);
+        const hangarPanel = $("hangar");
         let baseFov;
         function resize() {
           if (replay.busy()) return; // it calls this when it ends
@@ -5872,6 +5888,9 @@
           // The Sunset sun and glow belong to the distant city, not the rail.
           const skyRoll = themeKey === "sun" ? horizon.rotation.z : theta;
           sky.style.transform = `translate(-50%,-50%) rotate(${-skyRoll}rad)`;
+          const hangarPreview = state === "menu" && hangarPanel.open;
+          ship.scale.setScalar(hangarPreview ? 1.55 : 1);
+
           ship.rotation.z = -omega * 0.12;
           if (jets) {
             const plume = jets.material.uniforms;
@@ -5898,25 +5917,25 @@
               from: [0, R + 0.1, 0],
             }, cam);
             // The menu ship is closer to the camera, so show it smaller there.
-            const fit = dead ? 1 : 0.5;
+            const fit = dead ? 1 : hangarPreview ? 1.55 : 0.5;
             wreck.group.scale.setScalar(fit);
             wreck.group.position.set(
               0,
-              dead ? 0 : (R + 0.1) * (1 - fit) + menuLift,
-              dead ? 0 : menuZ,
+              dead ? 0 : (R + 0.1) * (1 - fit) + (hangarPreview ? 0.13 : menuLift),
+              dead ? 0 : hangarPreview ? 1.45 : menuZ,
             );
           }
           if (shield) shieldMesh.rotation.y += dt * 2;
           const launch = 1 - THREE.MathUtils.smoothstep(t, 0, 0.65);
-          ship.position.z = state === "menu" ? menuZ : launchZ * launch;
+          ship.position.z = hangarPreview ? 1.45 : state === "menu" ? menuZ : launchZ * launch;
           const hover = reduceMotion.matches ? 0 : Math.sin(now / 610) * 0.012;
-          const lift = state === "menu" ? menuLift + hover
+          const lift = hangarPreview ? 0.13 + hover : state === "menu" ? menuLift + hover
             : launchLift * launch;
           ship.position.y = R + 0.1 + lift + (inv > 0 ? Math.sin(now / 40) * 0.02 : 0);
 
           cam.position.copy(CAM_POS);
           // Pitch the nose up slightly so the wing profile stays legible.
-          ship.rotation.x = state === "menu" ? 0.24
+          ship.rotation.x = hangarPreview ? 0 : state === "menu" ? 0.24
             : launchZ ? 0.24 * launch : 0;
           if (state === "play" && !reduceMotion.matches)
             cam.position.z -= Math.exp((closeAt - now) / 110) * 0.16;
@@ -5934,7 +5953,20 @@
             cam.position.y += Math.cos(age * 59) * kick * 0.06;
             cam.position.z += rebound * 0.27;
           }
-          if (!covered) renderer.render(scene, cam);
+          if (!covered) {
+            if (hangarPreview) {
+              // Same camera angle and ship position as flight, framed above
+              // the sheet. Do not change the gameplay camera or controls.
+              renderer.getSize(hangarSize);
+              const visible = Math.max(1, hangarSize.y - hangarPanel.offsetHeight - 8);
+              hangarCam.copy(cam);
+              hangarCam.aspect = hangarSize.x / visible;
+              hangarCam.updateProjectionMatrix();
+              renderer.setViewport(0, hangarSize.y - visible, hangarSize.x, visible);
+              renderer.render(scene, hangarCam);
+              renderer.setViewport(0, 0, hangarSize.x, hangarSize.y);
+            } else renderer.render(scene, cam);
+          }
         }
         requestAnimationFrame(frame);
         share.menu();

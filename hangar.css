@@ -58,26 +58,70 @@
     sans-serif;
 }
 #hangar {
-  width: min(93vw, 560px);
-  background: #0a1730;
+  --hangar-height: min(55dvh, 500px);
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto 0 max(8px, var(--safe-bottom));
+  margin: 0 auto;
+  width: min(94vw, 560px);
+  height: var(--hangar-height);
+  max-height: var(--hangar-height);
   max-width: none;
-  max-height: 85dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
+  background: #0a1730;
   padding: 0;
+  overflow: hidden;
+}
+#hangar[open] {
+  display: flex;
+  flex-direction: column;
 }
 body.rotated #hangar {
-  width: min(93dvh, 560px);
-  max-height: 85vw;
+  --hangar-height: min(58vw, 500px);
+  width: min(94dvh, 560px);
   transform: rotate(90deg);
-  left: 50%;
-  top: 50%;
+  inset: 50% auto auto calc(max(8px, var(--safe-bottom)) + var(--hangar-height) / 2);
   margin: 0;
   translate: -50% -50%;
 }
 #hangar::backdrop {
-  background: #01030be8;
+  background: #01030b26;
+}
+body:has(#hangar[open]) #menu:not(.hide) {
+  background: linear-gradient(#02071877, transparent 42%, #0207189c);
+}
+body:has(#hangar[open]) #menu > * {
+  visibility: hidden;
+}
+body:has(#hangar[open]) #shipPreview {
+  visibility: visible;
+  position: fixed;
+  inset: max(24px, calc(var(--safe-top) + 16px)) 12px auto;
+  font-size: 17px;
+  letter-spacing: .08em;
+}
+#hangar .gear-scroll {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+#hangar header, #hangar nav { flex: 0 0 auto; }
+#pilotStats .pilot-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 1px;
+  font-size: 11px;
+  color: #a9c7df;
+}
+#pilotStats .pilot-totals b { color: #dffcfe; font-size: 12px; }
+#pilotStats .next-world { color: #8defff; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #hangar { --hangar-height: min(63dvh, 500px); }
 }
 #hangar header,
 .pilot-line {
@@ -87,8 +131,7 @@ body.rotated #hangar {
   gap: 12px;
 }
 #hangar header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 1;
   background: #0d1936fa;
   padding: 7px 12px;
@@ -186,10 +229,10 @@ body.rotated #hangar {
 #gearList button {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   align-items: center;
   justify-content: center;
-  padding: 7px 4px;
+  padding: 5px 4px;
   background: linear-gradient(155deg, #163057, #09162d);
 }
 #gearList button[aria-pressed="true"] {
@@ -241,7 +284,7 @@ body.rotated #hangar {
 }
 #gearList .plume {
   display: block;
-  height: 38px;
+  height: 30px;
   width: min(85%, 100px);
   filter: drop-shadow(0 0 4px var(--jet));
 }

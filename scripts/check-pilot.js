@@ -325,14 +325,14 @@ sharedSave().catch((error) => {
   const map = new Map();
   const storage = { getItem: k => map.get(k) ?? null, setItem: (k,v) => map.set(k,v) };
   const pilot = P.create(storage);
-  const buttons = ["mid", "tokyo"].map(k => ({
+  const buttons = ["frost", "tokyo"].map(k => ({
     dataset: { k }, attributes: {}, classList: { toggle() {} },
     setAttribute(name, value) { this.attributes[name] = String(value); },
   }));
   let applied = 0;
   const ctx = vm.createContext({
     pilot, window: { NeonPilot: P }, localStorage: storage,
-    themeKey: "mid", swapTimer: 0,
+    themeKey: "frost", swapTimer: 0,
     $: () => ({ children: buttons }),
     applyTheme: () => applied++,
     finishThemeSwap: () => applied++,
@@ -348,10 +348,48 @@ sharedSave().catch((error) => {
   ctx.themeKey = "tokyo";
   storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: 0 }));
   vm.runInContext("refreshWorldAccess()", ctx);
-  assert.equal(ctx.themeKey, "mid");
+  assert.equal(ctx.themeKey, "frost");
   assert.equal(buttons[0].attributes["aria-checked"], "true");
   assert.equal(buttons[1].attributes["aria-disabled"], "true");
-  assert.equal(storage.getItem("neonrail-theme"), "mid");
+  assert.equal(storage.getItem("neonrail-theme"), "frost");
   assert.equal(applied, 1);
   console.log("Tokyo: cross-tab rank unlock, backup downgrade and menu reconciliation passed.");
 }
+
+// Legacy earnings are estimated from retained paid items and wallet; new
+// income is recorded separately, and purchases never reduce lifetime earnings.
+{
+  const key = "neonrail-pilot-v1";
+  const map = new Map([[key, JSON.stringify({xp:594,gems:500,owned:["solar"],paints:["chrome","ember"],wrecks:["pixels"]})]]);
+  const disk = { getItem: k=>map.get(k)??null, setItem: (k,v)=>map.set(k,v) };
+  const p = P.create(disk, () => new Date(2026, 11, 27));
+  assert.equal(p.data.gemsEarned, 662);
+  assert.equal(p.data.earningsEstimated, true);
+  const start = p.data.gemsEarned;
+  let purchases = 0;
+  const coin = () => purchases++;
+  assert(p.equip("frost",true,coin));
+  assert(p.equipPaint("gold",true,coin));
+  assert(p.equipWreck("fireworks",true,coin));
+  assert.equal(purchases,3);
+  assert.equal(p.data.gemsEarned,start);
+  assert(p.equip("frost",true,coin));
+  assert(p.equipPaint("ember",true,coin)); // rank reward
+  assert(p.equipWreck("fireworks",true,coin));
+  assert(!p.equip("pulse",true,coin)); // insufficient gems
+  assert.equal(purchases,3);
+  const balance=p.data.gems;
+  p.earn("gems");
+  assert.equal(p.data.gemsEarned-start,p.data.gems-balance);
+  const reloaded=P.create(disk,()=>new Date(2026,11,27));
+  assert.equal(reloaded.data.gemsEarned,p.data.gemsEarned);
+  assert.equal(reloaded.data.gems,p.data.gems);
+  const fresh=P.create(null);
+  fresh.earn("gems");
+  assert.equal(fresh.data.gemsEarned, fresh.data.gems);
+  assert.equal(fresh.data.earningsEstimated,false);
+  console.log("Lifetime earnings, legacy estimate and purchase-only callback passed.");
+}
+
+assert(fs.readFileSync(path.join(__dirname, "../index.html"), "utf8").includes('let themeKey = "frost",'));
+assert(fs.readFileSync(path.join(__dirname, "../index.html"), "utf8").includes('const keys = ["frost", "mid",'));

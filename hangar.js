@@ -180,7 +180,13 @@ window.NeonHangar = function (pilot, ships, loadout) {
   }
   function render() {
     menu();
-    $("pilotStats").innerHTML = rankLine();
+    const { rank } = pilot.status();
+    const nextWorld = Object.values(worlds).filter(([, needed]) => needed > rank)
+      .sort((a, b) => a[1] - b[1])[0];
+    $("pilotStats").innerHTML = rankLine() +
+      `<div class="pilot-totals"><span>Total XP <b>${pilot.data.xp.toLocaleString("en-US")}</b></span>
+      <span>Gems earned <b>${pilot.data.earningsEstimated ? "≈" : ""}${pilot.data.gemsEarned.toLocaleString("en-US")}</b></span></div>
+      ${nextWorld ? `<small class="next-world">Next world: ${nextWorld[0]} · Rank ${nextWorld[1]}</small>` : ""}`;
     for (const b of dialog.querySelectorAll("[data-page]"))
       b.setAttribute("aria-pressed", String(tab === b.dataset.page));
     content.className = tab;
@@ -196,15 +202,18 @@ window.NeonHangar = function (pilot, ships, loadout) {
       paints: "Paints fit every ship. Earn them with gems, ranks or a Daily streak.",
       badges: "Your badge appears on the picture you send to friends.",
       engines:
-        "Spend saved gems to unlock an effect for good. Close the Hangar to see a crash you picked.",
+        "Spend saved gems to unlock an effect for good. Preview effects on your ship.",
       goals: "Rewards are automatic. Missions follow your device’s local time.",
     }[tab];
   }
   function show(page) {
     tab = page;
     render();
-    if (!dialog.open) dialog.showModal();
-    dialog.scrollTop = 0;
+    if (!dialog.open) {
+      loadout.preview?.();
+      dialog.showModal();
+    }
+    dialog.querySelector(".gear-scroll").scrollTop = 0;
   }
   $("openHangar").onclick = () => show("fleet");
   $("openMissions").onclick = () => show("goals");

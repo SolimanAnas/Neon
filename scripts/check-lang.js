@@ -31,6 +31,10 @@ assert.deepEqual([...lang.missing].filter((text) => !ignore.has(text)), [], "no 
 lang.missing.clear();
 // Texts the game puts together from parts.
 const same = (english, arabic) => assert.equal(lang.arabic(english), arabic);
+same("Total XP", "إجمالي الخبرة");
+same("Gems earned", "الجواهر المكتسبة");
+same("Next world: Tokyo · Rank 10", "العالم التالي: طوكيو · الرتبة 10");
+assert(read("home.css").includes('[lang="ar"] #lifeHud, [lang="ar"] .side'));
 same("Rank 9 · Navigator", "الرتبة 9 · ملّاح");
 same("2 XP to Tokyo + 15 gems", "باقٍ \u20662 XP\u2069 للحصول على طوكيو + 15 جوهرة");
 same("Rank up! · Tokyo world, Hologram paint unlocked", "رتبة جديدة! · فتحت عالم طوكيو، طلاء هولوغرام");
