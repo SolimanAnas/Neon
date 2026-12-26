@@ -304,24 +304,35 @@ window.NeonShare = function (game) {
   };
   $("shareImage").onclick = () => {
     if (!picture) return say("Preparing the picture. Try again in a moment.");
-    return send(picture, text(), say, "Picture saved.");
+    return send(picture, text(), say, "picture");
   };
-  async function send(file, text, say, saved) {
+  async function send(file, text, say, kind) {
     const data = { files: [file], text };
     if (navigator.canShare?.(data)) {
       try {
+        if (native) say("Opening share…");
         await navigator.share(data);
+        if (native) say("Share sheet closed.");
         return;
       } catch (error) {
-        if (error?.name === "AbortError") return;
+        if (error?.name === "AbortError") {
+          if (native) say("Ready to share.");
+          return;
+        }
       }
+    }
+    // A blob download link is not a reliable Android WebView export.
+    // Keep the generated file available for retry, and never claim it saved.
+    if (native) {
+      say("Couldn’t share the " + kind + ". Try again, or share the challenge link.");
+      return;
     }
     const anchor = document.createElement("a");
     anchor.href = URL.createObjectURL(file);
     anchor.download = file.name;
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(anchor.href), 10000);
-    say(saved);
+    say(kind === "video" ? "Video download requested." : "Picture download requested.");
   }
 
   return {
@@ -333,7 +344,7 @@ window.NeonShare = function (game) {
     name: () => rules.cleanName(nickname.value),
     sendClip(result, file, say) {
       const address = rules.publicLink(result);
-      return send(file, message(result, address), say, "Video saved.");
+      return send(file, message(result, address), say, "video");
     },
   };
 };

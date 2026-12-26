@@ -31,29 +31,58 @@
       reader.readAsDataURL(file);
     });
   }
+  // Keep the bridge payload bounded for video files. Cache files retain their
+  // extension for the receiving app, and different shares never overwrite one
+  // another. Do not delete a completed file while Android may still be reading it.
+  const shareChunk = 256 * 1024;
+  let shareSerial = 0, sharing = false;
+  const hasPlugin = (name) =>
+    typeof capacitor.isPluginAvailable !== "function" || capacitor.isPluginAvailable(name);
+  const canShare = ({ files = [] } = {}) =>
+    hasPlugin("Share") && (!files.length || hasPlugin("Filesystem"));
+  async function stageFile(file) {
+    if (!file.size) throw new Error("Empty share file");
+    const name = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+    const path = "neon-share-" + Date.now().toString(36) + "-" +
+      (++shareSerial).toString(36) + "-" + Math.random().toString(36).slice(2, 10) + "-" + name;
+    const target = { path, directory: "CACHE" };
+    try {
+      let uri;
+      for (let offset = 0; offset < file.size; offset += shareChunk) {
+        const data = await base64(file.slice(offset, offset + shareChunk));
+        if (offset === 0) ({ uri } = await Filesystem.writeFile({ ...target, data }));
+        else await Filesystem.appendFile({ ...target, data });
+      }
+      const stat = await Filesystem.stat(target);
+      if (!uri || stat.size !== file.size) throw new Error("Incomplete share file");
+      return uri;
+    } catch (error) {
+      // Only remove this incomplete staging file, not any other app cache.
+      try { await Filesystem.deleteFile(target); } catch {}
+      throw error;
+    }
+  }
   async function share({ text, files = [] }) {
+    if (!canShare({ files })) throw new Error("Native sharing is unavailable");
+    if (sharing) throw new Error("A share is already open");
+    sharing = true;
     try {
       const saved = [];
-      for (const file of files) {
-        const { uri } = await Filesystem.writeFile({
-          path: file.name,
-          data: await base64(file),
-          directory: "CACHE",
-        });
-        saved.push(uri);
-      }
+      for (const file of files) saved.push(await stageFile(file));
       await Share.share({ text, ...(saved.length ? { files: saved } : {}) });
     } catch (error) {
       // Same error name as the web API when the player closes the sheet.
       if (/cancel/i.test(error?.message || ""))
         throw new DOMException("Share canceled", "AbortError");
       throw error;
+    } finally {
+      sharing = false;
     }
   }
   const define = (target, name, value) =>
     Object.defineProperty(target, name, { configurable: true, value });
   define(navigator, "share", share);
-  define(navigator, "canShare", () => true);
+  define(navigator, "canShare", canShare);
 
   // ---------- landscape ----------
   // The app is always full screen, and the WebView leaves HTML full screen
