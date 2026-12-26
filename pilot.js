@@ -79,6 +79,8 @@
     const data = {
       xp: 0,
       gems: 0,
+      gemsEarned: 0,
+      earningsEstimated: false,
       gates: 0,
       shattered: 0,
       longest: 0,
@@ -144,6 +146,13 @@
               (id) => Array.isArray(saved?.wrecks) && saved.wrecks.includes(id),
             );
             data.wreck = data.wrecks.includes(saved?.wreck) ? saved.wreck : null;
+            // Older saves recorded balance and permanent purchases, not earnings.
+            const spent = [...data.owned.map(id => trails[id][3]),
+              ...data.paints.map(id => paints[id][1] || 0),
+              ...data.wrecks.map(id => wrecks[id][1])].reduce((sum, price) => sum + price, 0);
+            const hasTotal = Number.isSafeInteger(saved?.gemsEarned) && saved.gemsEarned >= data.gems;
+            data.gemsEarned = hasTotal ? saved.gemsEarned : Math.min(Number.MAX_SAFE_INTEGER, data.gems + spent);
+            data.earningsEstimated = hasTotal ? saved.earningsEstimated === true : spent > 0;
             data.badge = typeof saved?.badge === "string" ? saved.badge : null;
             changed = reloaded = true;
           }
@@ -246,6 +255,7 @@
         for (const [days, kind, gems] of streakGifts)
           if (kind === "gems" && before < days && streak.best >= days) {
             data.gems += gems;
+            data.gemsEarned = Math.min(Number.MAX_SAFE_INTEGER, data.gemsEarned + gems);
             runGems += gems;
           }
         streakDay = { days: streak.days, best: streak.best, before };
@@ -316,6 +326,7 @@
       const after = rankAt(data.xp);
       for (let n = before + 1; n <= after; n++) data.gems += reward(n);
       runXP += data.xp - xp;
+      data.gemsEarned = Math.min(Number.MAX_SAFE_INTEGER, data.gemsEarned + data.gems - gems);
       runGems += data.gems - gems;
       save();
     }
@@ -346,22 +357,20 @@
         return true;
       });
     }
-    function equip(id, allowPurchase = false) {
+    function equip(id, allowPurchase = false, onPurchase) {
       return change(() => {
-        if (
-          id !== null &&
-          !data.owned.includes(id) &&
-          (!allowPurchase || !buyTrail(id))
-        )
-          return false;
+        const purchased = id !== null && !data.owned.includes(id);
+        if (purchased && (!allowPurchase || !buyTrail(id))) return false;
         data.trail = id;
         save();
+        if (purchased) onPurchase?.();
         return true;
       });
     }
-    function equipPaint(id, allowPurchase = false) {
+    function equipPaint(id, allowPurchase = false, onPurchase) {
       return change(() => {
-        if (id !== null && !ownsPaint(id)) {
+        const purchased = id !== null && !ownsPaint(id);
+        if (purchased) {
           const price = Object.hasOwn(paints, id) ? paints[id][1] : null;
           if (!allowPurchase || price === null || price > data.gems)
             return false;
@@ -370,12 +379,14 @@
         }
         data.paint = id;
         save();
+        if (purchased) onPurchase?.();
         return true;
       });
     }
-    function equipWreck(id, allowPurchase = false) {
+    function equipWreck(id, allowPurchase = false, onPurchase) {
       return change(() => {
-        if (id !== null && !data.wrecks.includes(id)) {
+        const purchased = id !== null && !data.wrecks.includes(id);
+        if (purchased) {
           const price = Object.hasOwn(wrecks, id) ? wrecks[id][1] : Infinity;
           if (!allowPurchase || price > data.gems) return false;
           data.gems -= price;
@@ -383,6 +394,7 @@
         }
         data.wreck = id;
         save();
+        if (purchased) onPurchase?.();
         return true;
       });
     }
