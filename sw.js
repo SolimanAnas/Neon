@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v33`;
+const cacheName = `${prefix}v34`;
 const shell = new URL("index.html", scope).href;
 const files = [
   "index.html",
@@ -61,6 +61,10 @@ const coreArt = [
   "textures/phase-cyan-emissive.png",
   "textures/phase-magenta-emissive.png",
   "textures/gem-emissive.png",
+  "textures/sky-night.webp",
+  "textures/sky-night-low.webp",
+  "textures/skyline-ring.png",
+  "textures/cloud-deck.webp",
   "fx/fx-shield.png",
   "fx/fx-crash.png",
   "fx/fx-speed-lines.png",

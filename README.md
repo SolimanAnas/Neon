@@ -19,7 +19,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 - [x] Speed and spawn rate rise over time
 - [x] Best time saved on the device
 - [x] Touch and keyboard controls, landscape and portrait
-- [x] Art pack from `assets/`: textured rail, wall surfaces, gems, shield and crash effects and the logo in every theme, plus a night sky, city skyline, cloud sea and pylons on Midnight
+- [x] Art pack from `assets/`: textured rail, wall surfaces, gems, shield and crash effects and the logo in every theme, plus a sky, city skyline, cloud sea and pylons coloured for each theme
 
 - [x] Daily Rail, challenge links and share pictures, with no server
 
@@ -82,7 +82,7 @@ Built with [Three.js](https://threejs.org/) r128, self-hosted in `vendor/`. No b
 
 ### Scene presentation
 
-The five themes tint the same cloud deck and skyline independently. The skyline banks gently while the rail and obstacles still rotate with steering. Sunset’s sky and sun follow the skyline, and its towers use a separate dusk haze so the windows remain visible. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
+A loading screen covers the page until the scene is complete, for up to 8 seconds after loading starts. Frost, Aurora and Acid recolour the painted sky and the city lights in the shader, and Aurora adds moving curtains of light. The ship reflects a small generated picture of the active theme. The skyline banks gently while the rail and obstacles still rotate with steering. Sunset’s sky and sun follow the skyline, and its towers use a separate dusk haze so the windows remain visible. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
 
 Boost travels at 2× speed while you hold both sides of the screen (or B or Space), for up to 2.4 seconds. Lift either finger to stop immediately and steer with the other. Recharge takes 5 seconds from the end of Boost. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. The Velocity unlock counts gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
 
@@ -134,7 +134,7 @@ The steel rail maps once per 10 m segment. Moving guide lights follow its panel 
 
 [Portrait flight](assets/previews/midnight-flight.webp) · [Landscape Boost](assets/previews/boost-flight.webp)
 
-These WebGL captures use fixed obstacle and pickup placements for review. The game generates its own layouts during play. The ringed planet uses the theme colours in flight, while Sunset retains its sun. Devices reporting 4 GB of memory or less use smaller normal and sky maps. The adaptive render scale remains active.
+These WebGL captures use fixed obstacle and pickup placements for review. The game generates its own layouts during play. The ringed planet uses the theme colours, small on the menu and larger in flight, while Sunset retains its sun. Devices reporting 4 GB of memory or less use smaller normal and sky maps. The adaptive render scale remains active.
 
 Swipe the level name or use the arrows to browse. Tap the name for the full list and unlock details. The six levels are Starter, Cruise, Velocity, Rush, Overdrive, and Redline. Velocity is the original pace and keeps existing best times. Each other level has its own record.
 
@@ -192,7 +192,7 @@ Play moves the selected ship from above the button to its flight position. Reduc
 
 ### PWA updates
 
-Serve over HTTPS or localhost. Once the game has loaded online, the service worker can serve it offline. It caches core models and effects during installation and additional scenery as it loads. The game checks for updates automatically and offers a manual check in Settings. A ready update appears only at the menu. Choose Update to switch versions and reload, or Later to keep playing.
+Serve over HTTPS or localhost. Once the game has loaded online, the service worker can serve it offline. It caches core models, effects and scenery during installation. The game checks for updates automatically and offers a manual check in Settings. A ready update appears only at the menu. Choose Update to switch versions and reload, or Later to keep playing.
 
 Increment the cache version in `sw.js` with each release and deploy it alongside the changed files. Include new startup dependencies in the worker's file list. A browser still running a version without the update prompt may need all game tabs and installed windows closed once to activate this release.
 
