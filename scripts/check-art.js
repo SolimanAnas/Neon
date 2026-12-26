@@ -216,12 +216,12 @@ assert.equal(compact.material.depthWrite, false);
 assert.equal(depth.material.uniforms.travel, travel, "both passes must move together");
 assert(depth.renderOrder < standard.renderOrder);
 const palettes = new Set();
-for (const theme of ["mid", "aurora", "frost", "acid", "sun", "tokyo"]) {
+for (const theme of ["mid", "aurora", "frost", "acid", "sun", "tokyo", "mars"]) {
   standard.userData.setTheme(theme);
   palettes.add(standard.material.uniforms.wall.value.getHexString());
   assert.equal(standard.geometry, geometry);
 }
-assert.equal(palettes.size, 6);
+assert.equal(palettes.size, 7);
 // Tokyo's signs hang clear of the rail and never cover one another.
 const tokyo = require("../tokyo.js");
 const signs = tokyo.hangSigns(standard.userData.rows);
@@ -242,7 +242,7 @@ assert(shell.includes("parts.city.userData.travel(dz)"), "the city must move wit
 assert(shell.includes('models/background-structures.glb'));
 assert(worker.includes('"city.js"'));
 assert(worker.includes('"models/background-structures.glb"'));
-console.log("City: " + geometry.index.count / 3 + " triangles; six themes, low-memory detail, clear corridor, fallback and offline shell passed.");
+console.log("City: " + geometry.index.count / 3 + " triangles; seven themes, low-memory detail, clear corridor, fallback and offline shell passed.");
 
 // Tokyo is attached to the main scene before the assets finish loading.
 // Its geometry and texture objects must stay hidden until explicitly enabled.
@@ -270,3 +270,79 @@ for (const lowMemory of [false, true]) {
 assert(shell.includes("parts.tokyo.show(on, calm)"), "apply current motion preference every frame");
 assert(shell.includes("if (on && !calm) parts.tokyo.update(dt, dz)"), "never update inactive rain");
 console.log("Tokyo: hidden startup, enabled world, reduced motion and both detail tiers passed.");
+
+// Mars: rocks and bases stay clear of the rail and of one another.
+const mars = require("../mars.js");
+const marsParts = [
+  ...mars.rocks.map(([x, z, w, d]) => ({ x, z, w: w * 1.3, d: d * 1.3 })),
+  ...mars.bases.map(([x, z, s]) => ({ x: x + Math.sign(x) * s * 0.85, z: z - s * 0.4, w: s * 4, d: s * 3.4 })),
+];
+marsParts.forEach((a, i) => {
+  assert(Math.abs(a.x) - a.w / 2 > 6, "Mars scenery too close to the rail");
+  for (const b of marsParts.slice(i + 1)) {
+    const gap = Math.abs(a.z - b.z) % 160, along = Math.min(gap, 160 - gap);
+    assert(Math.abs(a.x - b.x) > (a.w + b.w) / 2 || along > (a.d + b.d) / 2, "Mars scenery overlaps: " + JSON.stringify([a, b]));
+  }
+});
+let marsTriangles = Infinity;
+for (const lowMemory of [false, true]) {
+  const world = mars.make(THREE, { lowMemory });
+  assert(world.triangles < marsTriangles, "less detail on small devices");
+  marsTriangles = world.triangles;
+  assert(!world.group.visible && !world.weather.visible, "Mars must start hidden");
+  for (const { material, geometry: shape } of world.group.children) {
+    // pow() of a negative number is undefined and once blanked the desert.
+    assert(!/pow\(\s*\(/.test(material.fragmentShader));
+    for (const name of Object.keys(shape.attributes))
+      assert(shape.attributes[name].array.every(Number.isFinite), name);
+  }
+  world.show(true, false);
+  world.update(0.02, 1, false);
+  assert(world.group.visible && world.weather.visible && world.devils.visible);
+  assert.equal(world.travel.value, 1);
+  world.show(true, true);
+  world.update(0.02, 1, true);
+  assert(world.group.visible && !world.weather.visible && !world.devils.visible, "reduced motion hides the dust");
+  assert.equal(world.travel.value, 2, "the land still moves with the rail");
+  world.update(0.02, 159, false);
+  assert.equal(world.travel.value, 1, "the land repeats");
+  world.show(false, false);
+  assert(!world.group.visible && !world.weather.visible);
+}
+assert(shell.includes('src="mars.js"') && worker.includes('"mars.js"'));
+assert(shell.includes("if (on) parts.mars.update(dt, dz, calm)"));
+console.log("Mars: clear corridor, no overlaps, hidden startup, reduced motion and both detail tiers passed.");
+
+
+// Deliberately fail the legacy sky texture; the actual visibility logic must
+// keep procedural Mars visible, disable the legacy grid, and restore Frost.
+{
+  const vm = require("node:vm");
+  const start = shell.indexOf("// Mars brings its own sky and land");
+  const end = shell.indexOf("\n          }\n\n          function crash", start);
+  assert(start >= 0 && end > start);
+  const code = "{\n" + shell.slice(start, end) + "\n}";
+  for (const skyStatus of ["loading", "failed", "ok"]) {
+    const marsWorld = mars.make(THREE, { lowMemory: true });
+    const parts = { scenery: {visible: false}, mars: marsWorld, sky: { visible: true }, city: { visible: true } };
+    const gridGroup = { visible: true };
+    const classes = new Set(["art-wait"]);
+    const context = vm.createContext({parts, gridGroup, T: {grid: true}, themeKey: "mars", status: {sky:skyStatus}, reduceMotion: {matches:false}, document:{body:{classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),remove:k=>classes.delete(k)}}}});
+    vm.runInContext(code, context);
+    assert(parts.scenery.visible && marsWorld.group.visible && marsWorld.weather.visible);
+    assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
+    assert(classes.has("art-scenery") && !classes.has("art-wait"));
+    context.themeKey = "frost";
+    vm.runInContext(code, context);
+    assert(!marsWorld.group.visible && !marsWorld.weather.visible);
+    assert.equal(parts.scenery.visible, skyStatus === "ok");
+    assert.equal(gridGroup.visible, skyStatus === "failed");
+    assert(parts.city.visible);
+  }
+  // If procedural construction itself fails, retain the original fallback.
+  const parts = {scenery:{visible:false}};
+  const gridGroup = {visible:false};
+  vm.runInNewContext(code,{parts,gridGroup,T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
+  assert(!parts.scenery.visible && gridGroup.visible);
+  console.log("Mars procedural scenery survives missing legacy sky; ordinary fallback preserved.");
+}

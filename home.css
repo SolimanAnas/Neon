@@ -98,7 +98,8 @@ body.art-logo #menu #logo {
 #levelDots .active { background: var(--a); box-shadow: 0 0 9px var(--a); }
 #themes {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, auto);
+  justify-content: space-between;
   width: min(100%, 344px);
   margin: 4px auto 0;
 }

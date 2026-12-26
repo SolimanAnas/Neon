@@ -175,6 +175,25 @@
           #06030b 100%
         );
       }
+      body.t-mars {
+        --a: #ff9360;
+        --b: #5fe9da;
+        --bad: #ff4a68;
+        --ink: #fff3ec;
+        --bg: #120605;
+        --panel: #1d0c09cc;
+        --orb: #ffc09a;
+        --sky: linear-gradient(
+          to bottom,
+          #1a0a10 0%,
+          #4a1c17 28%,
+          #a85a38 45%,
+          #cf8154 50%,
+          #5a2a1c 50.1%,
+          #2a110c 66%,
+          #120605 100%
+        );
+      }
       body.t-sun {
         --a: #ffc23d;
         --b: #2ee6c8;
@@ -1762,6 +1781,7 @@
     <script src="visuals.js"></script>
     <script src="city.js"></script>
     <script src="tokyo.js"></script>
+    <script src="mars.js"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -1851,6 +1871,22 @@
             grid: 0x4a2050,
             hemi: [0xffc4e4, 0x0a0614],
             dir: 0xff9ac8,
+          },
+          mars: {
+            label: "Mars",
+            names: ["teal", "blue"],
+            fog: 0x4a2218,
+            fogNear: 14,
+            fogFar: 78,
+            tube: ["#0c0504", "#24100b", "#ff7a3c", "#4fe6d655"],
+            solid: [0xd81e46, 0xffb8c4],
+            a: [0x0fb5a4, 0xc4fff5],
+            b: [0x4a6cff, 0xd2dcff],
+            ship: [0xff9360, 0x4fe6d6],
+            mote: 0xffc49a,
+            grid: 0x6a3020,
+            hemi: [0xffd2b0, 0x1a0806],
+            dir: 0xffb088,
           },
           sun: {
             label: "Sunset",
@@ -4065,7 +4101,7 @@
         $("exitRun").addEventListener("click", askExit);
         $("tomenu").addEventListener("click", askExit);
         // Show every theme on the home screen.
-        const keys = ["frost", "mid", "aurora", "acid", "sun", "tokyo"];
+        const keys = ["frost", "mid", "aurora", "acid", "sun", "tokyo", "mars"];
         for (const k of keys) {
           const T = THEMES[k];
           const b = document.createElement("button");
@@ -4363,6 +4399,12 @@
               tower: 0x2a1438,
               overcast: 1,
               rail: 0.72,
+            },
+            mars: {
+              sky: [0x1a0a10, 0x7a3423, 0xffc9a0],
+              city: [0x24100b, 0xffb088],
+              tower: 0x2a120e,
+              rail: 0.6,
             },
             sun: { rail: 0.55 },
           };
@@ -4903,7 +4945,7 @@
                   sea.rotation.x = -Math.PI / 2;
                   sea.position.set(0, -7.2, -69);
                   group.add(sea);
-                  parts.clouds = { map, mat: sea.material };
+                  parts.clouds = { map, mat: sea.material, sea };
                 }),
               ),
             );
@@ -4986,9 +5028,20 @@
             } catch (error) {
               console.warn("Tokyo scenery unavailable.", error);
             }
+            try {
+              const mars = window.NeonMars?.make(THREE, { lowMemory });
+              if (mars) {
+                group.add(mars.group);
+                scene.add(mars.weather);
+                parts.mars = mars;
+              }
+            } catch (error) {
+              console.warn("Mars scenery unavailable.", error);
+            }
             const haze = horizonGlow();
             group.add(haze);
             parts.haze = haze.material;
+            parts.glow = haze;
             group.visible = false;
             horizon.add(group);
             parts.scenery = group;
@@ -5003,6 +5056,7 @@
               frost: [0xffffff, 0xb9dcf6, 0xffffff],
               acid: [0xffffff, 0x8b62c4, 0xffffff],
               tokyo: [0xffffff, 0x9a4f86, 0xffffff],
+              mars: [0xffffff, 0xb06a4a, 0xffffff],
               sun: [0xff9876, 0xe7988f, 0xffb65f],
             }[themeKey];
             const look = SCENES[themeKey];
@@ -5066,11 +5120,20 @@
               night.color.setHex(tint[2]);
               ring.material = sunset ? dusk : night;
             }
-            const scenery = Boolean(parts.scenery && status.sky === "ok");
+            // Mars brings its own sky and land in place of the city's.
+            const desert = themeKey === "mars" && Boolean(parts.mars);
+            parts.mars?.show(themeKey === "mars", reduceMotion.matches);
+            for (const part of [parts.city, parts.skyline?.ring, parts.clouds?.sea, parts.glow])
+              if (part) part.visible = !desert;
+            if (parts.pylons)
+              for (const tower of parts.pylons.list) tower.visible = !desert;
+            if (desert && parts.sky) parts.sky.visible = false;
+            // The procedural Mars sky and land are complete without any image.
+            const scenery = Boolean(parts.scenery && (desert || status.sky === "ok"));
             if (parts.scenery) parts.scenery.visible = scenery;
-            gridGroup.visible = !!T.grid && status.sky === "failed";
+            gridGroup.visible = !desert && !!T.grid && status.sky === "failed";
             document.body.classList.toggle("art-scenery", scenery);
-            if (status.sky !== "loading")
+            if (desert || status.sky !== "loading")
               document.body.classList.remove("art-wait");
           }
 
@@ -5089,7 +5152,7 @@
             if (parts.orbit) {
               // Small and low beside the city on the menu, then it rises
               // clear of the course for the run.
-              parts.orbit.visible = !["sun", "tokyo"].includes(themeKey);
+              parts.orbit.visible = !["sun", "tokyo"].includes(themeKey) && !(themeKey === "mars" && parts.mars);
               const want = state === "menu" ? 0 : 1;
               planetRise = reduceMotion.matches
                 ? want
@@ -5120,6 +5183,11 @@
               const on = themeKey === "tokyo", calm = reduceMotion.matches;
               parts.tokyo.show(on, calm);
               if (on && !calm) parts.tokyo.update(dt, dz);
+            }
+            if (parts.mars) {
+              const on = themeKey === "mars", calm = reduceMotion.matches;
+              parts.mars.show(on, calm);
+              if (on) parts.mars.update(dt, dz, calm);
             }
             if (parts.pylons && dz)
               for (const p of parts.pylons.list) {
@@ -5200,7 +5268,7 @@
             covered = false;
             document.body.classList.toggle(
               "art-wait",
-              status.sky === "loading",
+              status.sky === "loading" && !(themeKey === "mars" && parts.mars),
             );
             // Two frames upload the textures before the scene is shown.
             requestAnimationFrame(() =>

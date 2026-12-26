@@ -36,7 +36,7 @@
     daybreak: ["Daybreak", null, null, "repeating-linear-gradient(180deg, transparent 0 7px, #2a0b45 7px 9px), radial-gradient(circle at 50% 45%, #ffd23f 12%, #ff7a4d 38%, #ff2f8e 65%)", 7],
   };
   // Worlds that come with a rank: name, rank.
-  const worlds = { tokyo: ["Tokyo", 10] };
+  const worlds = { tokyo: ["Tokyo", 10], mars: ["Mars", 25] };
   // Crash effects: name, gem price, swatch. Every ship can always break up.
   const wrecks = {
     pixels: ["Pixel Burst", 60, "#7dffa8"],
