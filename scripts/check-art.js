@@ -233,7 +233,8 @@ for (const s of signs) {
     if (o !== s && o.home === s.home)
       assert(Math.abs(o.y - s.y) >= (o.tall + s.tall) / 2, "signs overlap");
 }
-const shell = fs.readFileSync(path.join(root, "index.html"), "utf8");
+// Windows checkouts may use CRLF line endings.
+const shell = fs.readFileSync(path.join(root, "index.html"), "utf8").replace(/\r\n/g, "\n");
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 assert(shell.includes('src="city.js"'));
 assert(shell.includes('src="tokyo.js"') && worker.includes('"tokyo.js"'));
