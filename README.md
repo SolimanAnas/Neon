@@ -157,7 +157,7 @@ Pick a crash effect to preview it on the ship directly above the compact Hangar.
 
 **Tokyo** opens at rank 10 and replaces the planet with a lattice tower. `tokyo.js` draws the rain, the rings on the rail and the shop signs in shaders, with no downloads. Rain leans towards you as you speed up. Reduced motion turns the rain off. A device without a Japanese font shows plain lit bars on the signs.
 
-**Mars** opens at rank 25 and replaces the city, cloud and planet with a desert. `mars.js` draws the dusk sky, two moons, rocks, small bases, dust devils and blowing sand in shaders, with no downloads. On Mars the sky is red and the light around the setting sun is blue. Reduced motion turns the moving dust off.
+**Mars** opens at rank 25. Phobos and Deimos hang above a blue sunset, red sandstone arches and glass research outposts. `mars.js` draws the sky and dunes procedurally and batches the canyon and stations into one mesh. The low-memory profile uses less than half the land triangles. Reduced motion stops the dust devils and blowing sand while the terrain moves with the rail.
 
 **Vice Coast** opens at rank 15 (1,274 XP) alongside Hologram paint and costs no gems. The rail runs over a turquoise bay between palms, neon Art Deco hotels and yachts. `vice.js` builds the scenery on first selection. The sky and water share one shader, and the waterfront uses a single indexed mesh. The standard profile reuses that mesh to draw reflections. Devices reporting 4 GB or less skip the extra pass and use fewer buildings, palm fronds and ripple layers. Reduced motion freezes the clouds and water shimmer while the shoreline follows the rail.
 

@@ -289,10 +289,20 @@ marsParts.forEach((a, i) => {
 let marsTriangles = Infinity;
 for (const lowMemory of [false, true]) {
   const world = mars.make(THREE, { lowMemory });
-  assert(world.triangles < marsTriangles, "less detail on small devices");
+  assert(world.triangles <= 15000, "Mars land geometry budget");
+  if (lowMemory) assert(world.triangles <= marsTriangles / 2, "halve the land geometry on small devices");
   marsTriangles = world.triangles;
   assert(!world.group.visible && !world.weather.visible, "Mars must start hidden");
-  for (const { material, geometry: shape } of world.group.children) {
+  const meshes = [...world.group.children, ...world.weather.children];
+  assert(meshes.length <= 5, "keep the canyon and stations batched");
+  assert(meshes.every(m => m.isMesh && !m.children.length && !Array.isArray(m.material)));
+  // Check the generated edges, including the arch feet, masts and shadows.
+  const land = meshes.find(m => m.geometry.attributes.kind);
+  const positions = land.geometry.attributes.position;
+  assert.equal(positions.count, world.triangles * 3);
+  for (let i = 0; i < positions.count; i++)
+    assert(Math.abs(positions.getX(i)) > 6, "Mars vertex inside the flight corridor");
+  for (const { material, geometry: shape } of meshes) {
     // pow() of a negative number is undefined and once blanked the desert.
     assert(!/pow\(\s*\(/.test(material.fragmentShader));
     for (const name of Object.keys(shape.attributes))
@@ -302,9 +312,12 @@ for (const lowMemory of [false, true]) {
   world.update(0.02, 1, false);
   assert(world.group.visible && world.weather.visible && world.devils.visible);
   assert.equal(world.travel.value, 1);
+  const dustTime = world.devils.material.uniforms.clock.value;
+  assert(dustTime > 0);
   world.show(true, true);
   world.update(0.02, 1, true);
   assert(world.group.visible && !world.weather.visible && !world.devils.visible, "reduced motion hides the dust");
+  assert.equal(world.devils.material.uniforms.clock.value, dustTime, "reduced motion freezes the dust");
   assert.equal(world.travel.value, 2, "the land still moves with the rail");
   world.update(0.02, 159, false);
   assert.equal(world.travel.value, 1, "the land repeats");
@@ -370,17 +383,31 @@ for (const lowMemory of [false, true]) {
 // keep the procedural worlds visible, disable the legacy grid, and restore Frost.
 {
   const vm = require("node:vm");
-  const start = shell.indexOf("// Allocate the waterfront only");
+  const start = shell.indexOf("// Defer the canyon and weather buffers");
   const end = shell.indexOf("\n          }\n\n          function crash", start);
   assert(start >= 0 && end > start);
   const code = "{\n" + shell.slice(start, end) + "\n}";
   for (const skyStatus of ["loading", "failed", "ok"]) {
-    const marsWorld = mars.make(THREE, { lowMemory: true });
-    const parts = { scenery: new THREE.Group(), mars: marsWorld, sky: { visible: true }, city: { visible: true } };
+    const scene = new THREE.Scene();
+    const parts = { scenery: new THREE.Group(), sky: { visible: true }, city: { visible: true } };
     const gridGroup = { visible: true };
     const classes = new Set(["art-wait"]);
-    const context = vm.createContext({parts, THREE, lowMemory: true, window: { NeonVice: vice }, gridGroup, T: {grid: true}, themeKey: "mars", status: {sky:skyStatus}, reduceMotion: {matches:false}, document:{body:{classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),remove:k=>classes.delete(k)}}}});
+    const context = vm.createContext({
+      parts, scene, THREE, lowMemory: true, window: { NeonMars: mars, NeonVice: vice },
+      gridGroup, T: { grid: true }, themeKey: "frost", status: { sky: skyStatus },
+      reduceMotion: { matches: false },
+      document: { body: { classList: {
+        toggle: (key, on) => on ? classes.add(key) : classes.delete(key),
+        remove: key => classes.delete(key),
+      } } },
+    });
     vm.runInContext(code, context);
+    assert.equal(parts.mars, undefined, "Frost leaves the canyon unallocated");
+    context.themeKey = "mars";
+    vm.runInContext(code, context);
+    const marsWorld = parts.mars;
+    assert.equal(marsWorld.group.parent, parts.scenery);
+    assert.equal(marsWorld.weather.parent, scene);
     assert(parts.scenery.visible && marsWorld.group.visible && marsWorld.weather.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     assert(classes.has("art-scenery") && !classes.has("art-wait"));
@@ -391,9 +418,11 @@ for (const lowMemory of [false, true]) {
     assert(parts.vice.group.visible && parts.scenery.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     vm.runInContext(code, context);
-    assert.equal(parts.scenery.children.length, 1, "reuse a single waterfront");
+    assert.equal(parts.scenery.children.length, 2, "reuse a single waterfront and canyon");
     context.themeKey = "mars";
     vm.runInContext(code, context);
+    assert.equal(parts.mars, marsWorld);
+    assert.equal(scene.children.length, 1, "reuse the Mars weather system");
     assert(marsWorld.group.visible && !parts.vice.group.visible);
     context.themeKey = "frost";
     vm.runInContext(code, context);
@@ -412,7 +441,7 @@ for (const lowMemory of [false, true]) {
   // If procedural construction itself fails, retain the original fallback.
   const parts = {scenery:{visible:false}};
   const gridGroup = {visible:false};
-  vm.runInNewContext(code,{parts,gridGroup,T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
+  vm.runInNewContext(code,{parts,gridGroup,window:{},T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
   assert(!parts.scenery.visible && gridGroup.visible);
   console.log("Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
 }
