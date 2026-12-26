@@ -233,7 +233,6 @@
       }
       #boot.done {
         opacity: 0;
-        pointer-events: none;
       }
       @keyframes boot-lift {
         to {
@@ -2060,11 +2059,19 @@
         }
 
         // ---------- three.js scene ----------
-        function endBoot() {
+        // No run, menu control or challenge may open under the loading screen.
+        let booting = true;
+        $("menu").inert = true;
+        function endBoot(then) {
           const boot = $("boot");
-          if (!boot || boot.classList.contains("done")) return;
-          boot.classList.add("done");
-          setTimeout(() => boot.remove(), 500);
+          if (boot?.classList.contains("done")) return;
+          boot?.classList.add("done");
+          setTimeout(() => {
+            boot?.remove();
+            booting = false;
+            $("menu").inert = false;
+            then?.();
+          }, 420);
         }
         function showStartupError(text) {
           endBoot();
@@ -3165,6 +3172,7 @@
 
         function start() {
           if (
+            booting ||
             exitDialog.open ||
             $("vault").open ||
             $("hangar").open ||
@@ -3924,7 +3932,7 @@
         });
         const challengeRules = window.NeonChallenge;
         const share = window.NeonShare({
-          atMenu: () => state === "menu",
+          atMenu: () => state === "menu" && !booting,
           levelOpen,
           play(next) {
             if (state !== "menu" || $("play").disabled) return;
@@ -4230,7 +4238,7 @@
             update() {},
             start() {
               covered = false;
-              endBoot();
+              endBoot(share.menu);
             },
           };
           // browsers block WebGL from reading image files opened from disk
@@ -4319,7 +4327,7 @@
                  if (curtains > 0.) {
                    vec3 d = normalize(toSky);
                    float a = atan(d.x, -d.z);
-                   float reach = smoothstep(2.4, .6, abs(a));
+                   float reach = 1. - smoothstep(.6, 2.4, abs(a));
                    vec3 glow = vec3(.10,1.,.58)*curtain(a, d.y, .17, 0.)
                              + vec3(.16,.72,.95)*.55*curtain(a, d.y, .27, 2.1)
                              + vec3(.62,.28,1.)*.6*curtain(a, d.y, .36, 4.4);
@@ -5046,6 +5054,10 @@
               });
             // On a very slow connection, let the player start anyway.
             setTimeout(ready, 8000);
+            // The CSS fallback may lift the screen before that.
+            const boot = $("boot");
+            if (getComputedStyle(boot).visibility === "hidden") ready();
+            else boot.addEventListener("animationend", ready, { once: true });
           }
           function ready() {
             if (!covered) return;
@@ -5055,7 +5067,9 @@
               status.sky === "loading",
             );
             // Two frames upload the textures before the scene is shown.
-            requestAnimationFrame(() => requestAnimationFrame(endBoot));
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => endBoot(share.menu)),
+            );
           }
 
           return { theme, crash, update, start };

@@ -37,3 +37,4 @@ jobs:
           node scripts/check-ghost.js
           node scripts/check-native.js
           node scripts/check-progress.js
+          node scripts/check-shaders.js
