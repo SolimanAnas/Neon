@@ -673,99 +673,53 @@
       }
       #flightActions {
         position: fixed;
-        bottom: calc(18px + var(--safe-bottom));
-        left: 50%;
-        transform: translateX(-50%);
-        width: min(68vw, 284px);
-        padding: 8px 12px 9px;
-        border: 1px solid #d0efff30;
-        background: linear-gradient(110deg, #071227f5, #0d1d35ed, #071227f5);
-        box-shadow:
-          inset 0 1px #ffffff14,
-          0 6px 18px #02061585;
-        border-radius: 12px;
+        top: 55%;
+        right: calc(9px + var(--safe-right));
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        color: white;
         pointer-events: none;
+        opacity: 0;
+        transition: opacity 140ms ease-out;
+        filter: drop-shadow(0 1px 4px #020a1e);
       }
-      .boost-readout {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 6px;
-        color: #f1f8ff;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.1em;
+      #flightActions.active { opacity: 1; }
+      #flightActions b {
+        font-size: 23px;
+        font-style: italic;
+        line-height: 1;
+        text-shadow: 0 0 10px var(--a);
       }
-      #boostStatus {
-        color: var(--a);
-      }
-      #boostTime {
-        font-variant-numeric: tabular-nums;
+      #flightActions strong {
+        color: color-mix(in srgb, var(--a), white 40%);
+        font-size: 10px;
+        letter-spacing: 1px;
       }
       .boost-track {
-        height: 7px;
-        margin: 5px 0 4px;
-        transform: skewX(-22deg);
-        mask-image: repeating-linear-gradient(
-          to right,
-          black 0 calc(5% - 2px),
-          transparent calc(5% - 2px) 5%
-        );
-        border-radius: 6px;
-        background: #c9eaff30;
-        overflow: hidden;
+        filter: drop-shadow(0 0 6px var(--a));
+        transform: skewY(-16deg);
       }
-      .boost-track::before {
+      .boost-track::after {
         content: "";
         display: block;
-        height: 100%;
-        border-radius: inherit;
-        background: var(--a);
-        transform: scaleX(var(--charge, 1));
-        transform-origin: left;
-        transition: transform 55ms linear;
+        width: 13px;
+        height: clamp(80px, 18cqh, 170px);
+        background: linear-gradient(white 8%, var(--a) 30%, transparent 140%);
+        mask-image: repeating-linear-gradient(
+          to top, black 0 5.3%, transparent 5.3% 7.14%
+        );
+        transform: scaleY(0);
+        transform-origin: bottom;
+        transition: transform 160ms ease-out;
       }
-      #flightActions.active .boost-track {
-        box-shadow: 0 0 9px var(--a);
-      }
-      #flightActions.active .boost-track::before {
-        background: linear-gradient(90deg, var(--a), #fff, var(--a));
-        background-size: 200% 100%;
-        animation: boost-flow 650ms linear infinite;
-      }
-      @keyframes boost-flow {
-        to {
-          background-position: 200% 0;
-        }
-      }
-      #boostTip {
-        display: block;
-        text-align: center;
-        color: #c8dceb;
-        font-size: 11px;
-      }
+      #flightActions.active .boost-track::after { transform: scaleY(1); }
       @media (prefers-reduced-motion: reduce) {
-        .boost-track::before {
-          transition: none;
-        }
-        #flightActions.active .boost-track::before {
-          animation: none;
-        }
-      }
-      .touch-keys {
-        display: none;
-      }
-      @media (pointer: coarse) {
-        .desktop-keys {
-          display: none;
-        }
-        .touch-keys {
-          display: inline;
-        }
+        #flightActions, .boost-track::after { transition: none; }
       }
       #hint {
         top: auto;
-        bottom: calc(94px + var(--safe-bottom));
+        bottom: calc(22px + var(--safe-bottom));
         width: min(88vw, 420px);
         padding: 7px 12px;
         font-size: clamp(13px, 3.5vw, 15px);
@@ -1187,25 +1141,14 @@
           justify-self: center;
         }
         #flightActions {
-          bottom: calc(9px + var(--safe-bottom));
-          width: clamp(168px, 34%, 196px);
-          padding: 5px 9px 6px;
-          border-radius: 9px;
-          background: #041128cd;
+          top: 50%;
+          gap: 5px;
+          transform: translateY(-30%);
         }
-        .boost-readout {
-          font-size: 10px;
-          letter-spacing: 0.04em;
-        }
-        .boost-track {
-          margin: 3px 0 0;
-          height: 4px;
-        }
-        #boostTip {
-          display: none;
-        }
+        #flightActions b { font-size: 19px; }
+        .boost-track::after { width: 10px; }
         #hint {
-          bottom: calc(48px + var(--safe-bottom));
+          bottom: calc(10px + var(--safe-bottom));
           font-size: 12px;
         }
         #score #time {
@@ -1332,16 +1275,10 @@
         <div id="vaultSecrets"></div>
       </section>
     </dialog>
-    <div id="flightActions" role="group" aria-label="Boost meter">
-      <div class="boost-readout">
-        <span id="boostStatus">BOOST READY</span>
-        <span id="boostTime">0.0s boosted</span>
-      </div>
-      <div class="boost-track" aria-hidden="true"></div>
-      <small id="boostTip">
-        <span class="desktop-keys">Hold B or Space to boost</span>
-        <span class="touch-keys">Hold one finger on each side</span>
-      </small>
+    <div id="flightActions" role="img" aria-label="Boost at double speed" aria-hidden="true">
+      <b>2×</b>
+      <div class="boost-track"></div>
+      <strong>BOOST</strong>
     </div>
     <div id="flash"></div>
 
@@ -1573,7 +1510,7 @@
         <button aria-label="Close Settings" autofocus>×</button>
       </form></header>
       <h3>How to play</h3>
-      <p>Hold one side to steer. Hold both sides to boost and release either to stop. On a keyboard, use ← → to steer and hold B or Space to boost.</p>
+      <p>Hold one side to steer. Hold both sides for 2× speed. Lift either finger to stop. Boost again immediately. On a keyboard, use ← → to steer and hold B or Space to boost.</p>
       <p>Collect a heart to continue after a crash. Five gems give you a shield.</p>
       <label for="homeSensitivity">Tilt sensitivity <output id="homeValue" for="homeSensitivity"></output></label>
       <input type="range" id="homeSensitivity" min="0" max="100" step="5" value="50"/>
@@ -2267,6 +2204,8 @@
         ship.add(glow);
         const visuals = window.NeonRailVisuals;
         const jets = visuals?.exhaust(THREE);
+        const streaks = visuals?.speedTrails(THREE, lowMemory ? 180 : 360);
+        if (streaks) scene.add(streaks);
         const nozzleWidth = { arrow: 0.052, interceptor: 0.063, twin: 0.075 };
         if (jets) ship.add(jets);
 
@@ -2599,7 +2538,6 @@
         let closeAt = -Infinity,
           slowUntil = 0;
         let boostPower = 0;
-        let boostState = "";
         const vaultRules = window.NeonVault;
         const finds = new vaultRules.Run();
         const played = new Set();
@@ -2644,25 +2582,18 @@
         let entryAngle = 0,
           lifeStart = 0;
         const boostMeter = $("flightActions");
-        const boostStatus = $("boostStatus");
-        const boostTime = $("boostTime");
-
-        function renderBoost() {
-          const active = boostRun.active(t);
-          const ready = t >= boostRun.ready;
-          const status = active
-            ? "2× SPEED"
-            : ready
-              ? "BOOST READY"
-              : "RECHARGING";
-          if (status !== boostState) {
-            boostState = status;
-            boostMeter.classList.toggle("active", active);
-            boostStatus.textContent = status;
+        let jetSound;
+        function renderBoost(immediate = false) {
+          const active = state === "play" && !finds.bonus && boostRun.active(t);
+          boostMeter.classList.toggle("active", active);
+          boostMeter.setAttribute("aria-hidden", String(!active));
+          try {
+            const audible = active && soundOn && !!ac;
+            if (audible && !jetSound) jetSound = boostRules.createJet(ac);
+            jetSound?.(audible, immediate);
+          } catch {
+            // Web Audio is optional. Flight must work without it.
           }
-          const time = boostRun.total.toFixed(1) + "s boosted";
-          if (boostTime.textContent !== time) boostTime.textContent = time;
-          boostMeter.style.setProperty("--charge", boostRun.fraction(t));
         }
 
         function boost(source) {
@@ -2675,7 +2606,6 @@
             return;
           pilot.earn("boost");
           renderBoost();
-          tone(240, 0.28, "triangle", 0.11, 640);
         }
 
         function applyTheme() {
@@ -2721,6 +2651,10 @@
                 ? 0x298aff
                 : hue;
           if (jets) jets.material.uniforms.effect.value = effect?.[2] || 0;
+          if (streaks) {
+            streaks.material.uniforms.primary.value.setHex(THEMES[themeKey].ship[0]);
+            streaks.material.uniforms.secondary.value.setHex(THEMES[themeKey].ship[1]);
+          }
           shipMat.color.setHex(hue);
           canopyMat.color.setHex(hue).multiplyScalar(0.34);
           glow.material.color.setHex(exhaust);
@@ -3002,6 +2936,7 @@
           for (const h of hearts) h.mesh.visible = visible;
           pickups.bonus(!visible, entryAngle);
           document.body.classList.toggle("in-burrow", !visible);
+          renderBoost(true);
         }
 
         function moveFinds(dz, previousTheta) {
@@ -3594,6 +3529,7 @@
         function toggleSound() {
           soundOn = !soundOn;
           syncSound();
+          renderBoost(true);
           $("menuFeedback").textContent = "";
           try {
             localStorage.setItem("neonrail-sound", soundOn ? "on" : "off");
@@ -3669,15 +3605,12 @@
         function resetInput() {
           ptrs.clear();
           keyL = keyR = false;
-          if (boostRun.stop(t)) finishBoost();
-        }
-        function finishBoost() {
           boostPower = 0;
-          renderBoost();
+          if (boostRun.stop(t)) renderBoost(true);
         }
-        function releaseTouchBoost() {
-          if (!boostRules.hasChord(ptrs) && boostRun.release(t, "touch"))
-            finishBoost();
+        function updateTouchBoost() {
+          if (boostRules.hasChord(ptrs)) boost("touch");
+          else if (boostRun.release(t, "touch")) renderBoost();
         }
         addEventListener("blur", resetInput);
         const touch = $("touch");
@@ -3690,12 +3623,11 @@
         touch.addEventListener("pointerdown", (e) => {
           if (state !== "play") return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
-          const hadChord = boostRules.hasChord(ptrs);
           ptrs.set(e.pointerId, {
             side: pointerSide(e),
             finger: e.pointerType === "touch",
           });
-          if (!hadChord && boostRules.hasChord(ptrs)) boost("touch");
+          updateTouchBoost();
           try {
             touch.setPointerCapture(e.pointerId);
           } catch (er) {}
@@ -3703,11 +3635,13 @@
         touch.addEventListener("pointermove", (e) => {
           const p = ptrs.get(e.pointerId);
           if (!p) return;
-          p.side = pointerSide(e);
-          releaseTouchBoost();
+          const side = pointerSide(e);
+          if (side === p.side) return;
+          p.side = side;
+          updateTouchBoost();
         });
         const up = (e) => {
-          if (ptrs.delete(e.pointerId)) releaseTouchBoost();
+          if (ptrs.delete(e.pointerId)) updateTouchBoost();
         };
         touch.addEventListener("pointerup", up);
         touch.addEventListener("pointercancel", up);
@@ -3853,7 +3787,7 @@
           const k = e.key;
           if (k === "ArrowLeft" || k === "a" || k === "A") keyL = false;
           else if (k === "ArrowRight" || k === "d" || k === "D") keyR = false;
-          else if (boostRun.release(t, "key:" + k.toLowerCase())) finishBoost();
+          else if (boostRun.release(t, "key:" + k.toLowerCase())) renderBoost();
         });
         const challengeRules = window.NeonChallenge;
         const share = window.NeonShare({
@@ -4431,7 +4365,7 @@
                   float surge = smoothstep(.58,.96,packet)*(1.-smoothstep(.96,1.,packet));
                   float spill = pow(1.-d, 2.);
                   float fade = smoothstep(-64.,-12.,stripe.y);
-                  vec3 light = hue*(.34+.32*boost+.46*surge)*spill;
+                  vec3 light = hue*(.34+.96*boost+.46*surge)*spill;
                   light += mix(hue,vec3(1.),.62)*core*(.44+.29*surge);
                   gl_FragColor = vec4(light,fade);
                 }`,
@@ -4925,7 +4859,7 @@
                 state === "play"
                   ? 0.014 +
                     Math.min(1, (speed - 13) / 20) * 0.085 +
-                    boostPower * 0.16
+                    (reduceMotion.matches ? 0 : boostPower * 0.16)
                   : 0;
               parts.lines.mat.opacity +=
                 (want - parts.lines.mat.opacity) * Math.min(1, dt * 3);
@@ -5022,6 +4956,7 @@
           menuLift = Math.max(0, 0.52 - slope * depth);
         }
         new ResizeObserver(placeMenuShip).observe(pad);
+        let baseFov;
         function resize() {
           const rotate = landscapeMode && innerHeight > innerWidth;
           if (rotated !== rotate) resetInput();
@@ -5036,11 +4971,12 @@
           cam.aspect = w / h;
           // A shorter lens view magnifies the encounter without changing
           // obstacle positions, the spawn cadence, or turn physics.
-          cam.fov = THREE.MathUtils.lerp(
+          baseFov = THREE.MathUtils.lerp(
             72,
             54,
             THREE.MathUtils.smoothstep(cam.aspect, 0.85, 1.65),
           );
+          cam.fov = baseFov;
           cam.updateProjectionMatrix();
           cam.updateMatrixWorld();
           placeMenuShip();
@@ -5131,9 +5067,6 @@
               }
             }
             const target = steer() * 3.3;
-            boostPower +=
-              ((boostRun.active(t) ? 1 : 0) - boostPower) *
-              Math.min(1, dt * 15);
             // Scale motion and steering together. The obstacle angles and
             // distance per degree steered do not change during a boost.
             finds.tick(t, duel ? undefined : collection.qualifyForGold);
@@ -5141,7 +5074,6 @@
             const motionDt = steeringDt * (finds.power === "warp" ? 0.6 : 1);
             omega += (target - omega) * Math.min(1, steeringDt * 12);
             theta += omega * steeringDt;
-            renderBoost();
             if (inv > 0) inv -= dt;
             if (t > 2.5) {
               $("sl").style.opacity = $("sr").style.opacity = 0;
@@ -5295,6 +5227,24 @@
             pickups.update(finds.offer, t, dt, dz, reduceMotion.matches);
             setPhantom(finds.power === "phantom");
             showPower();
+          }
+          // Flight speed follows input instantly. Only the visuals ease in/out.
+          const flying = state === "play" && !finds.bonus;
+          const targetPower = flying && boostRun.active(t) ? 1 : 0;
+          boostPower += (targetPower - boostPower) * Math.min(1, dt * 15);
+          if (!flying || Math.abs(targetPower - boostPower) < 0.005)
+            boostPower = targetPower;
+          const rush = reduceMotion.matches ? 0 : boostPower;
+          const fov = baseFov + 6 * rush;
+          if (cam.fov !== fov) {
+            cam.fov = fov;
+            cam.updateProjectionMatrix();
+          }
+          if (streaks) {
+            streaks.visible = rush > 0;
+            const uniforms = streaks.material.uniforms;
+            uniforms.strength.value = rush;
+            uniforms.clock.value = t;
           }
           art.update(dt, dz);
           document.body.classList.toggle("in-run", state === "play");

@@ -103,9 +103,9 @@ window.NeonRailVisuals = (() => {
           jet = uv;
           float t = uv.y;
           float outer = abs(position.x);
-          float run = t * (.72 + .78 * thrust) * (1. - outer*.27);
+          float run = t * (.72 + 1.43 * thrust) * (1. - outer*.27);
           float center = position.x * width;
-          float spread = (.048 - outer*.011) * (1.-.46*t);
+          float spread = (.048 + .015*thrust - outer*.011) * (1.-(.46-.14*thrust)*t);
           vec3 pos = vec3(center + uv.x*spread, position.y, position.z+run);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pos,1.);
         }`,
@@ -117,9 +117,9 @@ window.NeonRailVisuals = (() => {
           float fade = 1.-smoothstep(.02,1.,jet.y);
           float x = abs(jet.x);
           float flow = .93 + .07*cos(36.*jet.y - 26.*clock);
-          float plasma = exp(-4.*x) * fade;
-          float core = (1.-smoothstep(.03,.21,x)) * fade * fade;
-          vec3 beam = tint * plasma * (1.1+thrust) + vec3(.80,.95,1.) * core * (1.+.45*thrust);
+          float plasma = exp((-4.+.35*thrust)*x) * fade;
+          float core = (1.-smoothstep(.03,.21,x)) * fade * mix(fade,1.,thrust);
+          vec3 beam = tint * plasma * (1.1+1.5*thrust) + vec3(.80,.95,1.) * core * (1.+.45*thrust);
           // A single material keeps all eight effects aligned to the nozzles.
           float u = jet.y;
           float wave = 32.*u - clock*18.;
@@ -233,5 +233,76 @@ window.NeonRailVisuals = (() => {
     });
   }
 
-  return { orbit, exhaust, heart, diamond };
+  // One batch of thin quads in clip space. Each head accelerates toward a
+  // screen edge. Fade the tails before they reach the ship or the next gap.
+  function speedTrails(THREE, count) {
+    const positions = [], corners = [], indices = [];
+    for (let i = 0; i < count; i++) {
+      const angle = i * 2.399963; // golden angle, evenly spread at either count
+      const x = Math.cos(angle), y = Math.sin(angle);
+      const edge = Math.max(Math.abs(x), Math.abs(y));
+      const phase = Math.random();
+      const n = i * 4;
+      for (let j = 0; j < 4; j++) {
+        positions.push(x / edge, y / edge, phase);
+        corners.push(j & 1, j < 2 ? -1 : 1);
+      }
+      indices.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(corners, 2));
+    geometry.setIndex(indices);
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        primary: { value: new THREE.Color() },
+        secondary: { value: new THREE.Color() },
+        clock: { value: 0 },
+        strength: { value: 0 },
+      },
+      vertexShader: `
+        uniform float clock;
+        uniform vec3 primary, secondary;
+        varying vec3 tint;
+        varying vec2 trail;
+        varying vec2 screenPos;
+        void main() {
+          float seed = position.z;
+          float phase = fract(seed + clock * (.65 + .5 * fract(seed * 53.)));
+          float head = .31 + 1.18 * phase * phase;
+          float span = (.25 + .35 * fract(seed * 17.)) * (.45 + phase);
+          float radius = max(.16, head - (1. - uv.x) * span);
+          float size = fract(seed * 31.);
+          float width = (.002 + .008 * size * size) * phase * (.2 + uv.x);
+          vec2 dir = position.xy;
+          screenPos = dir * radius + vec2(-dir.y, dir.x) * uv.y * width;
+          trail = uv;
+          tint = mix(primary, secondary, seed * seed * .85);
+          gl_Position = vec4(screenPos, 0., 1.);
+        }`,
+      fragmentShader: `
+        uniform float strength;
+        varying vec3 tint;
+        varying vec2 trail;
+        varying vec2 screenPos;
+        void main() {
+          float fade = smoothstep(.4, .93, length(screenPos))
+                     * (1. - smoothstep(.57, .86, screenPos.y));
+          float core = 1. - abs(trail.y);
+          float alpha = fade * strength * core * trail.x * trail.x;
+          gl_FragColor = vec4(tint + vec3(.65 * core * trail.x), alpha);
+        }`,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.visible = false;
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 2;
+    return mesh;
+  }
+
+  return { orbit, exhaust, heart, diamond, speedTrails };
 })();

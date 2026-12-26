@@ -5,7 +5,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 ## How to play
 
 - **Steer:** hold the left or right side of the screen (or use ← →).
-- **Boost:** Hold the left and right sides together, or hold B or Space, for up to 2.4 seconds at double speed. Release to stop. All coloured walls must be dodged.
+- **Boost:** Hold both sides of the screen, B or Space for double speed. Release to stop and hold again immediately. All coloured walls must be dodged.
 - **Gems:** collect 5 to charge a shield that saves you from one crash.
 - **Hearts:** collect up to five per run. Spend one to continue after crashing.
 
@@ -84,7 +84,13 @@ Built with [Three.js](https://threejs.org/) r128, self-hosted in `vendor/`. No b
 
 A loading screen covers the page until the scene is complete, for up to 8 seconds after loading starts. Frost, Aurora and Acid recolour the painted sky and the city lights in the shader, and Aurora adds moving curtains of light. The ship reflects a small generated picture of the active theme. The skyline banks gently while the rail and obstacles still rotate with steering. Sunset’s sky and sun follow the skyline, and its towers use a separate dusk haze so the windows remain visible. Paired rail lights and face trims are visual only; obstacle generation, and obstacle geometry are unchanged. If the art is unavailable, the game keeps its built-in visuals.
 
-Boost travels at 2× speed while you hold both sides of the screen (or B or Space), for up to 2.4 seconds. Lift either finger to stop immediately and steer with the other. Recharge takes 5 seconds from the end of Boost. Clean gates cleared during Boost give a bonus point. The meter shows boost time, and the result lists boost time and bonus points. The Velocity unlock counts gates cleared, not bonus points. Ship colour follows the theme; all walls must be dodged.
+### Hold to Boost
+
+Flight and steering run at 2× speed for as long as you hold opposite sides of the screen or hold B or Space. Lift either finger to steer with the other. Boost is available again immediately. Clean boosted gates still give one extra point. Velocity unlock progress counts gates cleared. Results show total boosted time and bonus points.
+
+The right-side 2× indicator lights up during Boost. The camera widens, theme-coloured streaks move outward, rail lights brighten and the engine trails extend. Reduced motion disables the new speed streaks and camera change. The jet effect follows the Sound switch and stays audible when only music is muted. Pause, a crash or losing focus cancels the hold. The Rabbit Hole suspends Boost along with the run clock.
+
+Run `node scripts/check-boost.js` to check long holds, immediate restarts, jet playback, touch combinations and collision sweeps.
 
 ### Level soundtracks
 

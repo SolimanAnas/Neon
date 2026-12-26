@@ -1,42 +1,84 @@
 const assert = require("node:assert/strict");
-const {
-  Boost,
-  DURATION,
-  RECHARGE,
-  hasChord,
-  sweptHit,
-} = require("../boost.js");
+const { Boost, createJet, hasChord, sweptHit } = require("../boost.js");
 const levels = require("../levels.js");
 const b = new Boost();
-assert.equal(b.trigger(1), true);
+assert.equal(b.advance(0, 1), 1);
+assert.equal(b.trigger(1, "touch"), true);
 assert.equal(b.advance(1, 2), 2);
-assert.equal(b.trigger(2), false);
-assert.equal(b.fraction(1), 1);
-assert(b.fraction(2) < 1);
-assert(Math.abs(b.advance(2, 4) - (2 + DURATION - 1)) < 1e-9);
-assert(Math.abs(b.total - DURATION) < 1e-9);
-assert.equal(b.active(1 + DURATION), false);
-assert.equal(b.trigger(1 + DURATION + RECHARGE), true);
-b.stop(10);
-assert.equal(b.active(10), false);
-assert.equal(b.trigger(10), false);
+assert.equal(b.trigger(2, "key:b"), false);
+assert.equal(b.release(2, "key:b"), false);
+assert.equal(b.active(61), true);
+assert.equal(b.advance(2, 61), 118);
+assert.equal(b.total, 60);
+assert.equal(b.release(61, "touch"), true);
+assert.equal(b.active(61), false);
+assert.equal(b.trigger(61, "key:b"), true);
+assert.equal(b.release(61, "touch"), false);
+assert.equal(b.advance(61, 61.25), 0.5);
+assert.equal(b.stop(61.25), true);
+assert.equal(b.stop(61.25), false);
+assert.equal(b.advance(61.25, 62), 0.75);
+assert.equal(b.total, 60.25);
+
+// A hold crossing only part of a frame earns only that much time.
 b.reset();
 assert.equal(b.total, 0);
-assert.equal(b.ready, 0);
-// A release only cancels the input that actually started the Boost.
-assert.equal(b.trigger(12, "touch"), true);
-assert.equal(b.release(12.1, "key:b"), false);
-assert.equal(b.active(12.1), true);
-assert.equal(b.advance(12, 12.25), 0.5);
-assert.equal(b.release(12.25, "touch"), true);
-assert.equal(b.active(12.25), false);
-assert.equal(b.advance(12.25, 12.5), 0.25);
-assert.equal(b.total, 0.25);
-assert.equal(b.trigger(12.25 + RECHARGE - 0.01, "touch"), false);
-assert.equal(b.trigger(12.25 + RECHARGE, "key:b"), true);
-assert.equal(b.release(18, "touch"), false);
-assert.equal(b.release(18, "key:b"), true);
-assert.equal(b.active(18), false);
+assert.equal(b.trigger(0.25, "key: "), true);
+assert.equal(b.release(0.75, "key: "), true);
+assert.equal(b.advance(0, 1), 1.5);
+assert.equal(b.active(0.24), false);
+assert.equal(b.active(0.25), true);
+assert.equal(b.active(0.75), false);
+assert.equal(b.total, 0.5);
+b.trigger(1, "touch");
+b.reset();
+assert.equal(b.active(1), false);
+assert.equal(b.trigger(0, "touch"), true);
+
+// A looping jet is created only once per hold. Reuse the buffer across
+// immediate restarts and stop the old voice even when the game is paused.
+const voices = [];
+let buffers = 0;
+const param = { setValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} };
+const context = {
+  sampleRate: 44100,
+  currentTime: 0,
+  createBuffer(channels, length) {
+    buffers++;
+    const samples = new Float32Array(length);
+    return { getChannelData: () => samples };
+  },
+  createBufferSource() {
+    const source = {
+      playbackRate: param,
+      connect: (node) => node,
+      start(time) { this.started = time; },
+      stop(time) { this.stopped = time; },
+    };
+    voices.push(source);
+    return source;
+  },
+  createBiquadFilter: () => ({ frequency: param, connect: (node) => node }),
+  createGain: () => ({ gain: param, connect() {} }),
+};
+const jet = createJet(context);
+jet(false);
+jet(true);
+context.currentTime = 9;
+jet(true);
+assert.equal(voices.length, 1);
+assert.equal(voices[0].loop, true);
+assert.equal(voices[0].started, 0);
+assert.equal(voices[0].stopped, undefined);
+assert(voices[0].buffer.getChannelData(0).every(Number.isFinite));
+jet(false);
+assert(voices[0].stopped > 9 && voices[0].stopped <= 9.2);
+jet(true);
+assert.equal(voices[1].started, 9);
+assert.equal(buffers, 1);
+jet(false, true);
+assert(voices[1].stopped <= 9.03);
+
 const fingers = (...p) =>
   new Map(p.map(([side, finger], i) => [i, { side, finger }]));
 assert.equal(hasChord(fingers([-1, true], [-1, true])), false);
@@ -49,5 +91,5 @@ assert.equal(sweptHit(-2, 1, 0.4, 0, 0, 0.1), false);
 assert(levels.get("starter").start >= 12.4);
 assert(levels.get("cruise").start > levels.get("starter").start);
 console.log(
-  "2× motion timing, cooldown, chord rules, collision sweep and early-level pace passed.",
+  "2× held motion, instant retrigger, jet playback, chord rules, collision sweep and early-level pace passed.",
 );
