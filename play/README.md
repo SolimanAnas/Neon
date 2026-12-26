@@ -5,7 +5,7 @@
 | Field                 | Suggested entry                               |
 | --------------------- | --------------------------------------------- |
 | App name              | Neon Rail                                     |
-| Developer contact     | Soliman Ana                                   |
+| Developer contact     | Soliman Anas                                  |
 | Support email         | solimananas.dev@gmail.com                     |
 | App type and category | Game · Arcade                                 |
 | Privacy policy        | Use the deployed HTTPS URL for `privacy.html` |
