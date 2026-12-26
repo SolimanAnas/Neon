@@ -1,289 +1,473 @@
-// Vice Coast: procedural waterfront scenery for the existing flight camera.
+// Vice Coast. All coordinates are in rail units. Only the scenery moves:
+// flight, rewards and the course generator never consume this world's seed.
 (function (root) {
   "use strict";
+
+  const LOOP = 168, WATER = -5.4;
+  const noise = `
+    float hash(vec2 p) {
+      vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
+      q += dot(q, q.yzx + 33.33);
+      return fract((q.x + q.y) * q.z);
+    }
+    float soft(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3. - 2. * f);
+      return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x),
+                 mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y);
+    }`;
+
+  // Sky and ocean share one continuous horizon, sun direction and surface.
+  // Work in the banking backdrop's coordinates, independent of aspect ratio.
+  const backdrop = `
+    varying vec3 ray, eye;
+    uniform float clock, travel;
+    const vec2 SUN = vec2(-.132, .158);
+    ${noise}
+    vec3 sky(vec2 p) {
+      float h = p.y;
+      vec3 c = mix(vec3(1., .73, .51), vec3(.95, .407, .48), smoothstep(.01, .23, h));
+      c = mix(c, vec3(.305, .233, .485), smoothstep(.16, .45, h));
+      c = mix(c, vec3(.042, .065, .22), smoothstep(.36, .71, h));
+      float r = length(p - SUN);
+      c += vec3(.31, .18, .035) * exp(-5.2 * r);
+      c += vec3(.29, .30, .09) * exp(-26. * abs(r - .079));
+      c = mix(c, mix(vec3(1., .78, .32), vec3(1., 1., .84), smoothstep(.08, .232, h)),
+              1. - smoothstep(.078, .080, r));
+
+      // Thin banks of cirrus, with warm light caught under their edges.
+      vec2 q = vec2(p.x * 4.7 + .007 * clock, h * 29.);
+      q.y += .43 * soft(q * .53) + p.x * .72;
+      float cloud = .60 * soft(q) + .28 * soft(q * 2.4) + .12 * soft(q * 5.);
+      #ifndef COMPACT
+        cloud += .056 * (soft(q * 11.) - .5);
+      #endif
+      float wisp = smoothstep(.47, .72, cloud) * (1. - smoothstep(.25, .63, h));
+      c = mix(c, mix(vec3(1., .685, .475), vec3(.53, .235, .42), smoothstep(.56, .78, cloud)),
+              wisp * (.12 + .52 * smoothstep(.073, .22, r)));
+      vec2 cell = p * 66.;
+      float star = hash(floor(cell) + 4.);
+      float spot = length(fract(cell) - .5);
+      c += smoothstep(.31, .59, h) * smoothstep(.92, 1., star) * (1. - smoothstep(.01, .104, spot));
+
+      // Two distant strips of skyline around the entrance to the bay.
+      float coast = smoothstep(.068, .37, abs(p.x + .04));
+      for (int i = 0; i < 2; i++) {
+        vec2 block = vec2(p.x * (66. - float(i) * 20.), float(i));
+        float k = hash(floor(block));
+        float roof = .005 + (.026 + .08 * coast) * k * (1. - float(i) * .32);
+        roof += .009 * step(.86, k) * step(abs(fract(block.x) - .5), .22);
+        vec3 city = mix(vec3(.745, .374, .463), vec3(.365, .236, .412), float(i));
+        city += vec3(.39, .24, .11) * (1. - coast) * .72;
+        c = mix(c, city, 1. - smoothstep(roof - .001, roof + .001, h));
+      }
+      return c;
+    }
+
+    vec3 ocean(vec2 p) {
+      float h = -p.y;
+      // Project onto the sea without a second scene render. Compress the
+      // ripples at the horizon and broaden the path of reflected sunlight.
+      float range = (eye.y - (${WATER})) / max(.025, h);
+      vec2 uv = vec2(eye.x + p.x * range, range);
+      float t = clock * .46;
+      vec2 wave = vec2(uv.x * .92, uv.y * 4.4);
+      float swell = soft(wave * .23 + t);
+      float ripple = soft(wave + vec2(t, 2.1 * swell)) - .5;
+      #ifndef COMPACT
+        ripple += (soft(wave * 2.7 - t) - .5) * .47;
+      #endif
+      float cut = smoothstep(.033, .19, h);
+      ripple *= cut;
+      float chop = (swell - .5) * cut;
+      vec3 c = mix(vec3(.85, .43, .49), vec3(.082, .68, .70), smoothstep(.0, .14, h + ripple * .07));
+      c = mix(c, vec3(.015, .087, .21), smoothstep(.163, .66, h + .08 * chop));
+      c *= 1. + ripple * .50 + chop * .21;
+
+      // Broken pastel reflections run along the two hotel fronts. Keep
+      // their phase aligned with the quay as it passes and wraps.
+      float side = abs(uv.x);
+      float quay = range - eye.z + travel + (p.x < 0. ? 6. : 0.) + 1.9 * ripple;
+      float stripe = fract(quay / 14.);
+      float glow = smoothstep(4.5, 12., side + 4.6 * ripple) * smoothstep(.03, .16, h);
+      if (p.x < 0.) glow *= smoothstep(26., 31., abs(mod(quay, ${LOOP}.0) - 77.));
+      vec3 light = mix(vec3(.12, .89, .90), vec3(1., .33, .566), step(.5, fract(quay / 28.)));
+      c = mix(c, vec3(.08, .114, .285), glow * .70);
+      c += light * glow * (.11 + .75 * smoothstep(.17, .57, ripple + .20 * chop)
+            + .36 * exp(-27. * abs(stripe - .25)));
+      float reflected = abs(p.x - SUN.x + ripple * .155 + chop * .064);
+      float width = .050 + h * .115;
+      float path = exp(-reflected / width);
+      c += vec3(.86, .28, .05) * path * .70;
+      float glint = smoothstep(.16, .66, path + .86 * ripple - .56 * h);
+      c = mix(c, vec3(1., .74, .34) + vec3(.18, .22, .36) * path, glint);
+      return c;
+    }
+    void main() {
+      vec2 p = ray.xy / max(.01, -ray.z);
+      vec3 c = p.y >= 0. ? sky(p) : ocean(p);
+      // The outer corners stay in blue hour behind the flight HUD.
+      c *= 1. - .21 * smoothstep(.45, .92, length(p));
+      gl_FragColor = vec4(c + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
+    }`;
+
+  // One indexed batch for the whole marina. Origin belongs to the object,
+  // not its corners, so even a long yacht crosses the loop intact.
+  const vertex = `
+    attribute vec3 tint;
+    attribute vec2 tag;
+    uniform float travel;
+    varying vec3 colour;
+    varying vec2 st;
+    varying float kind, depth, distanceToWrap;
+    varying vec3 place;
+    void main() {
+      vec3 p = position;
+      distanceToWrap = mod(tag.x + travel + 131., ${LOOP}.0);
+      p.z += distanceToWrap - 131. - tag.x;
+      st = uv;
+      kind = tag.y;
+      depth = -p.z;
+      place = p;
+      #ifdef MIRROR
+        p.y = 2. * ${WATER} - p.y;
+      #endif
+      colour = tint;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+    }`;
+  const surface = `
+    varying vec3 colour;
+    varying vec2 st;
+    varying float kind, depth, distanceToWrap;
+    ${noise}
+    vec3 facade(vec3 c) {
+      vec2 pane = fract(st);
+      vec2 box = abs(pane - .5);
+      float aa = clamp(depth * .00125, .008, .13);
+      float window = (1. - smoothstep(.336 - aa, .358 + aa, box.x)) *
+                     (1. - smoothstep(.255 - aa, .278 + aa, box.y));
+      float room = hash(floor(st) + floor(c.rb * 53.));
+      vec3 glass = mix(vec3(.073, .074, .183), vec3(.258, .28, .433), pane.y);
+      glass = mix(glass, mix(vec3(.98, .54, .405), vec3(1., .93, .63), room),
+        smoothstep(.68, .83, room));
+      glass *= .79 + .21 * step(.045, box.x);
+      vec3 wall = c * (.55 + .34 * pane.y);
+      wall *= 1. - .32 * smoothstep(.91, .96, pane.y);
+      wall = mix(wall, glass, window);
+      wall *= .65 + .35 * smoothstep(0., 5., st.y);
+      wall += vec3(.19, .072, .018) * smoothstep(.75, 1., pane.y) * window;
+      wall *= 1. - .23 * step(.48, box.x);
+      vec3 tube = kind < 1.5 ? vec3(.12, .89, 1.) : vec3(1., .20, .51);
+      float ribbon = abs(fract(st.y / 3.) - .03);
+      wall += tube * (.52 * exp(-12. * ribbon) + .96 * (1. - smoothstep(.004, .019, ribbon)));
+      return wall;
+    }
+    void main() {
+      vec3 c = colour;
+      if (kind > 3.5) {
+        // Neon blade on the corner, with a stepped sunburst inlay.
+        float x = abs(st.x - .5), y = st.y;
+        float stepTop = .97 - floor(8. * x) * .031;
+        float line = abs(fract(st.x * 5.) - .5);
+        float bar = smoothstep(.05, .078, y) * (1. - smoothstep(stepTop, stepTop + .01, y));
+        c = vec3(.155, .076, .20) + c * bar * (.82 * exp(-5. * line) + .36 * (1. - smoothstep(.06, .15, line)));
+      } else if (kind > 2.5) {
+        // Tapered split palm leaflets run down both sides of a curved rib.
+        float crossLeaf = abs(st.x);
+        float blade = fract(st.y * 23. - 1.44 * crossLeaf + .13 * sign(st.x));
+        if (crossLeaf > .13 && blade < (.036 + .44 * crossLeaf) * smoothstep(.01, .14, crossLeaf)) discard;
+        c *= .66 + .32 * blade + .19 * step(st.x, 0.);
+        c += vec3(.11, .079, .01) * (1. - smoothstep(.02, .075, crossLeaf));
+      } else if (kind > .5) {
+        c = facade(c);
+      }
+      float mist = smoothstep(22., 130., depth);
+      c = mix(c, vec3(.89, .472, .556), mist * .78);
+      c *= 1. - .29 * (1. - smoothstep(6., 23., depth));
+      gl_FragColor = vec4(c, smoothstep(0., 16., distanceToWrap));
+    }`;
+
+  // The larger profile reuses the same buffers below the waterline.
+  // Short, broken reflections need neither a second camera nor a render target.
+  const reflection = `
+    varying vec3 colour, place;
+    varying float kind, distanceToWrap;
+    uniform float clock;
+    ${noise}
+    void main() {
+      float h = max(0., place.y - (${WATER}));
+      float wave = soft(vec2(place.x * 1.6, h * 8. - place.z * .79 + clock * .78));
+      float fade = exp(-h * .265) * smoothstep(0., 16., distanceToWrap);
+      float strength = mix(.79, .55 * smoothstep(.21, .72, wave), smoothstep(.08, .72, h));
+      vec3 tint = mix(vec3(.035, .08, .18), colour, kind > .5 ? .16 : .52);
+      gl_FragColor = vec4(tint, strength * fade);
+    }`;
+
   function make(THREE, { lowMemory }) {
     const group = new THREE.Group();
     group.visible = false;
-    const clock = { value: 0 },
-      travel = { value: 0 };
-    const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(126, 32, 20),
+    const travel = { value: 0 }, clock = { value: 0 };
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(135, 20, 12),
       new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-        fragmentShader: `varying vec3 v;
- float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
- void main(){vec3 d=normalize(v);float h=d.y,a=atan(d.x,-d.z);
- vec3 c=mix(vec3(.99,.55,.37),vec3(.72,.29,.49),smoothstep(-.025,.24,h));c=mix(c,vec3(.14,.19,.40),smoothstep(.18,.66,h));c=mix(c,vec3(.025,.065,.16),smoothstep(.62,1.,h));
- float sun=acos(clamp(dot(d,normalize(vec3(-.19,.075,-1.))),-1.,1.));
- c+=vec3(.22,.11,.015)*exp(-sun*6.0);
- c=mix(c,vec3(1.,.87,.56),1.-smoothstep(.071,.074,sun));
- float n=noise(vec2(a*4.,h*39.))+noise(vec2(a*10.,h*74.))*.35;
- float cloud=smoothstep(.67,1.06,n)*smoothstep(.11,.17,h)*(1.-smoothstep(.36,.56,h));
- c=mix(c,vec3(.28,.13,.30),cloud*.62);c+=vec3(.25,.09,.09)*cloud*(1.-smoothstep(.22,.5,h));
- gl_FragColor=vec4(c,1.);}`,
-      }),
-    );
+        uniforms: { travel, clock },
+        defines: lowMemory ? { COMPACT: 1 } : {},
+        side: THREE.BackSide, depthWrite: false,
+        vertexShader: `
+          varying vec3 ray, eye;
+          void main() {
+            eye = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);
+            ray = position - eye;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+            gl_Position.z = gl_Position.w;
+          }`,
+        fragmentShader: backdrop,
+      }));
     sky.renderOrder = 2;
     group.add(sky);
-    const ocean = new THREE.Mesh(
-      new THREE.PlaneGeometry(280, 280),
-      new THREE.ShaderMaterial({
-        uniforms: { clock, travel },
-        vertexShader: `varying vec3 v,eye;void main(){v=(modelMatrix*vec4(position,1.)).xyz;eye=(viewMatrix*vec4(v,1.)).xyz;gl_Position=projectionMatrix*vec4(eye,1.);}`,
-        fragmentShader: `varying vec3 v,eye;uniform float clock,travel;
- float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
- void main(){float dist=length(eye),z=v.z-travel;
- float wave=sin(z*1.7+sin(v.x*.4)*2.+clock*.4)*.5+.5;
- float ripple=noise(vec2(v.x*.65,z*2.9+clock*.3));
- vec3 c=mix(vec3(.025,.14,.20),vec3(.10,.43,.47),smoothstep(.10,.92,wave*.55+ripple*.45));
- float sun=exp(-abs(v.x+.19*dist)*.24)*pow(max(.0,wave*.75+ripple*.25),3.)*(.55+.45*smoothstep(0.,80.,dist));
- c+=vec3(.95,.44,.18)*sun*.72;
- float coastal=exp(-abs(abs(v.x)-12.)*.29)*pow(ripple,4.);
- c+=mix(vec3(.1,.88,.85),vec3(.95,.2,.52),step(0.,v.x))*coastal*.65;
- c=mix(c,vec3(.44,.25,.36),smoothstep(70.,125.,dist));gl_FragColor=vec4(c,1.);}`,
-      }),
-    );
-    ocean.rotation.x = -Math.PI / 2;
-    ocean.position.set(0, -8.3, -60);
-    ocean.renderOrder = 1;
-    group.add(ocean);
-    // Vertex-colored batches: one draw call per repeated waterfront block.
-    let seed = 313;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const mat = new THREE.ShaderMaterial({
-      side: THREE.DoubleSide,
-      vertexColors: true,
-      vertexShader: `varying vec3 col;varying float f;void main(){col=color;vec4 eye=modelViewMatrix*vec4(position,1.);f=length(eye.xyz);gl_Position=projectionMatrix*eye;}`,
-      fragmentShader: `varying vec3 col;varying float f;void main(){gl_FragColor=vec4(mix(col,vec3(.52,.29,.39),smoothstep(42.,130.,f)*.84),1.);}`,
-    });
-    const palette = [0xab6177, 0x568e96, 0xc28a73, 0x82749c, 0x527b9f];
-    const neon = [0x64fff1, 0xff72b5, 0xffe8a4, 0x67ddff];
-    const color = (hex, m = 1) => {
-      const c = new THREE.Color(hex).convertLinearToSRGB();
-      return [Math.min(1, c.r * m), Math.min(1, c.g * m), Math.min(1, c.b * m)];
-    };
-    const rows = [];
-    for (let row = 0; row < (lowMemory ? 7 : 9); row++) {
-      const pos = [],
-        cols = [];
-      function tri(a, b, c, hex, m = 1) {
-        const q = color(hex, m);
-        pos.push(...a, ...b, ...c);
-        cols.push(...q, ...q, ...q);
-      }
-      function quad(a, b, c, d, hex, m) {
-        tri(a, b, c, hex, m);
-        tri(a, c, d, hex, m);
-      }
-      function box(x, y, z, w, h, d, hex) {
-        const a = x - w / 2,
-          b = x + w / 2,
-          c = y + h,
-          e = z - d / 2,
-          f = z + d / 2;
-        quad([a, y, f], [b, y, f], [b, c, f], [a, c, f], hex, 1);
-        quad([b, y, e], [a, y, e], [a, c, e], [b, c, e], hex, 0.7);
-        quad([a, y, e], [a, y, f], [a, c, f], [a, c, e], hex, 0.76);
-        quad([b, y, f], [b, y, e], [b, c, e], [b, c, f], hex, 0.85);
-        quad([a, c, e], [a, c, f], [b, c, f], [b, c, e], hex, 1.06);
-      }
-      function palm(x, z, h, lean) {
-        let base = -7.6;
-        const centers = [];
-        const segments = lowMemory ? 5 : 7;
-        for (let i = 0; i <= segments; i++) {
-          const t = i / segments;
-          centers.push([x + lean * t * t, base + h * t, z + 0.5 * t * t]);
-        }
-        for (let i = 0; i < segments; i++) {
-          let a = centers[i],
-            b = centers[i + 1],
-            r = 0.19 - (0.075 * i) / segments;
-          for (let k = 0; k < 6; k++) {
-            let u = (k * Math.PI) / 3,
-              v = ((k + 1) * Math.PI) / 3;
-            quad(
-              [a[0] + r * Math.cos(u), a[1], a[2] + r * Math.sin(u)],
-              [a[0] + r * Math.cos(v), a[1], a[2] + r * Math.sin(v)],
-              [
-                b[0] + r * 0.92 * Math.cos(v),
-                b[1],
-                b[2] + r * 0.92 * Math.sin(v),
-              ],
-              [
-                b[0] + r * 0.92 * Math.cos(u),
-                b[1],
-                b[2] + r * 0.92 * Math.sin(u),
-              ],
-              0x432a3c,
-              0.8 + 0.13 * (k % 3),
-            );
-          }
-        }
-        const p = centers[segments];
-        const fronds = lowMemory ? 7 : 10;
-        for (let k = 0; k < fronds; k++) {
-          const a = (k * 2 * Math.PI) / fronds + rnd() * 0.24,
-            l = 2.9 + rnd() * 1.6;
-          const point = (t) => [
-            p[0] + Math.cos(a) * l * t,
-            p[1] + Math.sin(Math.PI * t) * 1.05 - 0.95 * t * t,
-            p[2] + Math.sin(a) * l * t,
-          ];
-          for (let j = 0; j < segments; j++) {
-            const t = j / segments,
-              u = (j + 1) / segments,
-              A = point(t),
-              B = point(u),
-              w = 0.52 * Math.sin(Math.PI * (t + 0.07)) * (1 - t * 0.35),
-              w2 = 0.52 * Math.sin(Math.PI * (u + 0.07)) * (1 - u * 0.35);
-            for (const sign of [-1, 1]) {
-              const C = [
-                  A[0] - Math.sin(a) * w * sign,
-                  A[1] - 0.22,
-                  A[2] + Math.cos(a) * w * sign,
-                ],
-                D = [
-                  B[0] - Math.sin(a) * w2 * sign,
-                  B[1] - 0.22,
-                  B[2] + Math.cos(a) * w2 * sign,
-                ];
-              quad(
-                A,
-                B,
-                D,
-                C,
-                sign > 0 ? 0x183c48 : 0x102b37,
-                0.88 + (j % 3) * 0.06,
-              );
-            }
-          }
-        }
-      }
-      function hotel(x, z, w, d, h, side, i) {
-        const b = -7.6,
-          c = palette[i % palette.length],
-          n = neon[i % neon.length];
-        box(x, b, z, w, h, d, c);
-        box(x, b + h, z, w * 0.72, 1.25, d * 0.77, c);
-        box(x, b + h + 1.25, z, w * 0.44, 1.0, d * 0.49, c);
-        box(x, b + h + 0.03, z, w * 1.05, 0.16, d * 1.05, n);
-        box(x, b + h + 0.37, z, w * 0.87, 0.08, d * 0.92, n);
-        box(x, b + h + 1.25, z, w * 0.76, 0.1, d * 0.8, n);
-        box(x, b + 0.3, z, w + 1.1, 0.45, d + 0.65, 0x49465c);
-        for (let floor = 1; floor < h / 1.45; floor++) {
-          let y = b + floor * 1.45;
-          box(x, y, z, w * 1.018, 0.09, d * 1.018, 0xffddca);
-          for (let k = 0; k < Math.floor(w - 0.5); k += lowMemory ? 2 : 1) {
-            if ((floor + k + i) % 5 === 0) continue;
-            const gx = x - w / 2 + 0.55 + k;
-            if (gx > x + w / 2 - 0.25) continue;
-            box(
-              gx,
-              y + 0.22,
-              z + d / 2 + 0.022,
-              0.49,
-              0.68,
-              0.048,
-              (floor + k + i) % 3 ? 0x25445b : 0xffd48f,
-            );
-          }
-          for (let k = 0; k < Math.floor(d - 0.5); k += lowMemory ? 2 : 1) {
-            if ((floor + k + i) % 4 === 0) continue;
-            box(
-              x - side * (w / 2 + 0.026),
-              y + 0.22,
-              z - d / 2 + 0.55 + k,
-              0.046,
-              0.68,
-              0.55,
-              (floor + k) % 3 ? 0x284258 : 0xf9b77d,
-            );
-          }
-        }
-        // Vertical central Art Deco fin, horizontal balcony strips.
-        box(x, b + 0.8, z + d / 2 + 0.18, 0.7, h - 1.0, 0.38, c);
-        box(x, b + 1.1, z + d / 2 + 0.42, 0.15, h - 1.6, 0.13, n);
-        box(x - 0.3, b + 1.1, z + d / 2 + 0.42, 0.07, h - 1.6, 0.11, n);
-        box(x + 0.3, b + 1.1, z + d / 2 + 0.42, 0.07, h - 1.6, 0.11, n);
-        for (let j = 0; j < 3; j++)
-          box(
-            x,
-            b + 1.35 + j * 0.34,
-            z + d / 2 + 0.24,
-            w * 0.77,
-            0.12,
-            0.12,
-            n,
-          );
-      }
-      for (const side of [-1, 1]) {
-        const x = side * 18.0;
-        box(x, -8.4, 0, 13, 0.8, 17.9, 0x504259);
-        box(side * 11.6, -7.64, 0, 1.3, 0.16, 17.9, 0x957381);
-        box(side * 11.0, -7.48, 0, 0.11, 0.09, 17.9, 0x63fce0);
-        const h = 6.8 + rnd() * 9.0;
-        if ((row + (side === 1 ? 1 : 0)) % 4 !== 3)
-          hotel(
-            side * (16.8 + rnd() * 2.2),
-            -1.5,
-            5.7 + rnd() * 2.5,
-            7.5,
-            h,
-            side,
-            row + (side === 1 ? 2 : 0),
-          );
-        if (row % 2 === 0)
-          hotel(side * 26.8, 4.8, 6.8, 7.8, 13 + rnd() * 8.0, side, row + 3);
-        palm(side * 12.0, 4.3 + rnd() * 2, 10.6 + rnd() * 3.2, side * 0.9);
-        if ((row + side) % 3 !== 0)
-          palm(side * 12.7, -7.6 + rnd() * 3, 9.5 + rnd() * 3.3, -side * 0.8);
-        // Low marina craft outside the flight corridor.
-        if (row % 2 === 0) {
-          let xx = side * 7.6;
-          box(xx, -8.1, -5, 1.35, 0.5, 4.8, 0xe5e0d9);
-          box(xx, -7.6, -5, 1.03, 0.6, 2.2, 0xffe3c4);
-          box(xx, -7.0, -4.7, 0.9, 0.17, 1.0, 0x2f6685);
-          box(xx, -6.83, -4.7, 0.05, 1.0, 0.05, 0xeee9d2);
-        }
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
-      g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, mat);
-      m.position.z = 12 - row * 18;
-      m.frustumCulled = false;
-      group.add(m);
-      rows.push(m);
+
+    let seed = 957, origin = 0;
+    function random() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
     }
+    const pos = [], uv = [], tint = [], tag = [], indices = [];
+    function quad(a, b, c, d, colour, shade = 1, kind = 0, w = 1, h = 1, y = 0) {
+      const n = pos.length / 3;
+      pos.push(...a, ...b, ...c, ...d);
+      const x = kind === 3 ? -1 : 0;
+      uv.push(x, y, w, y, w, y + h, x, y + h);
+      const channel = shift => Math.min(255, Math.round((colour >> shift & 255) * shade));
+      const r = channel(16), g = channel(8), bValue = channel(0);
+      for (let i = 0; i < 4; i++) {
+        tint.push(r, g, bValue);
+        tag.push(origin, kind);
+      }
+      indices.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    }
+
+    // Blocks only need the side facing the water and the end facing the
+    // player. Cap visible terraces and overhangs from the rail's height.
+    function block(x, y, z, w, h, d, colour, kind = 0, lit = false) {
+      const left = x - Math.sign(x) * w / 2, right = 2 * x - left;
+      const front = z + d / 2, back = z - d / 2, top = y + h;
+      const floors = Math.max(1, Math.round(h / 1.38));
+      quad([left,y,front], [right,y,front], [right,top,front], [left,top,front],
+        colour, lit ? 1 : .72, kind, Math.round(w / 1.16), floors);
+      quad([left,y,back], [left,y,front], [left,top,front], [left,top,back],
+        colour, 1, kind, Math.round(d / 1.16), floors);
+      const cap = top < 1.62 ? top : y;
+      quad([left,cap,front], [right,cap,front], [right,cap,back], [left,cap,back],
+        colour, lit ? 1 : top < 1.62 ? 1.06 : .52);
+    }
+    const aqua = 0x64fffa, pink = 0xff79b0, gold = 0xffd49e;
+    function hotel(side, z, index, height, far) {
+      origin = z;
+      const type = index % 3;
+      const neon = index % 2 ? pink : aqua;
+      const colour = [0x93a6bc, 0xef9f93, 0xe2b8a9, 0x73babf, 0xd395ac][index % 5];
+      const w = far ? 10 : 7 + type, d = far ? 12 : 10 + type;
+      const x = side * ((far ? 25 : 13.35) + w / 2 + random() * 1.45);
+      const base = WATER + .64;
+      block(x, base, z, w, height, d, far ? 0x776b93 : colour, 1 + index % 2);
+      const roof = base + height;
+      const ribbon = (y, width, depth, col = neon) =>
+        block(x, y, z, width + .18, .115, depth + .18, col, 0, true);
+      ribbon(roof, w, d);
+      if (far) {
+        block(x, roof, z, w * .57, 1.5 + type, d * .8, 0x78648a);
+        if (type) block(x, roof + 1.5, z, .14, 4, .18, gold);
+        return;
+      }
+
+      // Stepped wedding-cake parapets, balcony lips and a vertical blade.
+      for (let k = 1; k <= type + 1; k++) {
+        const width = w - 1.52 * k, depth = d - 1.65 * k;
+        const y = roof + .11 + (k - 1) * .82;
+        block(x, y, z, width, .81, depth, colour);
+        ribbon(y + .68, width, depth, k === 2 ? gold : neon);
+      }
+      const edge = x - side * (w / 2 + .33);
+      const corner = z + d / 2 - 1.52;
+      const crown = roof + 1.3 + type;
+      block(edge, base, corner, .82, crown - base, 1.72, 0x533354);
+      const a = edge - .412, b = edge + .412, face = corner + .87;
+      quad([a,base,face], [b,base,face], [b,crown,face], [a,crown,face], neon, 1, 4);
+      if (type === 1) {
+        block(x, roof + 1.5, z, 2.8, 1.7, 3, colour);
+        block(x, roof + 3.2, z, 3, .15, 3.2, gold, 0, true);
+        block(x, roof + 3.3, z, .105, 2.65, .105, 0x4a325e);
+        block(x, roof + 5.92, z, .18, .16, .18, pink, 0, true);
+      }
+      for (const offset of [-.59, 0, .59]) {
+        const top = crown + (offset ? -.24 : .36);
+        block(edge - side * .45, base + 1, corner + offset, .11, top - base - 1, .135,
+          offset ? neon : gold, 0, true);
+      }
+      if (!lowMemory) {
+        ribbon(roof - .44, w, d);
+        for (let y = base + 3; y < roof - 1; y += 4.1) {
+          block(x, y, z, w + .64, .25, d + .55, colour);
+          ribbon(y + .205, w + .64, d + .55);
+        }
+        block(x, base + 2.2, z, w + 1.32, .29, d + .95, 0x613450);
+        ribbon(base + 2.47, w + 1.32, d + .95, gold);
+      }
+    }
+
+    // Each palm has a bent, narrowing trunk and an umbrella of arched
+    // ribbons. Split leaflets are cut by the shader, not individual meshes.
+    function palm(x, z, height, size) {
+      origin = z;
+      const side = Math.sign(x), lean = side * (.6 + 1.04 * random());
+      const base = WATER + .56;
+      const bend = (t) => x - lean * (2 * t - t * t);
+      const wood = (t, s) => [bend(t) + s * (.195 - .103 * t), base + t * height, z];
+      for (let i = 0; i < 5; i++) {
+        const t = i / 5, u = (i + 1) / 5;
+        quad(wood(t,-1), wood(t,1), wood(u,1), wood(u,-1), 0x331e35);
+        if (!lowMemory)
+          quad(wood(t,-side), wood(t,-side * .63), wood(u,-side * .63), wood(u,-side), 0xb15c58);
+      }
+      const leaves = lowMemory ? 8 : 12, steps = lowMemory ? 4 : 6;
+      const angle = random() * 6.28;
+      for (let i = 0; i < leaves; i++) {
+        const a = angle + i * 2.4;
+        const high = i % 3;
+        const span = (3.45 - high * .59 + random() * .53) * size;
+        const lift = (2.1 + high * 1.44 + random()) * size;
+        const dx = Math.cos(a), dz = Math.sin(a);
+        const leaf = (t, sign) => {
+          const width = (.02 + .385 * Math.sin(Math.PI * Math.pow(t, .86))) * size * sign;
+          return [
+            bend(1) + dx * t * span - dz * width,
+            base + height + lift * t - 4.26 * size * t * t + width * dx,
+            z + dz * t * span + dx * width,
+          ];
+        };
+        for (let j = 0; j < steps; j++) {
+          const t = j / steps, u = (j + 1) / steps;
+          quad(leaf(t,-1), leaf(t,1), leaf(u,1), leaf(u,-1),
+            high === 2 ? 0x216064 : 0x103044, .78 + high * .12, 3, 1, 1 / steps, t);
+        }
+      }
+    }
+
+    // Hull, tapered glass decks, radar post and navigation lights.
+    function yacht(x, z, scale, sail) {
+      origin = z;
+      const tier = (y, w, length, top, beam, end, colour) => {
+        const bottom = WATER + y * scale, roof = WATER + top * scale;
+        const ring = (y, width, l) => [[-1,-3], [1,-3], [1,l * .52], [.34,l], [-.34,l], [-1,l * .52]]
+          .map(([a,b]) => [x + a * width * scale, y, z + b * scale]);
+        const a = ring(bottom, w, length), b = ring(roof, beam, end);
+        for (let i = 1; i < 6; i++) {
+          const j = (i + 1) % 6;
+          quad(a[i], a[j], b[j], b[i], colour, [.85, .84, 1., .74, .86, .73][i]);
+        }
+        quad(b[0], b[1], b[2], b[5], colour);
+        quad(b[5], b[2], b[3], b[4], colour);
+      };
+      tier(0, .92, 3.6, .24, 1.08, 4.3, 0x1a3058);
+      tier(.24, 1.08, 4.3, .82, 1.33, 5, 0xffe3cc);
+      tier(.82, 1.24, 3.48, 1.23, 1.05, 2.27, 0x1c3960);
+      tier(1.23, 1.14, 2.56, 1.48, 1.22, 2.68, 0xffefd8);
+      if (sail) {
+        const mast = z - scale * .5;
+        const corner = [x, WATER + scale * 1.68, mast];
+        const top = [x, WATER + scale * 8, mast];
+        block(x, corner[1], mast, .054, 6.5 * scale, .054, 0x593856);
+        const f = [x + Math.sign(x) * scale * 1.32, corner[1] + .26, mast + scale * 3.15];
+        const b = [x - Math.sign(x) * scale * 1.12, corner[1], mast - scale * 2.57];
+        const half = top.map((p,i) => (p + f[i]) * .5);
+        half[0] += Math.sign(x) * scale * .31;
+        const hem = corner.map((p,i) => .90 * p + .10 * top[i]);
+        const tip = f.map((p,i) => .90 * p + .10 * half[i]);
+        quad(hem, tip, half, top, 0xffd2aa);
+        quad(corner, f, tip, hem, 0xff826e);
+        quad(corner, b, [x, top[1] - 1.6, mast], corner, 0xd6b4ca);
+        return;
+      }
+      tier(1.48, .92, 1.51, 1.95, .78, .86, 0x29516d);
+      tier(1.95, .93, 1.24, 2.1, .96, 1.3, gold);
+      block(x, WATER + scale * 2, z - scale, .064, scale * 1.54, .07, 0x615379);
+      block(x, WATER + scale * 2.5, z - scale, .75, .11, .22, 0xfff8e2);
+      block(x, WATER + scale * 2.1, z + scale * .33, .43, .28, .41, 0xdfbeaa);
+      block(x, WATER + scale * 3.5, z - scale, .18, .14, .18, pink, 0, true);
+      if (!lowMemory) {
+        for (const s of [-1,1])
+          for (let j = -2; j < 3; j++)
+            block(x + s * 1.25 * scale, WATER + .52 * scale, z + j * scale, .08, .12, .44, 0x303353);
+      }
+    }
+
+    for (const side of [-1, 1]) {
+      // Leave gaps in the street for the harbour, with taller towers
+      // farther inland. Stagger the two banks of the channel.
+      const heights = side > 0
+        ? [11, 20, 0, 12, 17, 8, 0, 19, 12, 0, 14, 10]
+        : [14, 0, 11, 15, 0, 0, 0, 0, 10, 16, 9, 0];
+      for (let i = 0; i < 12; i++) {
+        const z = -14 * i + (side < 0 ? 6 : 0);
+        const n = side < 0 ? i + 1 : i;
+        if (side < 0 && i >= 4 && i <= 7) {
+          if (i === 5) yacht(-12.2, z - 5, .91, true);
+          if (i === 7) yacht(-20, z, 1.3, false);
+          continue;
+        }
+        origin = z;
+        block(side * 24.5, WATER, z, 28, .66, 14.02, 0x3c355c);
+        block(side * 10.46, WATER + .46, z, .12, .09, 14.02, n % 2 ? pink : aqua, 0, true);
+        if (heights[i]) hotel(side, z, n, heights[i], false);
+        if (i % (lowMemory ? 4 : 2) === 0)
+          hotel(side, z - 5, n + 1, 18 + 12 * random(), true);
+        if (i % 3 === (side > 0 ? 2 : 1))
+          yacht(side * 8.52, z, .83 + random() * .36, i === 8 || i === 10);
+        palm(side * 11.5, z + 4.2, 9 + random() * 6.5, 1);
+        if (!lowMemory) {
+          // Illuminated bollards along the promenade.
+          origin = z;
+          for (const at of [z - 4.4, z + 2.5]) {
+            block(side * 10.76, WATER + .65, at, .18, .66, .18, 0x221939);
+            block(side * 10.76, WATER + 1.31, at, .2, .23, .2, gold, 0, true);
+          }
+        }
+        if (!lowMemory && i % 3 === 0) palm(side * 11.7, z - 3.4, 8 + random() * 2, .67);
+      }
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, data, size] of [["position", pos, 3], ["uv", uv, 2], ["tag", tag, 2]])
+      geometry.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
+    geometry.setAttribute("tint", new THREE.Uint8BufferAttribute(tint, 3, true));
+    geometry.setIndex(indices);
+    const marina = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+      uniforms: { travel }, vertexShader: vertex, fragmentShader: surface,
+      side: THREE.DoubleSide, transparent: true,
+    }));
+    marina.renderOrder = -2;
+    marina.frustumCulled = false;
+    group.add(marina);
+    if (!lowMemory) {
+      const mirror = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+        uniforms: { travel, clock }, defines: { MIRROR: 1 },
+        vertexShader: vertex, fragmentShader: reflection,
+        side: THREE.DoubleSide, transparent: true, depthWrite: false,
+      }));
+      mirror.renderOrder = -1;
+      mirror.frustumCulled = false;
+      group.add(mirror);
+    }
+
     return {
       group,
-      rows,
-      clock,
-      travel,
-      triangles: rows.reduce(
-        (n, m) => n + m.geometry.attributes.position.count / 3,
-        0,
-      ),
-      show(on) {
-        group.visible = on;
-      },
+      show(on) { group.visible = on; },
       update(dt, dz, calm) {
-        travel.value = (travel.value + dz) % 162;
+        travel.value = (travel.value + dz) % LOOP;
         if (!calm) clock.value = (clock.value + dt) % 3600;
-        for (const m of rows) {
-          m.position.z += dz;
-          if (m.position.z > 30) m.position.z -= rows.length * 18;
-        }
       },
     };
   }
-  const api = { make };
+  const api = { make, LOOP };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonVice = api;
 })(typeof window !== "undefined" ? window : globalThis);

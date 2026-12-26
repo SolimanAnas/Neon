@@ -35,6 +35,10 @@ same("Total XP", "إجمالي الخبرة");
 same("Gems earned", "الجواهر المكتسبة");
 same("Next world: Tokyo · Rank 10", "العالم التالي: طوكيو · الرتبة 10");
 assert(read("home.css").includes('[lang="ar"] #lifeHud, [lang="ar"] .side'));
+same("Reach rank 15 to unlock Vice Coast.", "صل إلى الرتبة 15 لتفتح فايس كوست.");
+same("Next world: Vice Coast · Rank 15", "العالم التالي: فايس كوست · الرتبة 15");
+same("2 XP to Hologram + Vice Coast + 15 gems", "باقٍ \u20662 XP\u2069 للحصول على هولوغرام + فايس كوست + 15 جوهرة");
+same("Rank up! · Hologram paint, Vice Coast world unlocked", "رتبة جديدة! · فتحت طلاء هولوغرام، عالم فايس كوست");
 same("Rank 9 · Navigator", "الرتبة 9 · ملّاح");
 same("2 XP to Tokyo + 15 gems", "باقٍ \u20662 XP\u2069 للحصول على طوكيو + 15 جوهرة");
 same("Rank up! · Tokyo world, Hologram paint unlocked", "رتبة جديدة! · فتحت عالم طوكيو، طلاء هولوغرام");
@@ -67,4 +71,3 @@ for (const name of ["privacy", "support", "testers"]) {
 const date = (name) => read(name).match(/datetime="([\d-]+)"/)[1];
 assert.equal(date("privacy-ar.html"), date("privacy.html"), "policy dates differ");
 console.log(`Arabic: ${found.size} texts covered; numbers, unlocks and nicknames passed.`);
-same("Next world: Vice Coast · Rank 15", "العالم التالي: فايس كوست · الرتبة 15");

@@ -98,25 +98,24 @@ body.art-logo #menu #logo {
 #levelDots .active { background: var(--a); box-shadow: 0 0 9px var(--a); }
 #themes {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px 5px;
+  grid-template-columns: repeat(8, auto);
   justify-content: space-between;
-  width: min(100%, 344px);
+  width: min(100%, 408px);
   margin: 4px auto 0;
 }
 #themes button {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 3px;
-  min-height: 42px;
-  font-size: clamp(11px, 1.55cqh, 13px);
+  gap: 6px;
+  min-height: 52px;
+  font-size: clamp(11px, 3.06cqw, 13px);
   font-weight: 600;
   line-height: 1.1;
   border-radius: 10px;
 }
 #themes i {
-  width: 21px;
+  width: 24px;
   aspect-ratio: 1;
   border-radius: 50%;
   background:
@@ -323,7 +322,7 @@ body.art-logo #menu #logo {
   .home-top { grid-template-columns: 1fr 1.2fr minmax(238px, 1.45fr); }
   .pilot-bar { grid-column: 1/-1; }
   #themes { margin: 0 auto; }
-  #themes button { font-size: clamp(11px, 1.55cqw, 13px); min-height: 44px; }
+  #themes button { font-size: clamp(11px, 1.23cqw, 12px); min-height: 44px; }
   #themes i { width: 20px; }
   #menu #shipName { font-size: 13px; }
   body.art-logo #menu #logo { --logo-w: min(23cqw, 205px); }
@@ -367,6 +366,12 @@ body.art-logo #menu #logo {
   #dailySheet p { grid-column: 1; margin: 4px 0; }
   #dailySheet #streak { grid-area: 2 / 2 / span 3; margin: 0; }
   #dailySheet .btns { grid-column: 1/-1; margin-top: 10px; }
+}
+@container ((orientation: landscape) and (max-height: 640px) and (max-width: 859px)) or
+    (max-width: 439px) {
+  #themes { grid-template-columns: repeat(4, 1fr); }
+  #themes button { min-height: 40px; gap: 3px; font-size: 11px; }
+  #themes i { width: 18px; }
 }
 @container (orientation: landscape) and (max-width: 675px) {
   #menu .home-dock { grid-template-columns: minmax(198px, 1fr) 1fr 82px; }
