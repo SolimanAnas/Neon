@@ -86,11 +86,11 @@ A loading screen covers the page until the scene is complete, for up to 8 second
 
 ### Hold to Boost
 
-Flight and steering run at 2× speed for as long as you hold opposite sides of the screen or hold B or Space. Lift either finger to steer with the other. Boost is available again immediately. Clean boosted gates still give one extra point. Velocity unlock progress counts gates cleared. Results show total boosted time and bonus points.
+Flight and steering run at 2× speed for as long as you hold opposite sides of the screen or hold B or Space. Lift either finger to steer with the other. Boost is available again immediately. Clean boosted gates still give one extra point. Velocity unlock progress counts gates cleared. Results show total boosted time and bonus points. Boost missions earn one credit for every three seconds of actual boosted flight in a run (15 seconds for the daily goal and 105 seconds across runs for the weekly goal), including continuous holds. Rapid taps without flight earn nothing. Existing mission credits remain valid.
 
 The right-side 2× indicator lights up during Boost. The camera widens, theme-coloured streaks move outward, rail lights brighten and the engine trails extend. Reduced motion disables the new speed streaks and camera change. The jet effect follows the Sound switch and stays audible when only music is muted. Pause, a crash or losing focus cancels the hold. The Rabbit Hole suspends Boost along with the run clock.
 
-Run `node scripts/check-boost.js` to check long holds, immediate restarts, jet playback, touch combinations and collision sweeps.
+Run `node scripts/check-boost.js` to check long holds, immediate restarts, mission credit timing, jet playback, touch combinations and collision sweeps.
 
 ### Level soundtracks
 

@@ -2604,7 +2604,6 @@
             !boostRun.trigger(t, source)
           )
             return;
-          pilot.earn("boost");
           renderBoost();
         }
 
@@ -5071,6 +5070,10 @@
             // distance per degree steered do not change during a boost.
             finds.tick(t, duel ? undefined : collection.qualifyForGold);
             const steeringDt = boostRun.advance(previousTime, t);
+            // A credit is three seconds of actual normal-course Boost. The
+            // revive, pause and Rabbit Hole branches never advance this clock.
+            for (let credits = boostRun.takeMissionCredits(); credits > 0; credits--)
+              pilot.earn("boost");
             const motionDt = steeringDt * (finds.power === "warp" ? 0.6 : 1);
             omega += (target - omega) * Math.min(1, steeringDt * 12);
             theta += omega * steeringDt;

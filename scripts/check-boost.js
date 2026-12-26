@@ -10,6 +10,8 @@ assert.equal(b.release(2, "key:b"), false);
 assert.equal(b.active(61), true);
 assert.equal(b.advance(2, 61), 118);
 assert.equal(b.total, 60);
+assert.equal(b.takeMissionCredits(), 20);
+assert.equal(b.takeMissionCredits(), 0);
 assert.equal(b.release(61, "touch"), true);
 assert.equal(b.active(61), false);
 assert.equal(b.trigger(61, "key:b"), true);
@@ -19,6 +21,7 @@ assert.equal(b.stop(61.25), true);
 assert.equal(b.stop(61.25), false);
 assert.equal(b.advance(61.25, 62), 0.75);
 assert.equal(b.total, 60.25);
+assert.equal(b.takeMissionCredits(), 0);
 
 // A hold crossing only part of a frame earns only that much time.
 b.reset();
@@ -34,6 +37,36 @@ b.trigger(1, "touch");
 b.reset();
 assert.equal(b.active(1), false);
 assert.equal(b.trigger(0, "touch"), true);
+
+// Mission credit follows actual movement, never gesture count or idle time.
+b.reset();
+for (let i = 0; i < 100; i++) {
+  assert.equal(b.trigger(0, "touch"), true);
+  assert.equal(b.release(0, "touch"), true);
+}
+assert.equal(b.takeMissionCredits(), 0);
+assert.equal(b.advance(0, 10), 10);
+assert.equal(b.takeMissionCredits(), 0);
+b.trigger(10, "touch");
+assert.equal(b.advance(10, 11.25), 2.5);
+b.release(11.25, "touch");
+assert.equal(b.takeMissionCredits(), 0);
+assert.equal(b.advance(11.25, 20), 8.75);
+b.trigger(20, "key:b");
+assert.equal(b.advance(20, 21.75), 3.5);
+assert.equal(b.takeMissionCredits(), 1);
+// No advance while paused, reviving or in a Rabbit Hole: no extra credit.
+assert.equal(b.takeMissionCredits(), 0);
+assert.equal(b.advance(21.75, 27.75), 12);
+assert.equal(b.takeMissionCredits(), 2);
+assert.equal(b.takeMissionCredits(), 0);
+b.reset();
+assert.equal(b.takeMissionCredits(), 0);
+b.trigger(0, "touch");
+for (let frame = 1; frame <= 180; frame++) {
+  b.advance((frame - 1) / 60, frame / 60);
+  assert.equal(b.takeMissionCredits(), frame === 180 ? 1 : 0);
+}
 
 // A looping jet is created only once per hold. Reuse the buffer across
 // immediate restarts and stop the old voice even when the game is paused.
@@ -91,5 +124,5 @@ assert.equal(sweptHit(-2, 1, 0.4, 0, 0, 0.1), false);
 assert(levels.get("starter").start >= 12.4);
 assert(levels.get("cruise").start > levels.get("starter").start);
 console.log(
-  "2× held motion, instant retrigger, jet playback, chord rules, collision sweep and early-level pace passed.",
+  "2× held motion, instant retrigger, mission credits, jet playback, chord rules, collision sweep and early-level pace passed.",
 );

@@ -26,7 +26,7 @@
   const goals = [
     ["gates", "Clear gates without a hit", 20, 160],
     ["gems", "Collect gems", 8, 50],
-    ["boost", "Activate Boost", 5, 35],
+    ["boost", "Boost flight · 3s per credit", 5, 35],
     ["power", "Catch power-ups", 3, 20],
     ["seconds", "Fly unassisted · seconds", 60, 480],
     ["fast", "Clear gates during Boost", 6, 40],

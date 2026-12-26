@@ -9,6 +9,7 @@
       this.start = 0;
       this.end = 0;
       this.total = 0;
+      this.missionCredits = 0;
       this.source = null;
     }
     trigger(now, source = null) {
@@ -29,6 +30,14 @@
       );
       this.total += boosted;
       return to - from + boosted;
+    }
+    // Credit actual run-clock Boost time, not input events. Partial holds
+    // accumulate across a run; a continuing life keeps the same total.
+    takeMissionCredits() {
+      const earned = Math.floor((this.total + 1e-9) / 3);
+      const pending = Math.max(0, earned - this.missionCredits);
+      this.missionCredits += pending;
+      return pending;
     }
     release(now, source) {
       if (this.source !== source) return false;
