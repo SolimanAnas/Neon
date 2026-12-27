@@ -468,13 +468,35 @@ for (const lowMemory of [false, true]) {
   console.log("Vice Coast: " + triangles + " marina triangles, " + coast.group.children.length + " draws, clear corridor and motion settings passed.");
 }
 
-// Frost adds two draws without touching the city's geometry or depth pass.
+// Frost reuses one valley mesh for its mirrored lake.
 const frost = require("../frost.js");
 assert(shell.includes('src="frost.js"') && worker.includes('"frost.js"'));
 for (const lowMemory of [false, true]) {
   const alpine = frost.make(THREE, { lowMemory });
   const [peaks, flakes] = alpine.group.children;
-  assert.equal(alpine.group.children.length, 2);
+  assert.equal(alpine.group.children.length, lowMemory ? 5 : 6);
+  const [, , sky, banks, reflection] = alpine.group.children;
+  const { distanceZ, field } = sky.material.uniforms;
+  assert(field.value.isDataTexture);
+  assert.equal(banks.material.uniforms.distanceZ, distanceZ);
+  if (!lowMemory) assert.equal(reflection.geometry, banks.geometry);
+  assert(alpine.group.children.at(-1).isPoints);
+  const bank = banks.geometry.attributes;
+  for (const attr of Object.values(bank)) {
+    assert(attr.array.every(Number.isFinite));
+    assert.equal(attr.count, bank.position.count);
+  }
+  assert(banks.geometry.index.count / 3 < (lowMemory ? 17000 : 33000));
+  const anchors = new Set();
+  for (let i=0;i<bank.position.count;i++) {
+    const z = bank.tag.getX(i);
+    if (z === 0) assert(bank.position.getZ(i) < -65);
+    else {
+      anchors.add(z);
+      assert(Math.abs(bank.position.getX(i)) > 6);
+    }
+  }
+  assert.equal(anchors.size, 16);
   assert(peaks.isMesh && flakes.isPoints);
   const { position, color } = peaks.geometry.attributes;
   assert(position.count / 3 < (lowMemory ? 2000 : 7000));
@@ -491,6 +513,8 @@ for (const lowMemory of [false, true]) {
   assert.equal(travel.value, 1);
   alpine.update(.25, 1, true);
   assert(!flakes.visible && peaks.visible);
+  assert.equal(distanceZ.value, 44);
+  assert.equal(sky.material.uniforms.time, time);
   assert.equal(time.value, .25);
   assert.equal(travel.value, 1);
   alpine.update(.25, 1, false);
@@ -854,9 +878,8 @@ for (const lowMemory of [false, true]) {
     assert(!tokyoWorld.group.visible && !tokyoWorld.weather.visible);
     assert(!marsWorld.group.visible && !marsWorld.weather.visible);
     assert(!parts.vice.group.visible);
-    assert.equal(parts.scenery.visible, skyStatus === "ok");
-    assert.equal(gridGroup.visible, skyStatus === "failed");
-    assert(parts.city.visible);
+    assert(parts.scenery.visible && !gridGroup.visible);
+    assert(!parts.city.visible && !parts.sky.visible && !classes.has("art-wait"));
     assert(context.frozen.value && alpine.group.visible && parts.frost === alpine);
     context.themeKey = "mid";
     vm.runInContext(code, context);
@@ -871,6 +894,12 @@ for (const lowMemory of [false, true]) {
     vm.runInContext(code, context);
     assert(parts.sunset === valley && valley.group.visible && !refinery.group.visible);
     context.window = {};
+    parts.frost = undefined;
+    context.themeKey = "frost";
+    vm.runInContext(code, context);
+    assert(!context.frozen.value && parts.city.visible);
+    assert.equal(parts.scenery.visible, skyStatus === "ok");
+    assert.equal(gridGroup.visible, skyStatus === "failed");
     parts.saturn = undefined;
     context.themeKey = "saturn";
     vm.runInContext(code, context);
