@@ -8,6 +8,7 @@ const root = path.join(__dirname, "..");
 const files = [
   "visuals.js",
   "city.js",
+  "frost.js",
   "vice.js",
   "assets/models/ship-arrow.glb",
   "assets/models/ship-interceptor.glb",
@@ -219,6 +220,8 @@ assert(depth.renderOrder < standard.renderOrder);
 const palettes = new Set();
 for (const theme of ["mid", "aurora", "frost", "acid", "sun", "tokyo", "mars", "vice"]) {
   standard.userData.setTheme(theme);
+  const finishes = ["frost", "mid", "aurora", "acid", "sun"];
+  assert.equal(standard.material.uniforms.finish.value, finishes.indexOf(theme) + 1);
   palettes.add(standard.material.uniforms.wall.value.getHexString());
   assert.equal(standard.geometry, geometry);
 }
@@ -409,11 +412,41 @@ for (const lowMemory of [false, true]) {
   console.log("Vice Coast: " + triangles + " marina triangles, " + coast.group.children.length + " draws, clear corridor and motion settings passed.");
 }
 
+// Frost adds two draws without touching the city's geometry or depth pass.
+const frost = require("../frost.js");
+assert(shell.includes('src="frost.js"') && worker.includes('"frost.js"'));
+for (const lowMemory of [false, true]) {
+  const alpine = frost.make(THREE, { lowMemory });
+  const [peaks, flakes] = alpine.group.children;
+  assert.equal(alpine.group.children.length, 2);
+  assert(peaks.isMesh && flakes.isPoints);
+  const { position, color } = peaks.geometry.attributes;
+  assert(position.count / 3 < (lowMemory ? 2000 : 7000));
+  assert.equal(position.count, color.count);
+  assert.equal(color.itemSize, 4);
+  assert(position.array.every(Number.isFinite) && color.array.every(Number.isFinite));
+  assert.deepEqual(position.array,
+    frost.make(THREE, { lowMemory }).group.children[0].geometry.attributes.position.array);
+  for (let i = 0; i < position.count; i++)
+    assert(position.getZ(i) < -65, "the ridge stays behind all nearby towers");
+  assert(flakes.geometry.attributes.position.count <= (lowMemory ? 600 : 1200));
+  const { time, travel } = flakes.material.uniforms;
+  alpine.update(.25, 43, false);
+  assert.equal(travel.value, 1);
+  alpine.update(.25, 1, true);
+  assert(!flakes.visible && peaks.visible);
+  assert.equal(time.value, .25);
+  assert.equal(travel.value, 1);
+  alpine.update(.25, 1, false);
+  assert(flakes.visible);
+  console.log("Frost: " + position.count / 3 + " mountain triangles, snowfall and reduced motion passed.");
+}
+
 // Deliberately fail the legacy sky texture; the actual visibility logic must
 // keep the procedural worlds visible, disable the legacy grid, and restore Frost.
 {
   const vm = require("node:vm");
-  const start = shell.indexOf("// Defer the canyon and weather buffers");
+  const start = shell.indexOf('if (themeKey === "frost" && parts.scenery');
   const end = shell.indexOf("\n          }\n\n          function crash", start);
   assert(start >= 0 && end > start);
   const code = "{\n" + shell.slice(start, end) + "\n}";
@@ -423,7 +456,8 @@ for (const lowMemory of [false, true]) {
     const gridGroup = { visible: true };
     const classes = new Set(["art-wait"]);
     const context = vm.createContext({
-      parts, scene, THREE, lowMemory: true, window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice },
+      parts, scene, THREE, lowMemory: true, frozen: {}, iceMap: {},
+      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost },
       gridGroup, T: { grid: true }, themeKey: "frost", status: { sky: skyStatus },
       reduceMotion: { matches: false },
       document: {
@@ -436,6 +470,8 @@ for (const lowMemory of [false, true]) {
     });
     vm.runInContext(code, context);
     assert.equal(parts.tokyo, undefined, "Frost leaves Tokyo unallocated");
+    const alpine = parts.frost;
+    assert(context.frozen.value && alpine.group.visible);
     assert.equal(parts.mars, undefined, "Frost leaves the canyon unallocated");
     context.themeKey = "tokyo";
     vm.runInContext(code, context);
@@ -447,6 +483,7 @@ for (const lowMemory of [false, true]) {
     assert(classes.has("art-scenery") && !classes.has("art-wait"));
     context.themeKey = "mars";
     vm.runInContext(code, context);
+    assert(!context.frozen.value && !alpine.group.visible);
     const marsWorld = parts.mars;
     assert.equal(marsWorld.group.parent, parts.scenery);
     assert.equal(marsWorld.weather.parent, scene);
@@ -461,7 +498,7 @@ for (const lowMemory of [false, true]) {
     assert(parts.vice.group.visible && parts.scenery.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     vm.runInContext(code, context);
-    assert.equal(parts.scenery.children.length, 3, "reuse a single Tokyo, waterfront and canyon");
+    assert.equal(parts.scenery.children.length, 4, "reuse one group per world");
     context.themeKey = "mars";
     vm.runInContext(code, context);
     assert.equal(parts.mars, marsWorld);
@@ -475,6 +512,7 @@ for (const lowMemory of [false, true]) {
     assert.equal(parts.scenery.visible, skyStatus === "ok");
     assert.equal(gridGroup.visible, skyStatus === "failed");
     assert(parts.city.visible);
+    assert(context.frozen.value && alpine.group.visible && parts.frost === alpine);
     context.window = {};
     parts.vice = undefined;
     context.themeKey = "vice";
@@ -485,7 +523,7 @@ for (const lowMemory of [false, true]) {
   // If procedural construction itself fails, retain the original fallback.
   const parts = {scenery:{visible:false}};
   const gridGroup = {visible:false};
-  vm.runInNewContext(code,{parts,gridGroup,window:{},T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
+  vm.runInNewContext(code,{parts,gridGroup,frozen:{},window:{},T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
   assert(!parts.scenery.visible && gridGroup.visible);
   console.log("Tokyo, Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
 }

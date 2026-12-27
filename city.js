@@ -4,7 +4,7 @@
   // wall, sky reflection, neon trim, warm rooms, distance haze, sign light
   const palette = {
     mid: [0x0a1230, 0x3f7dff, 0x2fd8ff, 0xffc987, 0x18367f, 0x9a6bff],
-    frost: [0x122132, 0x9fc9ea, 0xb4f2ff, 0xffe2b0, 0x466a8a, 0xa88fff],
+    frost: [0x0c1d39, 0x75b9ec, 0x84eeff, 0xffda99, 0x5279ac, 0xb499ff],
     aurora: [0x051a24, 0x37c79c, 0x46ffb4, 0xe8f2bd, 0x1d6660, 0x9a78ff],
     acid: [0x170d2c, 0xb9d94a, 0xc6ff3d, 0xd9b4ff, 0x40305c, 0x8d5cff],
     tokyo: [0x150b22, 0xff6fb0, 0xff5fae, 0xffc27a, 0x4a2450, 0x3fe0ff],
@@ -37,7 +37,7 @@
       normal.push(...n);
       uv.push(u, v);
       facade.push(kind, seed);
-      span.push(w, h);
+      span.push(w, h); // Face width and distance below the roof.
       origin.push(home);
       return pos.length / 3 - 1;
     }
@@ -63,7 +63,7 @@
       ];
     };
     // One storey block. `slant` tilts its roof along x, `scale` tapers it.
-    function block(x, z, y, h, shape, kind, scale = 1, slant = 0, cap = METAL) {
+    function block(x, z, y, h, shape, kind, scale = 1, slant = 0, cap = METAL, baseSlope = 0) {
       const top = shape.map(([a, b]) => [
         x + a * scale,
         y + h + a * scale * slant,
@@ -76,15 +76,15 @@
           [bx, bz] = shape[j],
           w = Math.hypot(bx - ax, bz - az),
           out = [(bz - az) / w, 0, (ax - bx) / w],
-          low = y - GROUND;
-        const a = vertex([x + bx, y, z + bz], out, 0, low, kind, w, h);
-        vertex([x + ax, y, z + az], out, w, low, kind, w, h);
-        vertex(top[i], out, w, top[i][1] - GROUND, kind, w, h);
-        vertex(top[j], out, 0, top[j][1] - GROUND, kind, w, h);
+          ya = y + ax * baseSlope, yb = y + bx * baseSlope;
+        const a = vertex([x + bx, yb, z + bz], out, 0, yb - GROUND, kind, w, top[j][1] - yb);
+        vertex([x + ax, ya, z + az], out, w, ya - GROUND, kind, w, top[i][1] - ya);
+        vertex(top[i], out, w, top[i][1] - GROUND, kind, w, 0);
+        vertex(top[j], out, 0, top[j][1] - GROUND, kind, w, 0);
         index.push(a, a + 1, a + 2, a, a + 2, a + 3);
       }
       const first = pos.length / 3;
-      for (const p of top) vertex(p, [0, 1, 0], 0, p[1] - GROUND, cap, 1, 1);
+      for (const p of top) vertex(p, [0, 1, 0], 0, p[1] - GROUND, cap, 1, 0);
       for (let i = 1; i < n - 1; i++) index.push(first, first + i + 1, first + i);
     }
     const band = (x, z, y, shape, scale) =>
@@ -122,6 +122,12 @@
         block(x, z, y, h * 0.93, box(w * 0.5, d * 0.54), GLASS);
         band(x, z, y + h * 0.93, box(w * 0.5, d * 0.54), 1);
         block(x, z, y + h * 0.93, h * 0.07, box(w * 0.3, d * 0.3), METAL, 0.7);
+        // Paired structural piers frame the sign on the track side.
+        for (const side of [-1, 1]) {
+          const px = x - Math.sign(x) * w * 0.37, pz = z + side * d * 0.35;
+          block(px, pz, y + h * 0.34, h * 0.39, box(0.36, 0.38), METAL, 0.72);
+          band(px, pz, y + h * 0.73, box(0.26, 0.28), 1);
+        }
         sign(x, z, y + h * 0.42, w * 0.76, d, h * 0.24);
       } else if (style === 2) {
         // Twin blades with sloping roofs, joined by a lit sky bridge.
@@ -129,6 +135,12 @@
           s = box(w * 0.42, d);
         block(x - a, z, y, h, s, TRIMMED, 1, 0.9);
         block(x + a, z + 0.7, y, h * 0.8, s, TRIMMED, 1, -0.9);
+        // Follow each pitched roof with a luminous fascia.
+        for (const side of [-1, 1]) {
+          const roof = y + (side < 0 ? h : h * 0.8);
+          block(x + side * a, z + (side < 0 ? 0 : 0.7), roof, 0.18,
+            box(w * 0.42, d), LIGHT, 1, -side * 0.9, METAL, -side * 0.9);
+        }
         block(x, z + 0.3, y + h * 0.52, 0.8, box(w * 0.3, d * 0.4), GLASS);
         band(x, z + 0.3, y + h * 0.52 - 0.16, box(w * 0.3, d * 0.42), 1);
       } else {
@@ -186,7 +198,7 @@
     add("origin", origin, 1);
     g.setIndex(index);
     const names = ["wall", "reflection", "neon", "warm", "haze", "signs"];
-    const uniforms = { travel: { value: 0 } };
+    const uniforms = { finish: { value: 0 }, travel: { value: 0 } };
     for (const name of names) uniforms[name] = { value: new THREE.Color() };
     // Both passes use exactly the same coverage; zero-alpha fragments never own depth.
     const coverage = `
@@ -216,6 +228,7 @@
         gl_Position = projectionMatrix * p;
       }`,
       fragmentShader: `
+      uniform float finish;
       uniform vec3 wall, reflection, neon, warm, haze, signs;
       varying vec2 cells, size, data; varying vec3 face, eye; varying float near;
       ${coverage}
@@ -254,6 +267,35 @@
           vec3 blend = mix(c, mix(off, on, lit), .42 * (1. - service));
           c = mix(panes, blend, smoothstep(.45, 1.1, max(w.x, w.y)));
           c += reflection * rim * mix(.16, .42, smoothstep(2., 26., up));
+          // Broad reflections stay continuous across the window grid.
+          float height = up * .34 + data.y;
+          float edgeDist = min(cells.x, size.x - cells.x);
+          float bevel = 1. - smoothstep(.02, .12 + fwidth(cells.x), edgeDist);
+          float sheen = smoothstep(.1, .95, sin(height + n.x * 2.));
+          if (finish == 1.) {
+            // Cold, reflective corners and shadowed seams under each ledge.
+            float frostLine = smoothstep(.24, .49, f.y);
+            float glint = 1. - smoothstep(.0, .27, abs(look.y + n.x * .14 - .18));
+            c += reflection * (.04 + .16 * sheen + .18 * rim + .15 * glint);
+            c += neon * (.22 * bevel + .14 * glass * (1. - frostLine));
+            c += signs * service * (.12 + .16 * sheen);
+            c *= .68 + .32 * smoothstep(.15, 1., size.y);
+          } else if (finish == 2.) {
+            // Midnight: violet service floors and blue mirrored corners.
+            c += signs * service * .48 + reflection * bevel * .38;
+          } else if (finish == 3.) {
+            float curtain = sin(height + 1.6 * sin(cells.x * .85 + data.y));
+            c += mix(signs, neon, .5 + .5 * curtain) * (.08 + .25 * sheen);
+          } else if (finish == 4.) {
+            // Acid: diagonal hazard markings on mechanical floors.
+            float stripe = sin(cells.x * 6. - up * 5.);
+            float detail = 1. - smoothstep(.12, .55, fwidth(cells.x));
+            c += neon * service * (.24 + .22 * stripe * detail);
+            c += signs * bevel * .42;
+          } else if (finish == 5.) {
+            float sunset = smoothstep(.0, .85, 1. - abs(look.y) * 4.);
+            c += mix(signs * .12, warm * .46, sunset) * (.5 + .5 * n.z);
+          }
           if (kind > 3.5) {
             float edge = min(cells.x, size.x - cells.x), e = fwidth(cells.x);
             c += neon * (1. - smoothstep(.05, .07 + e * 1.4, edge)) * .85;
@@ -270,6 +312,22 @@
           float ink = step(.45, rand(dots)) * step(.14, q.x) * step(q.x, .86) * step(.2, q.y);
           float frame = 1. - step(.07, min(q.x, 1. - q.x));
           c = signs * (.22 + .95 * max(ink, frame));
+        }
+        // Snow settles on caps and spills unevenly over facade edges.
+        if (finish == 1. && (kind < 1.5 || kind > 3.5)) {
+          float crust = .16 + .06 * sin(cells.x * 4. + data.y);
+          float aa = .025 + fwidth(size.y);
+          float snow = 1. - smoothstep(crust, crust + aa, size.y);
+          // Tapered icicles under wind-loaded cornices. Fade fine tips
+          // before their spacing drops below a couple of pixels.
+          float slot = cells.x * 4.5;
+          float detail = 1. - smoothstep(.28, .72, fwidth(slot));
+          float drop = max(0., size.y - crust);
+          float reach = .12 + .62 * rand(vec2(floor(slot), 12.));
+          float tip = drop / reach + abs(fract(slot) - .5) * 2.4;
+          float ice = (1. - smoothstep(.62, 1.1, tip)) * detail;
+          c = mix(c, neon, .72 * ice);
+          c = mix(c, mix(neon, vec3(1.), .83), snow);
         }
         // Light from the streets under the cloud, then distance haze.
         c += neon * exp(-max(up - 1.6, 0.) * .30) * .26;
@@ -306,6 +364,7 @@
     depth.renderOrder = -0.6;
     mesh.add(depth);
     mesh.userData.setTheme = (key) => {
+      uniforms.finish.value = ["frost", "mid", "aurora", "acid", "sun"].indexOf(key) + 1;
       const p = palette[key] || palette.mid;
       names.forEach((name, i) => uniforms[name].value.setHex(p[i]));
     };
