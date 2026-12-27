@@ -18,7 +18,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 - [x] Gem shield
 - [x] Speed and spawn rate rise over time
 - [x] Best time saved on the device
-- [x] Touch and keyboard controls, landscape and portrait
+- [x] Touch, keyboard and [controller](#controllers) controls, landscape and portrait
 - [x] Art pack from `assets/`: textured rail, wall surfaces, gems, shield and crash effects and the logo in every theme, plus a sky, city skyline, cloud sea and 3D city towers coloured for each theme
 
 - [x] Daily Rail, challenge links and share pictures, with no server
@@ -208,6 +208,26 @@ Starter and Cruise start unlocked. Clear 10 gates in one Cruise run to unlock Ve
 ### Tilt steering
 
 Touch is the default every time the game loads. Turn on **Tilt Steering** on the home screen before pressing Play, or toggle it during a run from Pause. Adjust sensitivity in Settings or Pause. Recentering is available in Pause. Hold the phone as you normally play, then use **Recenter** to reset neutral and **Sensitivity** to change how much tilt is needed. One touch overrides tilt for steering; holding opposite sides still boosts while tilt steers. If motion access is denied or readings stop, touch and arrow keys still work. Only slider sensitivity is saved on the device.
+
+### Controllers
+
+DualShock 4, DualSense and Xbox pads work through the browser's standard Gamepad API, on the website and in the Android app. Press any button and the game picks the pad up. `gamepad.js` is a separate input adapter: it calls the same actions as touch and keys.
+
+| Action | PlayStation | Xbox |
+|---|---|---|
+| Steer | Left stick or D-pad | Left stick or D-pad |
+| Boost (hold) | R2 | RT |
+| Choose | ✕ | A |
+| Back, cancel | ○ | B |
+| Pause, resume | Options | Menu |
+| Level on the home screen, Hangar tabs | L1, R1 | LB, RB |
+| Scroll long panels | Right stick | Right stick |
+
+The stick has a dead zone and turns no faster than the arrow keys. Prompts show the right button names and hide as soon as you touch, click or type. If the pad in use disconnects during a run, the run pauses.
+
+A browser may not count a pad button as a gesture. When it keeps sound blocked, the prompt bar asks for one tap or key press. Full screen, sharing, copying and choosing a file can need a tap or a key for the same reason. Typing a nickname or pasting a backup needs a keyboard.
+
+Run `node scripts/check-gamepad.js` for the dead zone, presses, repeats, prompts and menu movement.
 
 ### Difficulty
 

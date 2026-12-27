@@ -32,6 +32,7 @@ jobs:
           node scripts/check-pilot.js
           node scripts/check-boost.js
           node scripts/check-tilt.js
+          node scripts/check-gamepad.js
           node scripts/check-fleet.js
           node scripts/check-challenge.js
           node scripts/check-combo.js

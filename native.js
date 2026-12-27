@@ -156,6 +156,8 @@
     deliver(url);
   }).catch(() => {});
   function back() {
+    // A controller's B can arrive both as Back and as a button.
+    if (root.NeonGamepad && !root.NeonGamepad.nativeBack()) return;
     const open = [...document.querySelectorAll("dialog[open]")];
     if (open.length) open.at(-1).close();
     else if (!game.back()) App.minimizeApp();
