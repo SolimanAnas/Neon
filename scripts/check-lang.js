@@ -33,6 +33,9 @@ lang.missing.clear();
 const same = (english, arabic) => assert.equal(lang.arabic(english), arabic);
 same("Total XP", "إجمالي الخبرة");
 same("Gems earned", "الجواهر المكتسبة");
+// The results count up, so every step needs the Arabic unit too.
+same("6.01s", "6.01 ث");
+same("best ×3", "الأفضل ×3");
 same("Update now · 3.2 MB", "حدّث الآن · 3.2 م.ب");
 same("Downloading update… 45%", "جارٍ تنزيل التحديث… 45%");
 same("Reach rank 35 to unlock Saturn Orbit.", "صل إلى الرتبة 35 لتفتح مدار زحل.");

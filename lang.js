@@ -92,7 +92,7 @@
     // Results
     "You lasted": "صمدت", "I lasted": "صمدتُ", "Run interrupted": "توقفت الجولة", "New best!": "رقم قياسي جديد!",
     "Run again": "العب مجددًا", "Share clip": "شارك المقطع", "Challenge a friend": "تحدّى صديقك", "Send it back": "رُدّ التحدي",
-    "Menu": "القائمة", "Continue": "متابعة", "Continue, spend one heart": "متابعة مقابل قلب واحد", "Run rewards": "مكافآت الجولة",
+    "Points": "النقاط", "Near misses": "عبور خطر", "Boost": "تيربو", "Menu": "القائمة", "Continue": "متابعة", "Continue, spend one heart": "متابعة مقابل قلب واحد", "Run rewards": "مكافآت الجولة",
     "Rank up!": "رتبة جديدة!",
     // Pause and tilt
     "Paused": "إيقاف مؤقت", "Game sound": "صوت اللعبة", "Music": "الموسيقى", "Sensitivity": "الحساسية", "Tilt sensitivity": "حساسية الإمالة",

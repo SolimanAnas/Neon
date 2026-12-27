@@ -15,8 +15,9 @@ window.NeonHangar = function (pilot, ships, loadout) {
   const bar = (value) =>
     '<div class="xp-track"><i style="width:' + value * 100 + '%"></i></div>';
 
-  function rankLine() {
-    const { rank, title, progress, need } = pilot.status();
+  function nextRank() {
+    const { rank, need } = pilot.status();
+    if (!need) return "Maximum rank reached";
     // A rank can unlock both a paint and a world.
     const next = [
       rank === 1 && "Viper",
@@ -24,10 +25,29 @@ window.NeonHangar = function (pilot, ships, loadout) {
       Object.values(worlds).find((world) => world[1] === rank + 1)?.[0],
       reward(rank + 1) + " gems",
     ].filter(Boolean).join(" + ");
+    return need + " XP to " + next;
+  }
+  function rankLine() {
+    const { rank, title, progress } = pilot.status();
     return `<div class="pilot-line"><strong>Rank ${rank} · ${title}</strong>
       <b>${gem} ${pilot.data.gems}</b></div>
       ${bar(progress)}
-      <small>${need ? need + " XP to " + next : "Maximum rank reached"}</small>`;
+      <small>${nextRank()}</small>`;
+  }
+  // The results show the rank as a badge, and the bar fills from where the run
+  // began. A new rank starts it from empty.
+  function rankCard(before, xp) {
+    const { rank, title, progress, need } = pilot.status();
+    const { threshold } = window.NeonPilot;
+    const span = need ? threshold(rank + 1) - threshold(rank) : 0;
+    const from = !need ? 1 : rank > before ? 0 : Math.max(0, progress - xp / span);
+    const tier = ["#ffd166", "#c79bff", "#5fe9ff", "#b7cbe6"][[40, 20, 10, 1].findIndex((min) => rank >= min)];
+    return `<div class="rank-card${rank > before ? " up" : ""}" style="--tier:${tier};--from:${from * 100}%">
+      <div class="rank-badge" role="img" aria-label="Rank ${rank}">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27V73L50 96 10 73V27Z"/></svg><b aria-hidden="true">${rank}</b></div>
+      <div><div class="pilot-line"><strong>${title}</strong><b>${gem} ${pilot.data.gems}</b></div>
+      ${bar(progress)}
+      <small>${nextRank()}</small></div></div>`;
   }
   function menu() {
     pilot.refresh();
@@ -318,9 +338,9 @@ window.NeonHangar = function (pilot, ships, loadout) {
         : "";
     $("runRewards").innerHTML =
       `<div class="pilot-line"><strong>Run rewards</strong>
-      <b>+${xp} XP &nbsp; +${gems} ${gem}</b></div>
+      <span class="earned"><b>+${xp} XP</b><b><bdi>+${gems}</bdi> ${gem}</b></span></div>
       ${awards.length ? "<em>" + awards.join(" · ") + "</em>" : ""}
-      ${rankLine()}${progress}`;
+      ${rankCard(before, xp)}${progress}`;
   }
   menu();
   return { menu, begin, results };

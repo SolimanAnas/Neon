@@ -312,37 +312,149 @@ body:has(#over:not(.hide)),
 html:has(#over:not(.hide)) {
   touch-action: pan-y;
 }
+/* Results: one panel, so nothing sits directly on the scenery. */
 #over .card {
+  width: min(100%, 420px);
   max-height: 100%;
   overflow-y: auto;
   touch-action: pan-y;
+  padding: 18px 16px 16px;
+  border: 1px solid #8fb6ff3d;
+  border-radius: 24px;
+  background: linear-gradient(170deg, #0d1c3cf2, #060d20f5);
+  box-shadow: 0 18px 50px #000a, inset 0 1px #ffffff1f;
 }
+#over .sub { margin: 4px 0; font-size: 14px; }
+#overLabel { letter-spacing: .06em; }
+#final { font-variant-numeric: tabular-nums; }
+#newbest { color: #ffdb78; }
+#newbest:empty { display: none; }
+#toBest {
+  height: 5px;
+  width: min(100%, 220px);
+  margin: 10px auto 6px;
+  border-radius: 9px;
+  background: #ffffff1f;
+  overflow: hidden;
+}
+#toBest[hidden] { display: none; }
+#toBest i {
+  display: block;
+  height: 100%;
+  width: calc(var(--done) * 100%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--b), var(--a));
+}
+#runStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+#runStats div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 9px 4px 8px;
+  border-radius: 14px;
+  background: #ffffff0f;
+}
+#runStats dt { font-size: 12px; color: #b3cde8; }
+#runStats dd { margin: 0; line-height: 1.15; }
+#runStats dd b { font-size: 22px; font-variant-numeric: tabular-nums; }
+#runStats dd small { margin-inline-start: 5px; font-size: 12px; font-weight: 700; color: var(--a); white-space: nowrap; }
 #runRewards {
-  max-width: 384px;
   padding: 10px 14px;
-  margin: 10px auto;
+  margin: 8px 0;
   font-size: 13px;
-  border-radius: 15px;
+  border: 0;
+  border-radius: 14px;
+  background: #ffffff0f;
 }
 #runRewards em {
   display: block;
+  margin-top: 3px;
   color: #ffdb78;
   font-style: normal;
   font-weight: bold;
 }
-#runRewards .pilot-line + .pilot-line,
-#runRewards small + small {
-  margin-top: 5px;
+.earned { display: flex; gap: 6px; }
+.earned b { padding: 1px 9px; border-radius: 99px; background: #87f3ff1f; }
+.rank-card { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.rank-card > div:last-child { flex: 1; min-width: 0; }
+.rank-badge { position: relative; flex: 0 0 52px; height: 52px; display: grid; place-items: center; }
+.rank-badge svg {
+  position: absolute;
+  inset: 0;
+  fill: color-mix(in srgb, var(--tier) 22%, #071124);
+  stroke: var(--tier);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tier) 60%, transparent));
+}
+.rank-badge b { position: relative; font: 700 20px "Chakra Petch", system-ui, sans-serif; color: var(--tier); }
+.rank-card + small { margin-top: 6px; }
+#over #overLives { margin: 8px 0 0; color: #ff9dbd; }
+/* Two main choices on top, the rest as an even row of tabs. */
+#over .btns {
+  display: grid;
+  grid-auto-flow: dense;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+#over .big { grid-column: span 3; min-width: 0; min-height: 52px; padding: 0 6px; }
+#over #continueHeart[hidden] + #again { grid-column: 1 / -1; }
+#over .tab {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 14px;
+  background: #ffffff0f;
+  color: var(--ink);
+  font: 600 13px/1.15 "Chakra Petch", system-ui, sans-serif;
+  cursor: pointer;
+}
+#over .tab[hidden] { display: none; }
+#over #shareClip[hidden] ~ .tab { grid-column: span 3; }
+#over .tab:active { background: #ffffff26; }
+#over .tab:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+#over .tab svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--a);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #runRewards i {
-    animation: earn-xp 0.65s ease-out;
-    transform-origin: left;
-  }
-  @keyframes earn-xp {
-    from {
-      transform: scaleX(0);
-    }
+  #over .card { animation: results-in .34s cubic-bezier(.2, .9, .3, 1.15) backwards; }
+  #runStats div, #runRewards, #over .btns { animation: results-rise .36s ease-out backwards; }
+  #runStats div:nth-child(1) { animation-delay: .12s; }
+  #runStats div:nth-child(2) { animation-delay: .19s; }
+  #runStats div:nth-child(3) { animation-delay: .26s; }
+  #runRewards { animation-delay: .34s; }
+  #over .btns { animation-delay: .1s; }
+  #toBest i { animation: to-best .8s .1s ease-out backwards; }
+  #newbest { animation: results-pop .5s .6s cubic-bezier(.2, .9, .3, 1.6) backwards; }
+  .rank-card .xp-track i { animation: earn-xp .8s .6s ease-out backwards; }
+  .rank-card.up .rank-badge { animation: rank-up .7s 1.2s cubic-bezier(.2, .9, .3, 1.4) backwards; }
+  @keyframes results-in { from { opacity: 0; transform: translateY(26px) scale(.96); } }
+  @keyframes results-rise { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes results-pop { from { opacity: 0; transform: scale(.6); } }
+  @keyframes to-best { from { width: 0; } }
+  @keyframes earn-xp { from { width: var(--from); } }
+  @keyframes rank-up {
+    from { transform: scale(.5) rotate(-25deg); }
+    55% { transform: scale(1.25); filter: brightness(1.8); }
+    to { transform: none; filter: none; }
   }
 }
 @container (max-width: 535px) {
@@ -360,6 +472,27 @@ html:has(#over:not(.hide)) {
 }
 @container (max-height: 600px) {
   #gearHelp:has(+ .fleet) { display: none; }
+}
+/* Small phones: the stats scroll and the buttons stay in reach. */
+@container (max-width: 374px) {
+  #runStats dd b { font-size: 19px; }
+  #runStats dd small { font-size: 11px; margin-inline-start: 3px; }
+  #over .big { font-size: 16px; }
+}
+@container (max-height: 600px) and (orientation: portrait) {
+  #over .card { padding: 10px 12px 0; }
+  #final { font-size: 38px; }
+  #over #runRewards > small { display: none; }
+  #over .btns {
+    position: sticky;
+    bottom: 0;
+    margin-inline: -12px;
+    padding: 8px 12px 10px;
+    background: #081226;
+  }
+  #over .big { min-height: 44px; }
+  #over .tab { min-height: 44px; padding: 5px 2px; font-size: 12px; }
+  #over .tab svg { width: 18px; height: 18px; }
 }
 @container (max-height: 640px) and (orientation: landscape) {
   #hangar header { padding-block: 3px; }
@@ -395,25 +528,24 @@ html:has(#over:not(.hide)) {
     width: 17px;
   }
   #over .card {
-    width: min(100%, 700px);
+    width: min(100%, 720px);
     display: grid;
-    grid-template-columns: 1fr 1.15fr;
+    grid-template-columns: 1fr 1.2fr;
     align-items: center;
-    column-gap: 12px;
+    column-gap: 16px;
+    padding: 10px 14px;
   }
-  #over .card > * {
-    grid-column: 1;
-  }
-  #over #runRewards {
-    grid-area: 1 / 2 / 9 / 3;
-    width: 100%;
-  }
+  #over .card > * { grid-column: 1; }
+  #over #runStats { grid-area: 1 / 2 / 4 / 3; align-self: end; margin: 0; }
+  #over #runRewards { grid-area: 4 / 2 / 9 / 3; margin: 6px 0 0; }
   #over .btns {
     grid-column: 1 / -1;
-    margin-top: 6px;
+    grid-template-columns: repeat(2, 1.25fr) repeat(3, 1fr);
+    margin-top: 8px;
   }
-  #over .big {
-    font-size: 16px;
-    padding-inline: 14px;
-  }
+  #over .big, #over .tab, #over #shareClip[hidden] ~ .tab { grid-column: auto; min-height: 46px; }
+  #over #continueHeart[hidden] + #again { grid-column: span 2; }
+  #over .big { font-size: 16px; }
+  #over .tab { flex-direction: row; justify-content: center; font-size: 12px; padding: 4px; }
+  #over .tab svg { width: 18px; height: 18px; flex: none; }
 }
