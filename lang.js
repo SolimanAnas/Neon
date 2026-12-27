@@ -8,7 +8,7 @@
   const words = {
     // Menu
     "Play": "العب", "Hangar": "المرآب", "Missions": "المهام", "Vault": "الخزنة",
-    "Daily": "اليومي", "Weekly": "الأسبوعي", "Settings": "الإعدادات", "Sound": "الصوت", "Sound on": "الصوت مفعّل", "Sound off": "الصوت مغلق",
+    "Daily": "اليومي", "Weekly": "الأسبوعي", "Settings": "الإعدادات", "Sound": "الصوت", "Sound on": "الصوت مفعّل", "Sound off": "الصوت مغلق", "Sound partially on": "الصوت مفعّل جزئيًا",
     "Tilt steering": "التوجيه بالإمالة", "Tilt Steering": "التوجيه بالإمالة",
     "On": "تشغيل", "Off": "إيقاف", "ON": "درع", "Theme": "العالم",
     "Loading Neon Rail": "جارٍ تحميل Neon Rail",
@@ -95,7 +95,7 @@
     "Points": "النقاط", "Near misses": "عبور خطر", "Boost": "تيربو", "Menu": "القائمة", "Continue": "متابعة", "Continue, spend one heart": "متابعة مقابل قلب واحد", "Run rewards": "مكافآت الجولة",
     "Rank up!": "رتبة جديدة!",
     // Pause and tilt
-    "Paused": "إيقاف مؤقت", "Game sound": "صوت اللعبة", "Music": "الموسيقى", "Sensitivity": "الحساسية", "Tilt sensitivity": "حساسية الإمالة",
+    "Paused": "إيقاف مؤقت", "Game sound": "صوت اللعبة", "Sound effects": "المؤثرات الصوتية", "Audio": "الصوت", "Music": "الموسيقى", "Sensitivity": "الحساسية", "Tilt sensitivity": "حساسية الإمالة",
     "Recenter": "إعادة الضبط", "Resume": "متابعة", "Exit run": "إنهاء الجولة", "Stay": "البقاء", "Exit this run?": "إنهاء هذه الجولة؟",
     "You’ll return to the menu and lose this run’s hearts and shield.": "ستعود إلى القائمة وتخسر قلوب هذه الجولة ودرعها.",
     "First Light": "أول ضوء", "Coastline": "الساحل", "Slipstream": "تيار الهواء", "Afterburn": "الاحتراق", "Ion Storm": "عاصفة أيونية",

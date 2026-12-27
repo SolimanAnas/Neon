@@ -1,0 +1,126 @@
+{
+ "gem": {"verb":[0.25,0.12],"layers":[
+  {"wave":"sine","freq":1319,"fm":[3.01,1.7,0.05],"a":0.001,"d":0.24,"shape":-4},
+  {"wave":"sine","freq":2637,"fm":[2.01,0.8,0.04],"at":0.034,"a":0.001,"d":0.26,"shape":-4,"gain":0.5},
+  {"wave":"noise","hp":7000,"a":0.001,"d":0.018,"shape":-6,"gain":0.22}]},
+ "crystal": {"echo":[0.085,0.3,0.22],"layers":[
+  {"wave":"sine","freq":880,"fm":[2,1.4,0.07],"a":0.001,"d":0.3,"shape":-4},
+  {"wave":"triangle","freq":1760,"at":0.045,"a":0.001,"d":0.2,"shape":-4,"gain":0.35},
+  {"wave":"metal","freq":1400,"hp":6500,"a":0.001,"d":0.08,"shape":-5,"gain":0.25}]},
+ "heart": {"verb":[0.4,0.18],"layers":[
+  {"wave":"sine","freq":120,"to":62,"a":0.002,"d":0.11,"shape":-4,"gain":0.9,"drive":0.6},
+  {"wave":"sine","freq":120,"to":62,"at":0.13,"a":0.002,"d":0.14,"shape":-4,"gain":0.7,"drive":0.6},
+  {"wave":"triangle","freq":440,"arp":[0,4,7],"arpRate":0.13,"a":0.008,"h":0.26,"d":0.4,"shape":2,"gain":0.6},
+  {"wave":"sine","freq":1760,"fm":[2,0.8,0.2],"at":0.26,"a":0.004,"d":0.45,"shape":3,"gain":0.3}]},
+ "shield": {"verb":[0.35,0.18],"layers":[
+  {"wave":"saw","freq":110,"to":220,"lp":320,"lpTo":4200,"q":2.5,"a":0.01,"h":0.16,"d":0.3,"gain":0.7},
+  {"wave":"sine","freq":440,"arp":[0,7,12],"arpRate":0.07,"a":0.006,"h":0.2,"d":0.42,"gain":0.75},
+  {"wave":"sine","freq":1760,"fm":[2.76,1.4,0.18],"at":0.15,"a":0.002,"d":0.5,"shape":3,"gain":0.35},
+  {"wave":"noise","bp":1500,"bpTo":6500,"q":1.5,"a":0.12,"d":0.16,"gain":0.22}]},
+ "magnet": {"verb":[0.25,0.12],"layers":[
+  {"wave":"saw","freq":98,"to":294,"vib":[17,0.9],"lp":500,"lpTo":3600,"q":4,"a":0.01,"h":0.2,"d":0.22,"gain":0.7},
+  {"wave":"sine","freq":392,"to":1175,"vib":[17,0.7],"a":0.01,"h":0.2,"d":0.2,"gain":0.5},
+  {"wave":"modal","freq":880,"at":0.36,"a":0.001,"d":0.45,"gain":0.6}]},
+ "warp": {"verb":[0.55,0.25],"echo":[0.11,0.4,0.28],"layers":[
+  {"wave":"sine","freq":1320,"to":330,"curve":2.4,"vib":[5,0.5],"a":0.006,"h":0.18,"d":0.5},
+  {"wave":"triangle","freq":660,"to":165,"curve":2.4,"a":0.006,"h":0.18,"d":0.5,"gain":0.6},
+  {"wave":"pink","bp":3200,"bpTo":400,"q":2,"a":0.01,"d":0.6,"gain":0.5}]},
+ "phantom": {"verb":[0.75,0.4],"layers":[
+  {"wave":"pink","bp":900,"bpTo":3600,"q":3,"a":0.12,"h":0.1,"d":0.4,"gain":1.1},
+  {"wave":"sine","freq":587,"vib":[6,0.35],"a":0.08,"h":0.15,"d":0.45,"gain":0.6},
+  {"wave":"sine","freq":880,"vib":[5.2,0.35],"at":0.09,"a":0.1,"h":0.1,"d":0.45,"gain":0.45},
+  {"wave":"sine","freq":1175,"fm":[1.5,0.7,0.4],"at":0.02,"a":0.004,"d":0.5,"shape":3,"gain":0.3}]},
+ "shock": {"verb":[0.4,0.18],"layers":[
+  {"wave":"saw","freq":70,"to":420,"curve":0.6,"lp":400,"lpTo":5200,"q":2.5,"a":0.02,"h":0.18,"d":0.06,"gain":0.6},
+  {"wave":"sine","freq":150,"to":44,"curve":2.5,"at":0.24,"a":0.002,"d":0.42,"shape":-4,"drive":1,"gain":1.1},
+  {"wave":"noise","bp":4200,"bpTo":500,"q":1.4,"at":0.24,"a":0.002,"d":0.35,"shape":-4,"gain":0.7},
+  {"wave":"metal","freq":620,"bp":2600,"at":0.24,"a":0.001,"d":0.2,"shape":-4,"gain":0.35}]},
+ "found": {"verb":[0.5,0.25],"echo":[0.09,0.3,0.2],"layers":[
+  {"wave":"sine","freq":659,"fm":[3.01,1.2,0.1],"arp":[0,5,9,12,17],"arpRate":0.065,"a":0.002,"h":0.28,"d":0.5},
+  {"wave":"triangle","freq":330,"arp":[0,5,9,12,17],"arpRate":0.065,"a":0.002,"h":0.28,"d":0.4,"gain":0.5},
+  {"wave":"metal","freq":1800,"hp":7000,"at":0.26,"a":0.002,"d":0.4,"shape":3,"gain":0.25}]},
+ "portal": {"verb":[0.65,0.32],"layers":[
+  {"wave":"saw","freq":55,"to":110,"vib":[3,0.6],"lp":220,"lpTo":2600,"q":4,"a":0.12,"h":0.35,"d":0.45,"gain":0.8},
+  {"wave":"saw","freq":55.8,"to":111.4,"vib":[3.3,0.6],"lp":260,"lpTo":3000,"q":4,"a":0.12,"h":0.35,"d":0.45,"gain":0.8},
+  {"wave":"sine","freq":440,"to":1760,"vib":[13,1],"a":0.05,"h":0.45,"d":0.35,"gain":0.35},
+  {"wave":"noise","bp":600,"bpTo":5000,"q":2,"a":0.35,"d":0.4,"gain":0.3}]},
+ "near": {"layers":[
+  {"wave":"pink","bp":900,"bpTo":4200,"q":1.5,"a":0.035,"d":0.05,"shape":1,"gain":1.1},
+  {"wave":"pink","bp":4200,"bpTo":700,"q":1.5,"at":0.08,"a":0.004,"d":0.18,"shape":-4,"gain":1.1},
+  {"wave":"triangle","freq":660,"to":990,"at":0.03,"a":0.003,"d":0.2,"shape":-3,"gain":0.6},
+  {"wave":"sine","freq":1980,"at":0.075,"a":0.002,"d":0.16,"shape":-4,"gain":0.25}]},
+ "revive": {"verb":[0.4,0.2],"layers":[
+  {"wave":"saw","freq":82,"to":330,"curve":0.8,"lp":300,"lpTo":3600,"q":2,"a":0.02,"h":0.25,"d":0.25,"gain":0.6},
+  {"wave":"sine","freq":330,"arp":[0,7,12,16],"arpRate":0.085,"a":0.006,"h":0.3,"d":0.45,"gain":0.8},
+  {"wave":"noise","bp":700,"bpTo":5000,"q":1.2,"a":0.3,"d":0.2,"gain":0.3}]},
+ "target": {"verb":[0.45,0.22],"layers":[
+  {"wave":"triangle","freq":659,"arp":[0,5,12],"arpRate":0.09,"a":0.003,"h":0.26,"d":0.42},
+  {"wave":"square","duty":0.25,"freq":659,"arp":[0,5,12],"arpRate":0.09,"a":0.003,"h":0.24,"d":0.3,"lp":3600,"gain":0.3},
+  {"wave":"sine","freq":2637,"fm":[2,1,0.2],"at":0.18,"a":0.002,"d":0.5,"shape":3,"gain":0.3}]},
+ "purchase": {"verb":[0.3,0.15],"layers":[
+  {"wave":"noise","bp":3400,"q":2,"a":0.001,"d":0.012,"shape":-6,"gain":0.7},
+  {"wave":"sine","freq":140,"to":70,"a":0.002,"d":0.1,"shape":-4,"gain":0.7},
+  {"wave":"sine","freq":1976,"fm":[2.76,2.4,0.1],"at":0.055,"a":0.001,"d":0.3,"shape":-4,"gain":0.8},
+  {"wave":"sine","freq":2637,"fm":[2.76,2,0.14],"at":0.125,"a":0.001,"d":0.6,"shape":-4},
+  {"wave":"triangle","freq":659,"at":0.125,"a":0.003,"d":0.35,"shape":3,"gain":0.45},
+  {"wave":"metal","freq":2100,"hp":7500,"at":0.13,"a":0.001,"d":0.25,"shape":-4,"gain":0.3}]},
+ "equip": {"verb":[0.2,0.1],"layers":[
+  {"wave":"noise","bp":2600,"q":3,"a":0.001,"d":0.01,"shape":-6,"gain":0.8},
+  {"wave":"saw","freq":180,"to":420,"bp":1300,"q":2.5,"at":0.02,"a":0.01,"d":0.12,"gain":0.7},
+  {"wave":"modal","freq":520,"at":0.13,"a":0.001,"d":0.22,"gain":0.8},
+  {"wave":"noise","bp":3600,"q":3,"at":0.13,"a":0.001,"d":0.008,"shape":-6,"gain":0.6}]},
+ "denied": {"verb":[0.25,0.12],"layers":[
+  {"wave":"noise","bp":2600,"q":2.5,"a":0.001,"d":0.008,"shape":-6,"gain":0.5},
+  {"wave":"sine","freq":659,"fm":[2,0.9,0.06],"a":0.002,"d":0.16,"shape":-3},
+  {"wave":"sine","freq":466,"fm":[2,0.7,0.08],"at":0.1,"a":0.003,"d":0.3,"shape":-3},
+  {"wave":"sine","freq":130,"to":82,"at":0.1,"a":0.003,"d":0.16,"shape":-4,"gain":0.6}]},
+ "tap": {"layers":[
+  {"wave":"noise","bp":3600,"q":2.5,"a":0.001,"d":0.006,"shape":-6,"gain":0.5},
+  {"wave":"sine","freq":1175,"to":784,"curve":2,"a":0.001,"d":0.06,"shape":-4},
+  {"wave":"sine","freq":2350,"a":0.001,"d":0.03,"shape":-5,"gain":0.25}]},
+ "step": {"layers":[
+  {"wave":"noise","bp":4800,"q":2.5,"a":0.001,"d":0.004,"shape":-6,"gain":0.5},
+  {"wave":"triangle","freq":988,"to":1175,"a":0.001,"d":0.05,"shape":-4},
+  {"wave":"pink","bp":1800,"bpTo":4000,"q":1.5,"a":0.01,"d":0.06,"gain":0.3}]},
+ "tick": {"layers":[
+  {"wave":"noise","bp":5200,"q":2,"a":0.001,"d":0.004,"shape":-6,"gain":0.6},
+  {"wave":"sine","freq":2637,"a":0.001,"d":0.022,"shape":-5}]},
+ "open": {"verb":[0.2,0.1],"layers":[
+  {"wave":"triangle","freq":392,"to":784,"a":0.004,"d":0.14,"lp":3200},
+  {"wave":"sine","freq":1568,"at":0.07,"a":0.002,"d":0.16,"shape":-4,"gain":0.35},
+  {"wave":"noise","bp":1800,"bpTo":6000,"q":1.3,"a":0.05,"d":0.09,"gain":0.35}]},
+ "close": {"verb":[0.2,0.08],"layers":[
+  {"wave":"triangle","freq":784,"to":392,"a":0.004,"d":0.13,"lp":2800},
+  {"wave":"noise","bp":5000,"bpTo":1400,"q":1.3,"a":0.015,"d":0.1,"gain":0.3}]},
+ "on": {"layers":[
+  {"wave":"triangle","freq":659,"arp":[0,7],"arpRate":0.05,"a":0.002,"d":0.16,"shape":-3},
+  {"wave":"sine","freq":1319,"arp":[0,7],"arpRate":0.05,"a":0.002,"d":0.13,"shape":-3,"gain":0.35},
+  {"wave":"noise","bp":4000,"q":2.5,"a":0.001,"d":0.005,"shape":-6,"gain":0.4}]},
+ "off": {"layers":[
+  {"wave":"triangle","freq":988,"arp":[0,-7],"arpRate":0.05,"a":0.002,"d":0.15,"shape":-3,"lp":2600},
+  {"wave":"noise","bp":2600,"q":2.5,"a":0.001,"d":0.005,"shape":-6,"gain":0.4}]},
+ "world": {"verb":[0.5,0.25],"layers":[
+  {"wave":"pink","bp":500,"bpTo":3200,"q":1.6,"a":0.12,"d":0.22,"gain":0.9},
+  {"wave":"sine","freq":587,"arp":[0,7],"arpRate":0.09,"a":0.006,"h":0.08,"d":0.35,"gain":0.6},
+  {"wave":"sine","freq":1760,"fm":[2,0.8,0.15],"at":0.12,"a":0.002,"d":0.35,"shape":3,"gain":0.25}]},
+ "launch": {"verb":[0.4,0.18],"layers":[
+  {"wave":"sine","freq":65,"to":130,"a":0.004,"h":0.1,"d":0.35,"drive":0.8,"gain":0.8},
+  {"wave":"saw","freq":110,"to":440,"curve":0.8,"lp":400,"lpTo":4800,"q":2,"a":0.01,"h":0.22,"d":0.25,"gain":0.6},
+  {"wave":"noise","bp":500,"bpTo":5200,"q":1.2,"a":0.26,"d":0.3,"gain":0.55},
+  {"wave":"sine","freq":880,"arp":[0,7],"arpRate":0.09,"a":0.003,"h":0.06,"d":0.3,"shape":3,"gain":0.5}]},
+ "pause": {"verb":[0.3,0.12],"layers":[
+  {"wave":"sine","freq":659,"to":330,"curve":2,"a":0.004,"d":0.24},
+  {"wave":"pink","bp":2600,"bpTo":400,"q":1.4,"a":0.01,"d":0.2,"gain":0.5}]},
+ "resume": {"verb":[0.3,0.12],"layers":[
+  {"wave":"sine","freq":330,"to":659,"curve":0.8,"a":0.004,"d":0.24},
+  {"wave":"pink","bp":400,"bpTo":3200,"q":1.4,"a":0.12,"d":0.1,"gain":0.5}]},
+ "result": {"verb":[0.45,0.2],"layers":[
+  {"wave":"triangle","freq":440,"arp":[0,7],"arpRate":0.1,"a":0.004,"h":0.1,"d":0.35},
+  {"wave":"sine","freq":1760,"fm":[2,0.7,0.15],"at":0.1,"a":0.002,"d":0.35,"shape":3,"gain":0.25}]},
+ "rank": {"verb":[0.55,0.25],"layers":[
+  {"wave":"triangle","freq":440,"arp":[0,4,7,12,16],"arpRate":0.075,"a":0.003,"h":0.42,"d":0.6,"vib":[5.5,0.1]},
+  {"wave":"square","duty":0.25,"freq":880,"arp":[0,4,7,12,16],"arpRate":0.075,"a":0.003,"h":0.38,"d":0.4,"lp":4200,"gain":0.25},
+  {"wave":"sine","freq":110,"to":220,"a":0.01,"h":0.3,"d":0.5,"gain":0.5},
+  {"wave":"sine","freq":2217,"fm":[2.76,1.5,0.25],"at":0.3,"a":0.002,"d":0.8,"shape":3,"gain":0.35},
+  {"wave":"metal","freq":1900,"hp":7000,"at":0.3,"a":0.002,"d":0.6,"shape":3,"gain":0.2}]}
+}
