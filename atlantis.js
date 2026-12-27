@@ -250,7 +250,17 @@
       const colours = [0xff4773,0xfe8548,0xbd50ff,0xff7bd6];
       for (let k=0;k<(lowMemory?3:5);k++) {
         const px = x+side*(-4.45+k*2.06), pz = z+2.3+random()*1.24;
-        fan(px,y,pz,1.09+random()*1.21,colours[(i+k)%4]);
+        const hue=colours[(i+k)%4];
+        if ((i+k)%3===0) {
+          // Staggered brain coral lobes with a pale crown.
+          for (const dx of [-.42,.42]) {
+            const h=.8+.7*random();
+            stack(px+dx,y,pz+dx*.5,lowMemory?5:8,[
+              [0,.38],[h*.52,.71,hue,CORAL,.08],[h,.52,hue,CORAL,.12],
+              [h+.16,.01,0xffc689,LIT],
+            ]);
+          }
+        } else fan(px,y,pz,1.09+random()*1.21,hue);
       }
       for (let k=0;k<(lowMemory?3:6);k++) {
         const height = 1.05+random()*1.34;
@@ -533,6 +543,8 @@
       }
       indices.push(n,n+1,n+2,n,n+2,n+3);
     }
+    // Manta swims above the gates, behind the nearest jellyfish.
+    sprite(-12,17,-55,5.1,0,2);
     for (const side of [-1,1]) {
       for (let i=0; i<(lowMemory?9:15); i++) {
         const t = random();
@@ -561,7 +573,12 @@
       st = uv;
       kind = params.z;
       float phase = clock*.91+params.y;
-      if (kind==0.) {
+      if (kind>1.5) {
+        p.x += 10.*sin(clock*.16);
+        p.y += 1.8*sin(clock*.39);
+        p.xy += st*params.x;
+        light = sin(clock*1.8);
+      } else if (kind==0.) {
         p.y = mod(p.y+clock*(1.3+.54*sin(params.y)),26.)-5.;
         p.x += .68*sin(phase);
         p.xy += st*params.x;
@@ -581,7 +598,16 @@
     varying vec2 st;
     varying float light, kind;
     void main() {
-      if (kind==0.) {
+      if (kind>1.5) {
+        float x=abs(st.x);
+        float y=st.y-.43*x*x*light;
+        float span=.32*(1.-sqrt(x))+.03;
+        float fin=1.-smoothstep(span-.02,span,abs(y-.17*x));
+        float tail=(1.-smoothstep(.006,.018,abs(st.x+.06*st.y*st.y)))*step(y,0.);
+        vec3 skin=mix(vec3(.016,.09,.21),vec3(.18,.67,.78),smoothstep(-.29,.21,y));
+        skin+=vec3(.15,.34,.4)*exp(-abs(y-.17*x-span+.03)*60.);
+        gl_FragColor=vec4(skin,.91*max(fin,tail));
+      } else if (kind==0.) {
         float rim = exp(-abs(length(st)-.78)*8.);
         float sparkle = exp(-length(st-vec2(-.38,.48))*4.);
         gl_FragColor = vec4(.54,1.,1.,light*(.37*rim+1.6*sparkle));
