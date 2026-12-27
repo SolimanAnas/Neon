@@ -40,7 +40,7 @@ body:not(.in-run) #closeCall { visibility: hidden; }
   width: min(100%, 440px);
   text-align: center;
 }
-.home-top { width: min(100%, 488px); }
+.home-top { width: min(100%, 596px); }
 .home-top button, #launchPad button, .sheet header button {
   border: none;
   background: transparent;
@@ -99,7 +99,7 @@ body.art-logo #menu #logo {
 #levelDots .active { background: var(--a); box-shadow: 0 0 9px var(--a); }
 #themes {
   display: grid;
-  grid-template-columns: repeat(9, auto);
+  grid-template-columns: repeat(10, auto);
   justify-content: space-between;
   width: 100%;
   margin: 4px auto 0;
@@ -368,10 +368,9 @@ body.art-logo #menu #logo {
   #dailySheet #streak { grid-area: 2 / 2 / span 3; margin: 0; }
   #dailySheet .btns { grid-column: 1/-1; margin-top: 10px; }
 }
-@container ((orientation: landscape) and (max-height: 640px)) or (max-width: 519px) {
+@container ((orientation: landscape) and (max-height: 640px)) or (max-width: 619px) {
   #themes { display: flex; flex-wrap: wrap; justify-content: center; }
   #themes button { flex: 0 0 20%; min-width: 0; min-height: 40px; gap: 3px; font-size: 11px; }
-  #themes button:nth-child(n+6) { flex-basis: 25%; }
   #themes i { width: 18px; }
 }
 @container (orientation: landscape) and (max-width: 675px) {

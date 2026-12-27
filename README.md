@@ -11,7 +11,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 
 ## Features
 
-- [x] Nine worlds including Frost (default), Midnight, Aurora, Acid, Sunset, rainy Tokyo (rank 10), Mars (rank 25), Vice Coast (rank 15) and Atlantis (rank 30), available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
+- [x] Ten worlds including Frost (default), Midnight, Aurora, Acid, Sunset, rainy Tokyo (rank 10), Mars (rank 25), Vice Coast (rank 15), Atlantis (rank 30) and Saturn Orbit (rank 35), available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
 - [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, nine ship paints, seven badges, and a saved Hangar loadout
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time
@@ -162,6 +162,8 @@ Pick a crash effect to preview it on the ship directly above the compact Hangar.
 **Vice Coast** opens at rank 15 (1,274 XP) alongside Hologram paint and costs no gems. The rail runs over a turquoise bay between palms, neon Art Deco hotels and yachts. `vice.js` builds the scenery on first selection. The sky and water share one shader, and the waterfront uses a single indexed mesh. The standard profile reuses that mesh to draw reflections. Devices reporting 4 GB or less skip the extra pass and use fewer buildings, palm fronds and ripple layers. Reduced motion freezes the clouds and water shimmer while the shoreline follows the rail.
 
 **Atlantis** opens at rank 30 (4,814 XP). Fly toward a sunken citadel through shafts of light, glowing stone arches and coral reefs. Jellyfish drift over the ruins. The scene is built on first selection. Reduced motion freezes the underwater lighting and wildlife while the reef follows the rail.
+
+**Saturn Orbit** opens at rank 35 (6,494 XP). Fly beneath Saturn’s rings past rotating orbital stations and tumbling asteroids. The first visit builds the scene locally. Reduced motion keeps the course moving and freezes the ambient rotation. Low-memory devices use fewer rocks and simpler station geometry.
 
 **Arabic** starts by itself on a device set to Arabic, and **Settings** switches between English and العربية. The game's code writes English; `lang.js` translates it on the page, in challenge messages and on share pictures and clips. Add an Arabic line there for every new text: `scripts/check-lang.js` fails when one is missing. The run display, arrows and steering keep their sides. Arabic letters use Changa, stored in `vendor/fonts`.
 

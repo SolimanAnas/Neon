@@ -27,7 +27,7 @@ const save = {
   "neonrail-nickname": "فارس",
 };
 assert.equal(Object.keys(save).length, progress.keys.length);
-for (const world of ["mid", "frost", "aurora", "acid", "sun", "tokyo", "mars", "vice", "atlantis"]) {
+for (const world of ["mid", "frost", "aurora", "acid", "sun", "tokyo", "mars", "vice", "atlantis", "saturn"]) {
   const source = storage({ ...save, "neonrail-theme": world });
   const destination = storage();
   progress.restore(destination, progress.exportSave(source));

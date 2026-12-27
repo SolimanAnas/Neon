@@ -35,6 +35,8 @@ same("Total XP", "إجمالي الخبرة");
 same("Gems earned", "الجواهر المكتسبة");
 same("Update now · 3.2 MB", "حدّث الآن · 3.2 م.ب");
 same("Downloading update… 45%", "جارٍ تنزيل التحديث… 45%");
+same("Reach rank 35 to unlock Saturn Orbit.", "صل إلى الرتبة 35 لتفتح مدار زحل.");
+same("Next world: Saturn Orbit · Rank 35", "العالم التالي: مدار زحل · الرتبة 35");
 same("Reach rank 30 to unlock Atlantis.", "صل إلى الرتبة 30 لتفتح أتلانتس.");
 same("Next world: Atlantis · Rank 30", "العالم التالي: أتلانتس · الرتبة 30");
 same("Next world: Tokyo · Rank 10", "العالم التالي: طوكيو · الرتبة 10");

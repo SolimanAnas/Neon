@@ -23,7 +23,7 @@
       return raw.trim() !== "" && real(Number(raw));
     if (key === "neonrail-sound") return ["on", "off"].includes(raw);
     if (key === "neonrail-level") return levels.includes(raw);
-    if (key === "neonrail-theme") return ["mid", "frost", "aurora", "acid", "sun", "tokyo", "mars", "vice", "atlantis"].includes(raw);
+    if (key === "neonrail-theme") return ["mid", "frost", "aurora", "acid", "sun", "tokyo", "mars", "vice", "atlantis", "saturn"].includes(raw);
     if (key === "neonrail-ship") return ["arrow", "interceptor", "twin", "viper", "falcon", "spectre", "titan", "eclipse", "phantomX"].includes(raw);
     if (key === "neonrail-nickname") return Array.from(raw).length <= 16;
     if (key === "neonrail-music-volume" || key === "neonrail-tilt-sensitivity")
