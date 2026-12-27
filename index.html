@@ -15,7 +15,7 @@
     <link rel="canonical" href="https://solimananas.github.io/Neon/" />
     <meta
       name="description"
-      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, nine ships, and eight worlds."
+      content="Glide along a neon rail, dodge walls, and collect hearts to continue after a crash. Try six levels, nine ships, and nine worlds."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Neon Rail" />
@@ -200,6 +200,16 @@
           #2a110c 66%,
           #120605 100%
         );
+      }
+      body.t-atlantis {
+        --a: #46ffdc;
+        --b: #c692ff;
+        --bad: #ff6646;
+        --ink: #e2fffc;
+        --bg: #020e25;
+        --panel: #041831de;
+        --orb: #81ffff;
+        --sky: linear-gradient(#24d7e0, #07699d 44%, #09234e 52%, #02091c);
       }
       body.t-vice {
         --a: #62f5ee;
@@ -1814,6 +1824,7 @@
     <script src="tokyo.js"></script>
     <script src="mars.js"></script>
     <script src="vice.js"></script>
+    <script src="atlantis.js"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -1919,6 +1930,22 @@
             grid: 0x6a3020,
             hemi: [0xffd2b0, 0x1a0806],
             dir: 0xffb088,
+          },
+          atlantis: {
+            label: "Atlantis",
+            names: ["aqua", "violet"],
+            fog: 0x073254,
+            fogNear: 15,
+            fogFar: 78,
+            tube: ["#020e25", "#132945", "#167e98", "#65ffdf55"],
+            solid: [0xe23921, 0xffc28e],
+            a: [0x00bea4, 0xcafffa],
+            b: [0x893bfa, 0xf4d6ff],
+            ship: [0x46ffdc, 0xc692ff],
+            mote: 0xb3fff0,
+            grid: 0x095664,
+            hemi: [0xc1faff, 0x1e1241],
+            dir: 0x79fff6,
           },
           vice: {
             label: "Vice Coast",
@@ -4149,7 +4176,7 @@
         $("exitRun").addEventListener("click", askExit);
         $("tomenu").addEventListener("click", askExit);
         // Show every theme on the home screen.
-        const keys = ["frost", "mid", "aurora", "acid", "sun", "tokyo", "mars", "vice"];
+        const keys = ["frost", "mid", "aurora", "acid", "sun", "tokyo", "mars", "vice", "atlantis"];
         for (const k of keys) {
           const T = THEMES[k];
           const b = document.createElement("button");
@@ -4458,6 +4485,12 @@
               tower: 0x2a120e,
               rail: 0.6,
             },
+            atlantis: {
+              sky: [0x072544, 0x087cad, 0x75fffa],
+              city: [0x071b38, 0xffcf7a],
+              tower: 0x092348,
+              rail: 0.32,
+            },
             vice: {
               sky: [0x101542, 0x80508a, 0xffbd89],
               city: [0x251d40, 0xffba9d],
@@ -4483,6 +4516,7 @@
           };
           const frozen = { value: false }, iceMap = { value: null };
           const acidRail = { value: false }, sunsetRail = { value: false };
+          const submerged = { value: false };
           const railSheen = { value: color(0) };
           function gradeSky(shader) {
             Object.assign(shader.uniforms, skyLook);
@@ -4759,6 +4793,7 @@
                 shader.uniforms.sheen = railSheen;
                 shader.uniforms.acidRail = acidRail;
                 shader.uniforms.sunsetRail = sunsetRail;
+                shader.uniforms.submerged = submerged;
                 shader.uniforms.overcast = skyLook.overcast;
                 shader.uniforms.midnight = skyLook.midnight;
                 shader.uniforms.curtains = skyLook.curtains;
@@ -4768,7 +4803,7 @@
                 shader.fragmentShader = shader.fragmentShader
                   .replace(
                     "void main() {",
-                    "uniform vec3 sheen; uniform float curtains, clock, overcast; uniform bool frozen, midnight, acidRail, sunsetRail; uniform sampler2D iceMap;\nvoid main() {",
+                    "uniform vec3 sheen; uniform float curtains, clock, overcast; uniform bool frozen, midnight, acidRail, sunsetRail, submerged; uniform sampler2D iceMap;\nvoid main() {",
                   )
                   .replace(
                     "#include <emissivemap_fragment>",
@@ -4792,6 +4827,13 @@
                        vec3 spill = mix(vec3(.018,.39,.94),vec3(.79,.036,.32),.5+.5*wet);
                        totalEmissiveRadiance += spill*(.075+.32*exp(-abs(edge+.42)*4.));
                        totalEmissiveRadiance += vec3(.02,.60,.98)*exp(-abs(edge+.56)*19.);
+                     }
+                     if (submerged) {
+                       float flank = cos(vUv.x*25.13274);
+                       float current = sin(vUv.y*12.56637 + clock*.76 + flank*3.);
+                       float band = abs(flank+.46);
+                       totalEmissiveRadiance += vec3(.05,.46,.55)*exp(-band*8.)*(.76+.24*current);
+                       totalEmissiveRadiance += vec3(.64,.29,.048)*exp(-abs(flank+.68)*20.);
                      }
                      if (sunsetRail) {
                        float shoulder = cos(vUv.x*25.13274);
@@ -5150,6 +5192,7 @@
               acid: [0xffffff, 0x8b62c4, 0xffffff],
               tokyo: [0xffffff, 0x9a4f86, 0xffffff],
               mars: [0xffffff, 0xb06a4a, 0xffffff],
+              atlantis: [0x74ffef, 0x2189b2, 0x92d6ff],
               vice: [0xffffff, 0x488a98, 0xffffff],
               sun: [0xff9876, 0xe7988f, 0xffb65f],
             }[themeKey];
@@ -5168,6 +5211,7 @@
             }
             acidRail.value = themeKey === "acid";
             sunsetRail.value = themeKey === "sun";
+            submerged.value = themeKey === "atlantis";
             railSheen.value.setHex(T.ship[0]).multiplyScalar(0.3);
             // Frost drifts snow; the other themes drift fine dust.
             moteMat.size = themeKey === "frost" ? 0.14 : 0.085;
@@ -5324,6 +5368,19 @@
                 console.warn("Vice Coast scenery unavailable.", error);
               }
             }
+            if (themeKey === "atlantis" && parts.scenery && parts.atlantis === undefined) {
+              parts.atlantis = null;
+              try {
+                const reef = window.NeonAtlantis?.make(THREE, { lowMemory });
+                if (reef) {
+                  parts.scenery.add(reef.group);
+                  parts.atlantis = reef;
+                }
+              } catch (error) {
+                console.warn("Atlantis scenery unavailable.", error);
+              }
+            }
+            if (parts.atlantis) parts.atlantis.group.visible = themeKey === "atlantis";
             // These worlds bring their own sky and ground.
             const custom = Boolean(
               (themeKey === "sun" && parts.sunset) ||
@@ -5331,6 +5388,7 @@
                 (themeKey === "aurora" && parts.aurora) ||
                 (themeKey === "tokyo" && parts.tokyo) ||
                 (themeKey === "mars" && parts.mars) ||
+                (themeKey === "atlantis" && parts.atlantis) ||
                 (themeKey === "vice" && parts.vice),
             );
             parts.tokyo?.show(themeKey === "tokyo", reduceMotion.matches);
@@ -5366,7 +5424,7 @@
               // clear of the course for the run.
               parts.orbit.visible = !["sun", "tokyo"].includes(themeKey) &&
                 !parts.midnight?.group.visible && !parts.acid?.group.visible && !parts.aurora?.group.visible &&
-                !parts.mars?.group.visible && !parts.vice?.group.visible;
+                !parts.atlantis?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible;
               const want = state === "menu" ? 0 : 1;
               planetRise = reduceMotion.matches
                 ? want
@@ -5413,6 +5471,8 @@
               parts.mars.show(on, calm);
               if (on) parts.mars.update(dt, dz, calm);
             }
+            if (parts.atlantis?.group.visible)
+              parts.atlantis.update(dt, dz, reduceMotion.matches);
             if (parts.vice?.group.visible)
               parts.vice.update(dt, dz, reduceMotion.matches);
             if (parts.pylons && dz)
@@ -5494,7 +5554,9 @@
             covered = false;
             document.body.classList.toggle(
               "art-wait",
-              status.sky === "loading" && !parts.sunset?.group.visible && !parts.acid?.group.visible && !parts.aurora?.group.visible && !parts.tokyo?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible,
+              status.sky === "loading" &&
+                ![parts.sunset, parts.acid, parts.aurora, parts.tokyo, parts.mars, parts.vice, parts.atlantis]
+                  .some((world) => world?.group.visible),
             );
             // Two frames upload the textures before the scene is shown.
             requestAnimationFrame(() =>

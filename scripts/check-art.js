@@ -14,6 +14,7 @@ const files = [
   "acid.js",
   "sunset.js",
   "vice.js",
+  "atlantis.js",
   "assets/models/ship-arrow.glb",
   "assets/models/ship-interceptor.glb",
   "assets/models/ship-twin.glb",
@@ -222,14 +223,14 @@ assert.equal(compact.material.depthWrite, false);
 assert.equal(depth.material.uniforms.travel, travel, "both passes must move together");
 assert(depth.renderOrder < standard.renderOrder);
 const palettes = new Set();
-for (const theme of ["mid", "aurora", "frost", "acid", "sun", "tokyo", "mars", "vice"]) {
+for (const theme of ["mid", "aurora", "frost", "acid", "sun", "tokyo", "mars", "vice", "atlantis"]) {
   standard.userData.setTheme(theme);
   const finishes = ["frost", "mid", "aurora", "acid", "sun"];
   assert.equal(standard.material.uniforms.finish.value, finishes.indexOf(theme) + 1);
   palettes.add(standard.material.uniforms.wall.value.getHexString());
   assert.equal(standard.geometry, geometry);
 }
-assert.equal(palettes.size, 8);
+assert.equal(palettes.size, 9);
 // Tokyo's signs hang clear of the rail and never cover one another.
 const tokyo = require("../tokyo.js");
 const signs = tokyo.hangSigns(standard.userData.rows);
@@ -251,7 +252,7 @@ assert(shell.includes("parts.city.userData.travel(dz)"), "the city must move wit
 assert(shell.includes('models/background-structures.glb'));
 assert(worker.includes('"city.js"'));
 assert(worker.includes('"models/background-structures.glb"'));
-console.log("City: " + geometry.index.count / 3 + " triangles; eight themes, low-memory detail, clear corridor, fallback and offline shell passed.");
+console.log("City: " + geometry.index.count / 3 + " triangles; nine themes, low-memory detail, clear corridor, fallback and offline shell passed.");
 
 // Tokyo allocates lazily on first visit, batches its street canyon and wet
 // reflections, stays clear of the rail corridor, and halves geometry on
@@ -613,6 +614,56 @@ for (const lowMemory of [false, true]) {
   console.log("Sunset: " + triangles + " scenery triangles, clear corridor and motion settings passed.");
 }
 
+// Atlantis keeps the distant citadel stationary and moves the reef as
+// twelve assemblies. All ambient effects stop when motion is reduced.
+const atlantis = require("../atlantis.js");
+assert(shell.includes('src="atlantis.js"') && worker.includes('"atlantis.js"'));
+let oceanTriangles;
+for (const lowMemory of [false, true]) {
+  const world = atlantis.make(THREE, { lowMemory });
+  const [ocean, ruins, jellyfish, fish] = world.group.children;
+  assert.equal(world.group.children.length, 4);
+  const { clock, travel, field } = ocean.material.uniforms;
+  assert(field.value.isDataTexture);
+  let count = 0;
+  for (const { geometry, material } of world.group.children) {
+    assert.equal(material.uniforms.clock, clock);
+    assert.equal(material.uniforms.travel, travel);
+    assert.equal(material.uniforms.field, field);
+    for (const attr of Object.values(geometry.attributes)) {
+      assert.equal(attr.count, geometry.attributes.position.count);
+      assert(attr.array.every(Number.isFinite));
+    }
+    assert(geometry.index.array.every(i => i < geometry.attributes.position.count));
+    count += geometry.index.count / 3;
+  }
+  assert(count < (lowMemory ? 15000 : 37000));
+  if (lowMemory) assert(count < oceanTriangles / 2);
+  else oceanTriangles = count;
+  const { position, tag } = ruins.geometry.attributes;
+  const segments = new Set();
+  for (let i = 0; i < position.count; i++) {
+    const anchor = tag.getX(i);
+    if (!anchor) {
+      assert(position.getZ(i) < -90, "the citadel stays on the horizon");
+    } else {
+      assert(Math.abs(position.getX(i)) > 6.1, "reef clearance including coral sway");
+      assert(Math.abs(position.getZ(i)-anchor) < 9, "detached ruins");
+      segments.add(anchor);
+    }
+  }
+  assert.equal(segments.size, 12);
+  for (const layer of [jellyfish, fish]) {
+    assert(layer.material.transparent && !layer.material.depthWrite);
+  }
+  world.update(.3, atlantis.LOOP + 4, false);
+  assert.equal(travel.value, 4);
+  world.update(.2, 5, true);
+  assert.equal(clock.value, .3);
+  assert.equal(travel.value, 9);
+  console.log("Atlantis: " + count + " triangles, four draws, reef clearance and motion settings passed.");
+}
+
 // Deliberately fail the legacy sky texture; the actual visibility logic must
 // keep the procedural worlds visible, disable the legacy grid, and restore Frost.
 {
@@ -628,7 +679,7 @@ for (const lowMemory of [false, true]) {
     const classes = new Set(["art-wait"]);
     const context = vm.createContext({
       parts, scene, THREE, lowMemory: true, frozen: {}, iceMap: {},
-      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost, NeonMidnight: midnight, NeonAurora: aurora, NeonAcid: acid, NeonSunset: sunset },
+      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost, NeonMidnight: midnight, NeonAurora: aurora, NeonAcid: acid, NeonSunset: sunset, NeonAtlantis: atlantis },
       gridGroup, T: { grid: true }, themeKey: "frost", status: { sky: skyStatus },
       reduceMotion: { matches: false },
       document: {
@@ -698,12 +749,21 @@ for (const lowMemory of [false, true]) {
     assert(parts.vice.group.visible && parts.scenery.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     vm.runInContext(code, context);
-    assert.equal(parts.scenery.children.length, 8, "reuse one group per world");
+    assert.equal(parts.atlantis, undefined);
+    context.themeKey = "atlantis";
+    vm.runInContext(code, context);
+    const reef = parts.atlantis;
+    assert(reef.group.visible && reef.group.parent === parts.scenery);
+    assert(parts.scenery.visible && !parts.sky.visible && !parts.city.visible);
+    assert(!parts.vice.group.visible && !gridGroup.visible && !classes.has("art-wait"));
+    vm.runInContext(code, context);
+    assert.equal(parts.atlantis, reef);
+    assert.equal(parts.scenery.children.length, 9, "reuse one group per world");
     context.themeKey = "mars";
     vm.runInContext(code, context);
     assert.equal(parts.mars, marsWorld);
     assert.equal(scene.children.length, 2, "reuse Tokyo and Mars weather systems");
-    assert(marsWorld.group.visible && !parts.vice.group.visible);
+    assert(marsWorld.group.visible && !parts.vice.group.visible && !reef.group.visible);
     context.themeKey = "frost";
     vm.runInContext(code, context);
     assert(!tokyoWorld.group.visible && !tokyoWorld.weather.visible);
@@ -726,6 +786,11 @@ for (const lowMemory of [false, true]) {
     vm.runInContext(code, context);
     assert(parts.sunset === valley && valley.group.visible && !refinery.group.visible);
     context.window = {};
+    parts.atlantis = undefined;
+    context.themeKey = "atlantis";
+    vm.runInContext(code, context);
+    assert.equal(parts.scenery.visible, skyStatus === "ok");
+    assert(parts.city.visible && !valley.group.visible);
     parts.vice = undefined;
     context.themeKey = "vice";
     vm.runInContext(code, context);
@@ -737,5 +802,5 @@ for (const lowMemory of [false, true]) {
   const gridGroup = {visible:false};
   vm.runInNewContext(code,{parts,gridGroup,frozen:{},window:{},T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
   assert(!parts.scenery.visible && gridGroup.visible);
-  console.log("Sunset, Acid, Aurora, Tokyo, Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
+  console.log("Atlantis, Sunset, Acid, Aurora, Tokyo, Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
 }

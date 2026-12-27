@@ -27,7 +27,7 @@ const save = {
   "neonrail-nickname": "فارس",
 };
 assert.equal(Object.keys(save).length, progress.keys.length);
-for (const world of ["mid", "frost", "aurora", "acid", "sun", "tokyo", "mars", "vice"]) {
+for (const world of ["mid", "frost", "aurora", "acid", "sun", "tokyo", "mars", "vice", "atlantis"]) {
   const source = storage({ ...save, "neonrail-theme": world });
   const destination = storage();
   progress.restore(destination, progress.exportSave(source));
@@ -57,11 +57,11 @@ for (const broken of [
 // A backup from a newer version keeps its progress; only what this version lacks is skipped.
 const newer = storage({ "neonrail-theme": "mars", "neonrail-future": "kept" });
 progress.restore(newer, JSON.stringify({ app: "Neon Rail", version: 1, saves: {
-  ...save, "neonrail-theme": "atlantis", "neonrail-ship": "ufo", "neonrail-level": "warp9", "neonrail-future": "new",
+  ...save, "neonrail-theme": "unknown-world", "neonrail-ship": "ufo", "neonrail-level": "warp9", "neonrail-future": "new",
 } }));
 const { "neonrail-theme": _world, "neonrail-ship": _ship, "neonrail-level": _level, ...earned } = save;
 assert.deepEqual(Object.fromEntries(newer.values), { ...earned, "neonrail-future": "kept" });
-assert.throws(() => progress.parse(JSON.stringify({ app: "Neon Rail", version: 1, saves: { "neonrail-theme": "atlantis" } })));
+assert.throws(() => progress.parse(JSON.stringify({ app: "Neon Rail", version: 1, saves: { "neonrail-theme": "unknown-world" } })));
 const sparse = storage({ "neonrail-best": "8.5" });
 progress.restore(next, progress.exportSave(sparse));
 assert.equal(next.getItem("neonrail-pilot-v1"), null);
