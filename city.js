@@ -3,7 +3,7 @@
   "use strict";
   // wall, sky reflection, neon trim, warm rooms, distance haze, sign light
   const palette = {
-    mid: [0x0e0b2d, 0x5e69e8, 0x46edff, 0xffba76, 0x4c358b, 0xff63ce],
+    mid: [0x060e28, 0x455ad8, 0x42daff, 0xffcf99, 0x433c92, 0x985aff],
     frost: [0x0c1d39, 0x75b9ec, 0x84eeff, 0xffda99, 0x5279ac, 0xb499ff],
     aurora: [0x051a24, 0x37c79c, 0x46ffb4, 0xe8f2bd, 0x1d6660, 0x9a78ff],
     acid: [0x170d2c, 0xb9d94a, 0xc6ff3d, 0xd9b4ff, 0x40305c, 0x8d5cff],
@@ -106,7 +106,22 @@
       seed++;
       home = z;
       const y = GROUND;
-      if (style === 0) {
+      if (style === 4) {
+        // Offset oval terraces taper into a split antenna crown.
+        const oval = Array.from({ length: 10 }, (_, i) => {
+          const a = i * Math.PI / 5;
+          return [w * .49 * Math.cos(a), d * .5 * Math.sin(a)];
+        });
+        for (let i = 0; i < 3; i++) {
+          const deck = oval.map(([u, v]) => [u * (1 - .16*i), v * (1 - .16*i)]);
+          const cx = x + Math.sign(x) * w * i * .07;
+          const floor = y + h * i / 3;
+          block(cx, z, floor, h / 3, deck, GLASS, .94);
+          band(cx, z, floor + h / 3, deck, 1.04);
+        }
+        mast(x, z, y+h, h*.17);
+        mast(x + Math.sign(x)*w*.28, z, y+h, h*.09);
+      } else if (style === 0) {
         // Chamfered spire: three narrowing stages and a tall mast.
         const s = cut(w, d);
         block(x, z, y, h * 0.6, s, TRIMMED, 0.94);
@@ -160,20 +175,20 @@
     const buildings = [
       [-14.6, -8, 5.4, 5.6, 19, 1],
       [15.6, -17, 5.6, 5.4, 17, 0],
-      [-13.6, -27, 4.4, 4.8, 24, 0],
-      [14.4, -37, 5.2, 5, 20, 2],
+      [-14.7, -27, 6.4, 5.8, 26, 4],
+      [15.9, -37, 6.4, 5, 16, 2],
       [-15.4, -46, 6, 5.6, 21, 2],
-      [15.8, -56, 5.2, 5.2, 25, 3],
+      [13.8, -56, 6.2, 5.2, 29, 4],
       [-13.8, -66, 4.6, 5, 17, 3],
       [14.2, -76, 5, 5, 18, 1],
-      [-15.2, -87, 5.4, 5.4, 26, 1],
+      [-17.2, -87, 6.4, 5.4, 32, 4],
       [15.4, -97, 5, 5, 23, 0],
       [-14.2, -107, 5.2, 5, 20, 0],
       [14.8, -117, 5.6, 5.4, 19, 2],
       [-15.6, 6, 5.6, 5.4, 22, 2],
       [15.2, 16, 5.2, 5, 21, 3],
       [-24, -18, 6.6, 6.4, 28, 3],
-      [25, -28, 6.8, 6.2, 30, 1],
+      [25, -28, 6.8, 6.2, 30, 4],
       [-26, -52, 7, 6.4, 33, 0],
       [24.5, -66, 6.4, 6.4, 31, 2],
       [-24.5, -80, 6.8, 6.4, 30, 2],
@@ -247,8 +262,9 @@
         float up = cells.y;
         vec3 c = wall * (.62 + .5 * max(n.z, 0.) + .5 * max(n.y, 0.));
         if (kind < .5 || kind > 3.5) {
-          float columns = max(2., floor(size.x / .46));
-          vec2 grid = vec2(cells.x / size.x * columns, up / .62);
+          float district = mod(floor(data.y + .5), 3.);
+          float columns = max(2., floor(size.x / (.42 + .13*district)));
+          vec2 grid = vec2(cells.x / size.x * columns, up / (.49 + .09*district));
           vec2 id = floor(grid), f = grid - id, w = fwidth(grid);
           vec2 soft = clamp(w * .7, .02, .4);
           vec2 pane = smoothstep(vec2(.16,.24) - soft, vec2(.16,.24) + soft, f)
@@ -283,13 +299,16 @@
             c += signs * service * (.12 + .16 * sheen);
             c *= .68 + .32 * smoothstep(.15, 1., size.y);
           } else if (finish == 2.) {
-            // Moonlit glass over the pink glow of the streets.
+            // Smooth moon reflection on blue glass above the express line.
+            float moon = max(0., dot(reflect(-look,n), normalize(vec3(.28,.42,.86))));
+            c *= .68 + .27 * smoothstep(4.,18.,up);
+            c += vec3(.29,.46,.92) * pow(moon, 18.) * (.22 + .58*glass);
             float horizon = 1. - smoothstep(.0, .44, abs(look.y - .09));
             vec3 sunset = mix(signs, reflection, smoothstep(-.7, .7, look.x + n.x));
             c += sunset * (.07 + .22*horizon) * (.35 + glass * .65);
             c += reflection * (.21 * rim + .12 * sheen) + neon * bevel * .22;
             float strip = 1. - smoothstep(.04, .16 + w.y, abs(f.y - .62));
-            c += signs * service * (.14 + .72 * strip);
+            c += signs * service * (.08 + .36 * strip);
           } else if (finish == 3.) {
             float curtain = sin(height + 1.6 * sin(cells.x * .85 + data.y));
             c += mix(signs, neon, .5 + .5 * curtain) * (.08 + .25 * sheen);
