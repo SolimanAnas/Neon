@@ -191,9 +191,12 @@
       if (i%3===0) {
         // Short stepped falls on the inward shore. Negative UV marks spray.
         for (let j=0;j<5;j++) {
-          const lip=axis-s*3.6, foot=axis-s*(7.6+.25*Math.sin(j));
+          const lip=axis-s*3.6, foot=axis-s*(8.28+.18*Math.sin(j));
           const z=origin+(j-2)*.45;
+          const edge=axis-s*7.54;
           quad([lip,y+.08,z,j,-1],[lip,y+.08,z+.45,j+1,-1],
+            [edge,y-.12,z+.45,j+1,-1.5],[edge,y-.12,z,j,-1.5],0xffce9d);
+          quad([edge,y-.12,z,j,-1.5],[edge,y-.12,z+.45,j+1,-1.5],
             [foot,LAKE,z+.45,j+1,-2],[foot,LAKE,z,j,-2],0xffce9d);
         }
       }
