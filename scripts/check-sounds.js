@@ -30,7 +30,7 @@ assert(read("sw.js").includes('"assets/audio/sounds.mp3"') && read("sw.js").incl
 assert.equal(note(0), 1);
 assert(note(4) > note(3) && note(99) === note(9));
 
-const started = [];
+const started = [], destinations = [];
 const param = () => ({ value: 1, setValueAtTime() {}, setTargetAtTime(v) { this.value = v; }, cancelScheduledValues() {} });
 const makeContext = () => ({
   currentTime: 0,
@@ -39,7 +39,7 @@ const makeContext = () => ({
     const data = new Float32Array(length);
     return { length, getChannelData: () => data };
   },
-  createGain: () => ({ gain: param(), connect: (n) => n, disconnect() { this.cut = true; } }),
+  createGain: () => ({ gain: param(), connect: (n) => { destinations.push(n); return n; }, disconnect() { this.cut = true; } }),
   createBiquadFilter: () => ({ frequency: param(), connect: (n) => n }),
   createBufferSource() {
     const node = { playbackRate: param(), connect: (n) => n, start(t) { this.started = t; }, stop(t) { this.stopped = t; } };
@@ -78,7 +78,10 @@ async function test() {
   const sounds = createSounds();
   assert.equal(sounds.play(context, "gem"), false, "Not ready yet");
   assert.equal(await sounds.ready, true);
+  context.sfxOut = {};
+  context.musicOut = {};
   assert(sounds.play(context, "gem", 1.5));
+  assert.equal(destinations.at(-1), context.sfxOut, "One-shots use the independent SFX bus");
   assert.equal(started[0].buffer.length, places.gem[1]);
   assert.equal(started[0].buffer.getChannelData(0)[10], 0.5, "Decoder delay must not move a sound");
   assert.equal(started[0].playbackRate.value, 1.5);
@@ -152,11 +155,63 @@ async function test() {
   }
   // The live master gate, fallback cleanup and boost cutoff are all wired
   // together in the actual entry point rather than in an unused helper.
-  assert(page.includes("ac.out.gain.setValueAtTime(0, ac.currentTime)"));
-  assert(page.includes("ac.out.gain.setValueAtTime(1, ac.currentTime)"));
+  assert(page.includes("ac.sfxOut.gain.setValueAtTime(0, ac.currentTime)"));
+  assert(page.includes("ac.sfxOut.gain.setValueAtTime(1, ac.currentTime)"));
   assert(page.includes("sounds.stop(ac);") && page.includes("renderEngine(false, 0, true);"));
   assert(page.includes("trackFallback(context, o, g);") && page.includes("fallbackVoices.clear();"));
-  console.log("Sound effects: coverage, offline copy, timing, fallback, engine, Boost, mute and preload deadline passed.");
+  // Exercise the real entry point's preference transitions with mock buses.
+  // Toggling one channel must never stop or reopen the other.
+  const fn = page.slice(page.indexOf("        function setAudio("), page.indexOf('        soundButton.addEventListener("click", () => {'));
+  const isolate = new Function("events", `
+    let sfxOn = true, musicOn = true, state = "pause";
+    const prefs = {};
+    const localStorage = { setItem(k,v) { prefs[k] = v; } };
+    const ac = { currentTime: 1, sfxOut: { gain: { setValueAtTime(v) { events.push(["sfx",v]); } } },
+      musicOut: { gain: { setValueAtTime(v) { events.push(["music",v]); } } } };
+    const syncSound = () => {}, au = () => {}, ui = () => {}, renderBoost = () => {}, playMusic = () => {};
+    const silenceGame = () => events.push(["sfx",0]);
+    const music = { pause(v) { events.push(["music-pause",v]); } };
+    const bonusMusic = { pause() {} };
+    ${fn}
+    return { setAudio, prefs };
+  `);
+  const changes = [], audio = isolate(changes);
+  audio.setAudio(false, true);
+  assert.deepEqual(changes.splice(0), [["sfx",0]]);
+  assert.equal(audio.prefs["neonrail-music-enabled"], "on");
+  audio.setAudio(true, false);
+  assert.deepEqual(changes.splice(0), [["sfx",1],["music",0],["music-pause",true]]);
+  assert.equal(audio.prefs["neonrail-sfx"], "on");
+  audio.setAudio(true, true);
+  assert.deepEqual(changes.splice(0), [["music",1]]);
+  audio.setAudio(false, false);
+  assert.deepEqual(changes.splice(0), [["sfx",0],["music",0],["music-pause",true]]);
+  assert.equal(audio.prefs["neonrail-sound"], "off");
+  // Test the actual replay scorer with a synthetic event list and track
+  // object: neither group may be included when its own switch is off.
+  const scoreSource = page.slice(page.indexOf("          async function score("), page.indexOf("          // Puts the crash scene back"));
+  const calls = [];
+  const score = new Function("calls", `
+    const tape = { frames: [{ at: 0, boosting: false }, { at: 1, boosting: true }], length: 3 };
+    const sounds = { get ready() { calls.push("sfx"); return Promise.resolve(); } };
+    const music = { buffer() { calls.push("music"); return Promise.resolve({duration: 8}); } };
+    const speed = 13, RATE = 44100;
+    const mix = (_, __, cues) => cues.length;
+    ${scoreSource}
+    return score;
+  `)(calls);
+  const plan = { when: t => t, slowAt: 3, crashAt: 4, cardAt: 5, end: 6 };
+  const events = [{ kind: "sfx", at: 1, data: ["gem", 1] }];
+  assert.equal(await score({plan, events, song: 3, audio: {sfx: false, music: true, volume: .5}}), 2);
+  assert.deepEqual(calls.splice(0), ["music"]);
+  assert.equal(await score({plan, events, song: 3, audio: {sfx: true, music: false, volume: .5}}), 6);
+  assert.deepEqual(calls.splice(0), ["sfx"]);
+  assert.equal(await score({plan, events, song: 3, audio: {sfx: false, music: false, volume: .5}}), 0);
+  assert.deepEqual(calls, []);
+  assert(page.includes("if (audio.sfx) {") && page.includes("audio.music ? await Promise.resolve"));
+  assert(page.includes('localStorage.getItem("neonrail-sfx")') && page.includes('localStorage.getItem("neonrail-music-enabled")'));
+  assert(page.includes('id="homeMusic"') && page.includes('id="pauseMusic"') && page.includes('id="homeSfx"'));
+  console.log("Sound effects: coverage, timing, fallback, engine, Boost, mute, separate buses and preload deadline passed.");
 }
 test().catch((error) => {
   console.error(error);

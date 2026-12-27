@@ -27,8 +27,11 @@ global.fetch = (url, { signal }) =>
     });
   });
 
+const destinations = [];
 const context = {
   currentTime: 0,
+  musicOut: {},
+  sfxOut: {},
   decodeAudioData: async (url) => ({ url, duration: 64 }),
   createBufferSource() {
     return {
@@ -44,7 +47,8 @@ const context = {
   },
   createGain() {
     return {
-      connect() {},
+      connect(target) { destinations.push(target); },
+      disconnect() {},
       gain: {
         setValueAtTime() {},
         linearRampToValueAtTime() {},
@@ -72,9 +76,12 @@ async function test() {
   await tick();
   assert.equal(sources.length, 1);
   assert(sources[0].loop);
+  assert.equal(destinations.at(-1), context.musicOut, "Music uses only its own bus");
   context.currentTime = 67;
   player.pause();
   assert(sources[0].stopped >= 67);
+  player.pause(true);
+  assert.equal(sources[0].stopped, 67, "Music mute cuts the fade tail immediately");
   context.currentTime = 80;
   play("starter");
   await tick();

@@ -848,6 +848,10 @@
         border-color: var(--a);
         color: var(--a);
       }
+      #menu #sound[aria-pressed="mixed"] {
+        border-color: var(--a);
+        color: var(--a);
+      }
       #menu .menu-toggle svg {
         width: 22px;
         height: 22px;
@@ -1153,13 +1157,13 @@
       #tiltRecenter {
         margin-top: 4px;
       }
-      #pauseSound {
+      .audio-toggle {
         display: flex;
         align-items: center;
         justify-content: space-between;
         width: 100%;
         min-height: 44px;
-        margin: -5px 0 9px;
+        margin: 0 0 6px;
         padding: 0;
         border: 0;
         border-bottom: 1px solid #9ce6ff30;
@@ -1169,7 +1173,7 @@
         font-weight: 700;
         cursor: pointer;
       }
-      #pauseSound span {
+      .audio-toggle span {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -1180,21 +1184,21 @@
         background: #34445e;
         font-size: 12px;
       }
-      #pauseSound span::after {
+      .audio-toggle span::after {
         content: "";
         width: 14px;
         height: 14px;
         background: currentColor;
         border-radius: 50%;
       }
-      #pauseSound[aria-pressed="false"] span {
+      .audio-toggle[aria-pressed="false"] span {
         flex-direction: row-reverse;
       }
-      #pauseSound[aria-pressed="true"] span {
+      .audio-toggle[aria-pressed="true"] span {
         background: var(--a);
         color: #061124;
       }
-      #pauseSound[aria-pressed="false"] + div {
+      #pauseMusic[aria-pressed="false"] + div {
         opacity: 0.65;
       }
       .music-control label {
@@ -1619,6 +1623,13 @@
         <button type="button" data-lang="en" lang="en">English</button>
         <button type="button" data-lang="ar" lang="ar">العربية</button>
       </div>
+      <h3>Audio</h3>
+      <button type="button" class="audio-toggle" id="homeSfx" aria-pressed="true">
+            Sound effects <span id="homeSfxState" aria-hidden="true">On</span>
+          </button>
+      <button type="button" class="audio-toggle" id="homeMusic" aria-pressed="true">
+            Music <span id="homeMusicState" aria-hidden="true">On</span>
+          </button>
       <h3>How to play</h3>
       <p>Hold one side to steer. Hold both sides for 2× speed. Lift either finger to stop. Boost again immediately. On a keyboard, use ← → to steer and hold B or Space to boost.</p>
       <p>Collect a heart to continue after a crash. Five gems give you a shield.</p>
@@ -1760,8 +1771,11 @@
       <div class="card">
         <h1>Paused</h1>
         <div class="music-control">
-          <button type="button" id="pauseSound" aria-pressed="true">
-            Game sound <span id="soundState" aria-hidden="true">On</span>
+          <button type="button" class="audio-toggle" id="pauseSound" aria-pressed="true">
+            Sound effects <span id="soundState" aria-hidden="true">On</span>
+          </button>
+          <button type="button" class="audio-toggle" id="pauseMusic" aria-pressed="true">
+            Music <span id="pauseMusicState" aria-hidden="true">On</span>
           </button>
           <div id="musicSettings" hidden>
             <label for="musicVolume">
@@ -2878,7 +2892,7 @@
           boostMeter.classList.toggle("active", active);
           boostMeter.setAttribute("aria-hidden", String(!active));
           try {
-            const audible = active && soundOn && !!ac;
+            const audible = active && sfxOn && !!ac;
             if (audible && !jetSound) jetSound = boostRules.createJet(ac, sounds);
             jetSound?.(audible, immediate);
           } catch {
@@ -3525,7 +3539,7 @@
           });
           impactSound();
           try {
-            if (soundOn && typeof navigator.vibrate === "function")
+            if (sfxOn && typeof navigator.vibrate === "function")
               navigator.vibrate([90, 36, 45]);
           } catch {}
           const isBest = !duel && t > best;
@@ -3848,7 +3862,7 @@
 
         // ---------- audio ----------
         let ac = null,
-          soundOn = true;
+          sfxOn = true, musicOn = true;
         const music = window.NeonRailMusic?.createPlayer();
         const bonusMusic = window.NeonRailMusic?.createPlayer();
         const soundRules = window.NeonRailSounds;
@@ -3873,7 +3887,11 @@
         const volume = $("musicVolume");
         const soundButton = $("sound");
         try {
-          soundOn = localStorage.getItem("neonrail-sound") !== "off";
+          const legacy = localStorage.getItem("neonrail-sound") !== "off";
+          const sfx = localStorage.getItem("neonrail-sfx");
+          const soundtrack = localStorage.getItem("neonrail-music-enabled");
+          sfxOn = sfx === null ? legacy : sfx !== "off";
+          musicOn = soundtrack === null ? legacy : soundtrack !== "off";
           const saved = localStorage.getItem("neonrail-music-volume");
           if (saved !== null) volume.value = saved;
         } catch {}
@@ -3897,18 +3915,23 @@
           const key = finds.bonus ? "burrow" : runLevel;
           $("musicTitle").textContent = window.NeonRailMusic.titles[key];
           showVolume();
-          if (soundOn && ac) player.play(ac, key, volume.valueAsNumber / 100);
+          if (musicOn && ac) player.play(ac, key, volume.valueAsNumber / 100);
         }
         function syncSound() {
-          const state = soundOn ? "Sound on" : "Sound off";
-          for (const button of [soundButton, $("pauseSound")]) {
-            button.setAttribute("aria-pressed", String(soundOn));
-            button.title = state;
-          }
-          $("soundState").textContent = soundOn ? "On" : "Off";
-          volume.disabled = !soundOn;
-          $("soundWave").toggleAttribute("hidden", !soundOn);
-          $("soundOff").toggleAttribute("hidden", soundOn);
+          const any = musicOn || sfxOn;
+          soundButton.setAttribute("aria-pressed", musicOn === sfxOn ? String(any) : "mixed");
+          soundButton.title = musicOn !== sfxOn ? "Sound partially on" : any ? "Sound on" : "Sound off";
+          const update = (id, label, on) => {
+            $(id).setAttribute("aria-pressed", String(on));
+            $(label).textContent = on ? "On" : "Off";
+          };
+          update("pauseSound", "soundState", sfxOn);
+          update("homeSfx", "homeSfxState", sfxOn);
+          update("pauseMusic", "pauseMusicState", musicOn);
+          update("homeMusic", "homeMusicState", musicOn);
+          volume.disabled = !musicOn;
+          $("soundWave").toggleAttribute("hidden", !any);
+          $("soundOff").toggleAttribute("hidden", any);
         }
         syncSound();
         // Legacy synth voices may still be playing while the sprite loads.
@@ -3937,37 +3960,64 @@
           if (!ac) return;
           // Gate the entire live output before stopping sources, and never
           // reopen it with an old crash, pickup or engine tail still attached.
-          if (ac.out) ac.out.gain.setValueAtTime(0, ac.currentTime);
+          if (ac.sfxOut) ac.sfxOut.gain.setValueAtTime(0, ac.currentTime);
           stopLiveSounds();
         }
-        function toggleSound() {
-          soundOn = !soundOn;
+        // Master speaker remains a quick all-audio mute. Independent controls
+        // change only their own bus, including while a run is paused.
+        function setAudio(nextSfx, nextMusic) {
+          const oldSfx = sfxOn, oldMusic = musicOn;
+          sfxOn = nextSfx;
+          musicOn = nextMusic;
           syncSound();
-          renderBoost(true);
-          $("menuFeedback").textContent = "";
           try {
-            localStorage.setItem("neonrail-sound", soundOn ? "on" : "off");
+            localStorage.setItem("neonrail-sfx", sfxOn ? "on" : "off");
+            localStorage.setItem("neonrail-music-enabled", musicOn ? "on" : "off");
+            localStorage.setItem("neonrail-sound", sfxOn || musicOn ? "on" : "off");
           } catch {}
-          if (soundOn) {
-            au();
-            if (ac?.out) ac.out.gain.setValueAtTime(1, ac.currentTime);
-            ui("on");
-          } else {
-            silenceGame();
-            music?.pause();
-            bonusMusic?.pause();
+          if (oldSfx !== sfxOn) {
+            renderBoost(true);
+            if (sfxOn) {
+              au();
+              if (ac?.sfxOut) ac.sfxOut.gain.setValueAtTime(1, ac.currentTime);
+              ui("on");
+            } else silenceGame();
+          }
+          if (oldMusic !== musicOn) {
+            if (musicOn) {
+              au();
+              if (ac?.musicOut) ac.musicOut.gain.setValueAtTime(1, ac.currentTime);
+              if (state === "play") playMusic();
+            } else {
+              if (ac?.musicOut) ac.musicOut.gain.setValueAtTime(0, ac.currentTime);
+              music?.pause(true);
+              bonusMusic?.pause(true);
+            }
           }
         }
-        soundButton.addEventListener("click", toggleSound);
-        $("pauseSound").addEventListener("click", toggleSound);
+        soundButton.addEventListener("click", () => {
+          const next = !(sfxOn || musicOn);
+          setAudio(next, next);
+          $("menuFeedback").textContent = "";
+        });
+        for (const id of ["pauseSound", "homeSfx"])
+          $(id).addEventListener("click", () => setAudio(!sfxOn, musicOn));
+        for (const id of ["pauseMusic", "homeMusic"])
+          $(id).addEventListener("click", () => setAudio(sfxOn, !musicOn));
         function au() {
-          if (!soundOn) return;
+          if (!(sfxOn || musicOn)) return;
           if (!ac) {
             try {
               ac = new (window.AudioContext || window.webkitAudioContext)();
               // Everything plays through here, so the clip can listen in.
               ac.out = ac.createGain();
               ac.out.connect(ac.destination);
+              ac.sfxOut = ac.createGain();
+              ac.musicOut = ac.createGain();
+              ac.sfxOut.gain.value = sfxOn ? 1 : 0;
+              ac.musicOut.gain.value = musicOn ? 1 : 0;
+              ac.sfxOut.connect(ac.out);
+              ac.musicOut.connect(ac.out);
             } catch (e) {
               ac = null;
             }
@@ -3979,7 +4029,7 @@
           if (ac && ac.state === "suspended") ac.resume().catch(() => {});
         }
         function tone(f, d, type, v, f2, context = ac) {
-          if (!soundOn || !context) return;
+          if (!sfxOn || !context) return;
           try {
             const now = context.currentTime,
               o = context.createOscillator(),
@@ -3989,7 +4039,7 @@
             if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + d);
             g.gain.setValueAtTime(v, now);
             g.gain.exponentialRampToValueAtTime(0.0001, now + d);
-            o.connect(g).connect(context.out ?? context.destination);
+            o.connect(g).connect(context.sfxOut ?? context.out ?? context.destination);
             trackFallback(context, o, g);
             o.start(now);
             o.stop(now + d + 0.02);
@@ -3997,7 +4047,7 @@
         }
 
         function sound(name, rate, context) {
-          if (!soundOn || !context) return;
+          if (!sfxOn || !context) return;
           try {
             if (sounds.play(context, name, rate)) return;
           } catch {}
@@ -4022,7 +4072,7 @@
         let engineSound;
         function renderEngine(on, pace, immediate = false) {
           try {
-            const audible = on && soundOn && !!ac;
+            const audible = on && sfxOn && !!ac;
             if (audible) engineSound ??= sounds.createEngine(ac);
             engineSound?.(audible, pace, immediate);
           } catch {}
@@ -4030,7 +4080,7 @@
 
         // One listener covers every button. Controls whose action has a sound of
         // its own are left out; a dialog answers when it closes.
-        const ownSound = "#sound, #pauseSound, #play, #again, #playDaily, #acceptChallenge, #continueHeart, " +
+        const ownSound = "#sound, .audio-toggle, #play, #again, #playDaily, #acceptChallenge, #continueHeart, " +
           "#pauseRun, #resume, #closeVault, #closeHangar, #themes button, " +
           "#gearList [data-ship], #gearList [data-engine], #gearList [data-paint], #gearList [data-wreck]";
         addEventListener("click", (event) => {
@@ -4059,7 +4109,7 @@
 
         function purchaseSound() {
           // A short metallic coin impact: one bright ring and two fast overtones.
-          if (!soundOn || !ac) return;
+          if (!sfxOn || !ac) return;
           try {
             if (sounds.play(ac, "purchase")) return;
           } catch {}
@@ -4069,7 +4119,7 @@
         }
 
         function impactSound(context = ac) {
-          if (!soundOn || (context === ac && ac?.state !== "running")) return;
+          if (!sfxOn || (context === ac && ac?.state !== "running")) return;
           const { wreck } = pilot.data;
           try {
             if (sounds.play(context, "crash")) {
@@ -4102,7 +4152,7 @@
             noise
               .connect(filter)
               .connect(gain)
-              .connect(context.out ?? context.destination);
+              .connect(context.sfxOut ?? context.out ?? context.destination);
             trackFallback(context, noise, gain);
             noise.start(now);
           } catch {}
@@ -5952,6 +6002,7 @@
               next: 0, from: null, at: 0, flown: tape.frames[0].flown,
               scale: renderScale,
               song: music?.position() ?? 0,
+              audio: { sfx: sfxOn, music: musicOn, volume: volume.valueAsNumber / 100 },
               close: "", closeAt: -9, phase: "",
             };
             for (const object of objects) if (!object.parent) world.add(object);
@@ -5975,16 +6026,17 @@
           }
 
           async function prepare(mine) {
-            const { canvas } = mine;
+            const { canvas, audio } = mine;
+            const audible = audio.sfx || (audio.music && audio.volume > 0);
             const config = live
               ? null
-              : await settings(canvas.width, canvas.height, soundOn);
-            const sound = config && soundOn ? await score(mine) : null;
+              : await settings(canvas.width, canvas.height, audible);
+            const sound = config && audible ? await score(mine) : null;
             if (job !== mine) return;
             if (config) {
               mine.writer = writer(canvas, config, sound);
               mine.count = 0;
-            } else if (soundOn) {
+            } else if (audible) {
               au();
               try {
                 mine.ear = ac.createMediaStreamDestination();
@@ -5995,45 +6047,48 @@
           }
 
           // The same sounds the run made, at their place in the clip.
-          async function score({ plan, events, song }) {
+          async function score({ plan, events, song, audio }) {
             const { frames, length } = tape;
-            await sounds.ready;
-            const cues = events
-              .filter((e) => e.kind === "sfx")
-              .map((e) => ({
-                at: plan.when(e.at),
-                play: (context) => sound(...e.data, context),
-              }));
-            let jet, engine, on = false;
-            // The hum drops with the picture and ends in the crash.
-            for (const [at, pace] of [[0, speed], [plan.slowAt, 0], [plan.crashAt, null]])
+            const cues = [];
+            if (audio.sfx) {
+              await sounds.ready;
+              cues.push(...events
+                .filter((e) => e.kind === "sfx")
+                .map((e) => ({
+                  at: plan.when(e.at),
+                  play: (context) => sound(...e.data, context),
+                })));
+              let jet, engine, on = false;
+              // The hum drops with the picture and ends in the crash.
+              for (const [at, pace] of [[0, speed], [plan.slowAt, 0], [plan.crashAt, null]])
+                cues.push({
+                  at,
+                  play(context) {
+                    engine ??= sounds.createEngine(context);
+                    engine(pace !== null, pace ?? 0);
+                  },
+                });
+              for (const frame of frames) {
+                if (frame.boosting === on) continue;
+                const next = (on = frame.boosting);
+                cues.push({
+                  at: plan.when(frame.at - frames[0].at),
+                  play(context) {
+                    jet ??= boostRules.createJet(context, sounds);
+                    jet(next, false);
+                  },
+                });
+              }
               cues.push({
-                at,
+                at: plan.crashAt,
                 play(context) {
-                  engine ??= sounds.createEngine(context);
-                  engine(pace !== null, pace ?? 0);
-                },
-              });
-            for (const frame of frames) {
-              if (frame.boosting === on) continue;
-              const next = (on = frame.boosting);
-              cues.push({
-                at: plan.when(frame.at - frames[0].at),
-                play(context) {
-                  jet ??= boostRules.createJet(context, sounds);
-                  jet(next, false);
+                  jet?.(false, true);
+                  impactSound(context);
                 },
               });
             }
-            cues.push({
-              at: plan.crashAt,
-              play(context) {
-                jet?.(false, true);
-                impactSound(context);
-              },
-            });
-            const track = await Promise.resolve(music?.buffer()).catch(() => null);
-            const loud = 0.38 * (volume.valueAsNumber / 100);
+            const track = audio.music ? await Promise.resolve(music?.buffer()).catch(() => null) : null;
+            const loud = 0.38 * audio.volume;
             if (track && loud) {
               const tune = (context, offset) => {
                 const source = context.createBufferSource();
@@ -6119,7 +6174,7 @@
               } else playMusic();
             }
             try {
-              jetSound?.(boosting && soundOn && !!ac, phase === "crash");
+              jetSound?.(boosting && sfxOn && !!ac, phase === "crash");
             } catch {}
           }
 

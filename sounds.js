@@ -129,7 +129,7 @@
       source.buffer = buffer;
       source.playbackRate.value = rate * (varied.includes(name) ? 0.98 + Math.random() * 0.04 : 1);
       gain.gain.value = volume;
-      source.connect(gain).connect(context.out ?? context.destination);
+      source.connect(gain).connect(context.sfxOut ?? context.out ?? context.destination);
       const voice = { source, gain };
       playing.push(voice);
       voices.add(voice);
@@ -196,7 +196,7 @@
           source.loop = true;
           gain.gain.setValueAtTime(0, now);
           gain.gain.setTargetAtTime(1, now, 0.25);
-          source.connect(gain).connect(context.out ?? context.destination);
+          source.connect(gain).connect(context.sfxOut ?? context.out ?? context.destination);
           const current = { source, gain };
           source.onended = () => {
             if (tail === current) tail = null;

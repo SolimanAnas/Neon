@@ -13,19 +13,32 @@
   });
 
   function createPlayer() {
-    let track, voice;
+    let track, voice, tail;
     let offset = 0;
 
-    function pause() {
+    function cutTail() {
+      if (!tail) return;
+      try { tail.source.stop(tail.context.currentTime); } catch {}
+      try { tail.gain.disconnect(); } catch {}
+      tail = null;
+    }
+    function pause(immediate = false) {
       if (track) track.request = null;
+      if (immediate) cutTail();
       if (!voice) return;
       const { context, source, gain, start } = voice;
       const now = context.currentTime;
       offset = (offset + now - start) % source.buffer.duration;
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setTargetAtTime(0, now, 0.008);
-      source.stop(now + 0.045);
+      cutTail();
+      tail = voice;
       voice = null;
+      if (immediate) {
+        cutTail();
+      } else {
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0, now, 0.008);
+        source.stop(now + 0.045);
+      }
     }
 
     function reset() {
@@ -60,6 +73,7 @@
       pending.ready
         .then((buffer) => {
           if (track?.request !== request || voice) return;
+          cutTail();
           const source = context.createBufferSource();
           const gain = context.createGain();
           const start = context.currentTime;
@@ -67,7 +81,7 @@
           source.loop = true;
           gain.gain.setValueAtTime(0, start);
           gain.gain.linearRampToValueAtTime(0.38 * volume, start + 0.04);
-          source.connect(gain).connect(context.out ?? context.destination);
+          source.connect(gain).connect(context.musicOut ?? context.out ?? context.destination);
           const { duration } = buffer;
           offset = ((offset % duration) + duration) % duration || 0;
           source.start(start, offset);
