@@ -1,5 +1,5 @@
-// The Mars world: a dusk sky, a desert, rocks, small bases and blowing dust.
-// Everything is drawn in shaders and needs no pictures or downloads.
+// Mars at dusk. The sky, dunes and batched canyon scenery each use one
+// draw call. Two optional particle meshes bring the wind to life.
 (function (root) {
   "use strict";
   // Rocks repeat every LOOP units, from FAR ahead to behind the camera.
@@ -54,132 +54,203 @@
                    mix(rand(vec2(i.x, b)), rand(vec2(i.x + 1., b)), f.x), f.y);
       }`;
     const dusk = `
-      const vec3 HAZE = vec3(.60, .30, .19);
-      const vec3 BLUE = vec3(.42, .68, 1.);
-      const vec3 SUN = vec3(-.128, .062, -.99);`;
+      const vec3 HAZE = vec3(.78, .336, .205);
+      const vec3 BLUE = vec3(.315, .65, .955);
+      const vec2 SUN = vec2(-.113, .166);`;
 
-    // ---------- sky ----------
-    // Fine dust turns the sky red and leaves the light round the sun blue.
+    // One pass from the distant caldera up to the star field. Work in the
+    // horizon's frame so the two moons bank with the terrain.
     const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(126, 32, 20),
+      new THREE.SphereGeometry(130, 20, 12),
       new THREE.ShaderMaterial({
+        defines: lowMemory ? { COMPACT: 1 } : {},
         side: THREE.BackSide,
         depthWrite: false,
         vertexShader: `
           varying vec3 way;
           void main() {
-            way = position;
+            way = position - (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+            gl_Position.z = gl_Position.w;
           }`,
         fragmentShader: `
           varying vec3 way;
           ${noise}
           ${dusk}
-          // A rough moon, lit from the sun's side.
-          vec4 moon(vec3 d, vec3 at, float size, float rough) {
-            if (dot(d, at) < 1. - size * size) return vec4(0.);
-            vec3 right = normalize(cross(at, vec3(0., 1., 0.)));
-            vec2 p = vec2(dot(d, right), dot(d, cross(right, at))) / size;
-            float turn = atan(p.y, p.x);
-            float edge = 1. - rough * (.5 + .5 * sin(turn * 2. + .6)) - rough * .4 * sin(turn * 5.);
-            float r = length(p) / edge;
-            float body = (1. - smoothstep(.94, 1.02, r)) * step(0., dot(d, at));
-            vec3 n = vec3(p / edge, sqrt(max(0., 1. - r * r)));
-            float light = max(0., dot(n, normalize(vec3(-.75, -.45, .5))));
-            float pits = soft(p * 3.2 + 7., 99.) * .6 + soft(p * 7. + 3., 99.) * .4;
-            return vec4(vec3(.72, .55, .46) * (.16 + light) * (.6 + .6 * pits), body);
+          float stars(vec2 p, float size, float threshold) {
+            vec2 cell = floor(p);
+            float v = rand(cell);
+            vec2 pt = fract(p) - .15 - .70 * vec2(rand(cell + 11.), rand(cell + 7.));
+            return smoothstep(threshold, 1., v) * (1. - smoothstep(.0, size, length(pt)));
           }
+
+          // Bowl, illuminated far wall and raised rim. The coordinates
+          // stretch at the limb so the craters follow the moon's curvature.
+          float crater(vec2 q) {
+            float radius = length(q);
+            float rim = radius - .9;
+            return .48 * exp(-75. * rim * rim)
+                + (1. - smoothstep(.52, .94, radius)) * (.62 * q.x + .42 * q.y - .33);
+          }
+          float pits(vec2 p) {
+            vec2 cell = floor(p);
+            float radius = .07 + .26 * rand(cell + 19.);
+            vec2 center = .33 + .34 * vec2(rand(cell + 5.), rand(cell + 37.));
+            return crater((fract(p) - center) / radius) * smoothstep(.12, .55, rand(cell + 25.));
+          }
+          vec3 moon(vec3 sky, vec2 p, float rough, float edge) {
+            if (dot(p, p) > 1.24) return sky;
+            float a = dot(p, p) > .000001 ? atan(p.y, p.x) : 0.;
+            float shape = 1. + rough * (.50 * sin(3. * a + 1.3) + .31 * sin(5. * a) + .19 * sin(8. * a));
+            float r = length(p) / shape;
+            if (r > 1. + edge) return sky;
+            vec3 n = vec3(p / shape, sqrt(max(0., 1. - r * r)));
+            vec2 q = n.xy / (.56 + n.z);
+            float ridge = soft(q * 5. + 7., 99.) * .55 + soft(q * 13., 99.) * .32 + soft(q * 36., 99.) * .13;
+            float detail = crater((q - vec2(-.40, .15)) / .194)
+                         + crater((q + vec2(.095, .44)) / .105) + pits(mat2(.8,.6,-.6,.8) * q * 3.4) * .67;
+            #ifndef COMPACT
+              detail += .48 * pits(q * 9.6) + .20 * (soft(q * 87., 99.) - .5);
+            #endif
+            float terrain = (ridge - .5) * .86 + detail;
+            float incidence = dot(n, normalize(vec3(-.86, -.48, -.30))) + terrain * .37;
+            float lit = smoothstep(-.038, .76, incidence);
+            vec3 basalt = mix(vec3(.064, .089, .158), vec3(.22, .24, .347), .36 + .36 * n.y + .27 * terrain);
+            vec3 light = mix(vec3(.76, .325, .167), vec3(1., .867, .615), lit);
+            vec3 c = mix(basalt, light, sqrt(lit)) * clamp(.87 + terrain * .80, .33, 1.3);
+            c += mix(vec3(.35, .54, .86), vec3(1., .74, .42), lit) * .56 * exp(-17. * (1. - min(1., r)));
+            c += min(sky, vec3(.44)) * .17;
+            return mix(c, sky, smoothstep(1. - edge, 1. + edge, r));
+          }
+
           void main() {
-            vec3 d = normalize(way);
-            float h = d.y, a = atan(d.x, -d.z);
-            vec3 c = mix(vec3(.80, .43, .25), vec3(.43, .17, .13), smoothstep(-.02, .26, h));
-            c = mix(c, vec3(.10, .035, .06), smoothstep(.18, .72, h));
-            // Thin bands of dust along the horizon.
-            float bands = soft(vec2(a * 3., h * 26.), 999.) * .6 + soft(vec2(a * 7., h * 60.), 999.) * .4;
-            c *= 1. + (bands - .5) * .34 * (1. - smoothstep(.05, .5, h));
-            float off = acos(clamp(dot(d, normalize(SUN)), -1., 1.));
-            c = mix(c, BLUE * .92, .84 * exp(-off * off * 26.));
-            c += BLUE * .30 * exp(-off * 5.5);
-            c = mix(c, vec3(.96, .99, 1.), 1. - smoothstep(.021, .027, off));
-            // Stars, and Earth with its Moon.
-            vec2 grid = vec2(a, h) * 64., cell = floor(grid);
-            float star = rand(cell);
-            vec2 spot = vec2(rand(cell + 3.), rand(cell + 9.)) * .7 + .15;
-            c += vec3(1., .9, .85) * step(.93, star) * (1. - smoothstep(.02, .10, length(grid - cell - spot)))
-              * smoothstep(.22, .55, h) * (star - .9) * 9.;
-            float earth = length(vec2(a + .165, h - .40)), luna = length(vec2(a + .148, h - .409));
-            c += vec3(.45, .75, 1.) * (exp(-earth * earth * 90000.) * 1.6 + exp(-earth * 75.) * .22);
-            c += vec3(.8) * exp(-luna * luna * 500000.);
-            vec4 phobos = moon(d, normalize(vec3(.20, .345, -.92)), .046, .16);
-            c = mix(c, phobos.rgb + c * .22, phobos.a);
-            vec4 deimos = moon(d, normalize(vec3(.045, .49, -.87)), .012, .10);
-            c = mix(c, deimos.rgb + c * .3, deimos.a);
-            // A wide old volcano, then a nearer line of hills.
-            float volcano = .115 * (1. - smoothstep(.02, .34, abs(a - .12)))
-              - .010 * (1. - smoothstep(.015, .03, abs(a - .12)));
-            float far = max(volcano, .018 + .022 * soft(vec2(a * 9. + 4., 0.), 999.));
-            float hills = .004 + .040 * soft(vec2(a * 14., 5.), 999.) + .010 * soft(vec2(a * 47., 9.), 999.);
-            c = mix(c, mix(vec3(.52, .25, .17), BLUE * .55, .35 * exp(-off * 5.)), 1. - smoothstep(-.0015, .0015, h - far));
-            c = mix(c, vec3(.36, .15, .10), 1. - smoothstep(-.0015, .0015, h - hills));
-            c = mix(c, HAZE, 1. - smoothstep(-.03, .012, h));
-            gl_FragColor = vec4(c, 1.);
+            vec2 p = way.xy / max(.01, -way.z);
+            float h = p.y;
+            vec3 c = mix(vec3(1., .812, .488), vec3(1., .38, .176), smoothstep(.025, .204, h));
+            c = mix(c, vec3(.333, .18, .26), smoothstep(.12, .345, h));
+            c = mix(c, vec3(.028, .082, .17), smoothstep(.26, .482, h));
+            c = mix(c, vec3(.012, .022, .066), smoothstep(.43, .72, h));
+
+            // A band of interplanetary dust behind Phobos and Deimos.
+            if (h > .22) {
+              vec2 s = vec2(p.x, h - .508 - .48 * p.x);
+              float cloud = soft(s * 8., 999.) * .65 + soft(s * 24., 999.) * .35;
+              float band = exp(-abs(s.y + .105 * (cloud - .5)) * 14.);
+              float deep = smoothstep(.22, .42, h);
+              c += vec3(.145, .235, .35) * band * cloud * deep;
+              float field = stars(p * 57., .115, .85);
+              #ifndef COMPACT
+                field += stars(p * 142., .162, .77) * (.22 + .44 * band);
+              #endif
+              c += vec3(.87, .945, 1.) * field * deep;
+              float earth = length(p - vec2(-.048, .439));
+              c += BLUE * (.94 * exp(-earth * earth * 142000.) + .28 * exp(-earth * 138.));
+            }
+            vec2 delta = p - SUN;
+            float off = length(delta);
+            c = mix(c, BLUE, .95 * exp(-off * off * 62.));
+            c += vec3(.22, .128, .052) * exp(-6. * off);
+            if (h > .18) {
+              c = moon(c, (p - vec2(.147, .327)) / vec2(.106, .098), .046, .008);
+              c = moon(c, (p + vec2(.206, -.378)) / vec2(-.024, .021), .14, .036);
+            }
+
+            // Sunlit sheets of windblown dust. Feather the edges into the
+            // cool aureole rather than colouring the whole sky a flat red.
+            if (h < .43) {
+              vec2 q = vec2(p.x * 5.3, h * 34. + 1.6 * p.x);
+              q.y += soft(q * .38 + 1., 999.) * 1.45;
+              float veil = soft(q, 999.) * .63 + soft(q * 2.24, 999.) * .37;
+              #ifndef COMPACT
+                veil += (soft(q * 5., 999.) - .5) * .15;
+              #endif
+              float cloud = smoothstep(.49, .74, veil) * (1. - smoothstep(.17, .407, h));
+              vec3 dust = mix(vec3(1., .723, .448), vec3(.48, .201, .203), smoothstep(.55, .82, veil));
+              c = mix(c, dust, cloud * .47 * smoothstep(.03, .16, off));
+            }
+            c += vec3(.47, .53, .66) * exp(-off * 26.);
+            c += BLUE * .18 * exp(-abs(delta.y) * 390. - abs(delta.x) * 7.);
+            c = mix(c, vec3(1., 1., .94), 1. - smoothstep(.036, .039, off));
+
+            // Sun-facing ridges catch a thin golden edge over three valleys.
+            if (h < .17) {
+              float a = p.x;
+              float volcano = .11 * (1. - smoothstep(.016, .30, abs(a - .155)))
+                - .012 * (1. - smoothstep(.012, .031, abs(a - .155)));
+              for (int i = 0; i < 3; i++) {
+                float layer = float(i);
+                float x = a * (10. + 5. * layer) + 37. * layer;
+                float ridge = .045 * soft(vec2(x, 3.), 99.) + .021 * soft(vec2(x * 3., 9.), 99.)
+                  + .008 * soft(vec2(x * 13., 7.), 99.);
+                float top = ridge + .041 - .043 * layer + (i == 0 ? .52 * volcano : .0);
+                vec3 tone = mix(vec3(.88, .404, .232), vec3(.29, .12, .182), layer * .5);
+                float slope = soft(vec2(5. * x + h * 35., h * 11.), 999.);
+                tone *= .88 + .16 * slope;
+                tone = mix(tone, vec3(.97, .485, .258), .45 * smoothstep(.0, .055, top - h));
+                tone += vec3(.23, .23, .12) * exp(-9. * off) + vec3(.11, .035, 0.) * exp(-110. * abs(h - top));
+                c = mix(c, tone, 1. - smoothstep(-.001, .001, h - top));
+              }
+              c = mix(HAZE, c, smoothstep(-.075, .015, h));
+            }
+            gl_FragColor = vec4(c + (rand(gl_FragCoord.xy) - .5) / 255., 1.);
           }`,
       }),
     );
-    // After the rail and the desert, so covered parts cost nothing.
     sky.renderOrder = 2;
     group.add(sky);
 
     // ---------- desert ----------
+    // Advection follows the same 160-unit loop as the rock formations.
+    // Integer cycles keep the crest pattern continuous across the seam.
     const desert = new THREE.Mesh(
       new THREE.PlaneGeometry(280, 280),
       new THREE.ShaderMaterial({
         uniforms: { travel },
+        defines: lowMemory ? { COMPACT: 1 } : {},
         vertexShader: `
-          varying vec3 at, eye;
+          varying vec2 at;
+          varying vec3 eye;
           void main() {
-            vec4 p = modelMatrix * vec4(position, 1.);
-            at = vec3(position.x, 0., -position.y - 60.);
-            p = viewMatrix * p;
+            at = vec2(position.x, -position.y - 60.);
+            vec4 p = modelViewMatrix * vec4(position, 1.);
             eye = p.xyz;
             gl_Position = projectionMatrix * p;
           }`,
         fragmentShader: `
           uniform float travel;
-          varying vec3 at, eye;
+          varying vec2 at;
+          varying vec3 eye;
           ${noise}
           ${dusk}
-          // One old crater in some of the 40-unit squares.
-          float crater(vec2 q) {
-            vec2 i = floor(q / 40.);
-            i.y = mod(i.y, 4.);
-            vec2 middle = 12. + 16. * vec2(rand(i + 2.), rand(i + 5.));
-            float size = 4. + 6. * rand(i + 8.);
-            float r = length(q - floor(q / 40.) * 40. - middle) / size, lip = (r - 1.) * 5.;
-            return step(.42, rand(i + 11.)) *
-              (.9 * exp(-lip * lip) - 1.1 * (1. - smoothstep(.55, .98, r)));
-          }
-          float ground(vec2 q, float detail) {
-            float warp = soft(q / 20., 8.);
-            float dunes = soft(q / vec2(16., 10.) + warp, 16.) * 2.2;
-            // Wind ripples come and go in patches.
-            float patches = smoothstep(.35, .8, soft(q / vec2(9., 8.) + 3., 20.));
-            float ripples = sin(q.y * 6.2832 * .4 + warp * 16. + q.x * .35) * .085 * patches;
-            return dunes * 1.5 + ripples * detail + crater(q) * 1.5;
+          float crater(vec2 p) {
+            vec2 k = floor(p);
+            k.y = mod(k.y, 4.);
+            vec2 center = .31 + .38 * vec2(rand(k + 3.), rand(k + 5.));
+            vec2 q = (fract(p) - center) / (.12 + .138 * rand(k));
+            float r = length(q);
+            float rim = 10. * (r - 1.);
+            return (.26 * exp(-rim * rim) - .31 * (1. - smoothstep(.82, 1., r)))
+              * (1. + q.y * .69) * step(.59, rand(k + 9.));
           }
           void main() {
-            // Measured per pixel: the corners of this square are all far away.
             float far = length(eye);
-            vec2 q = vec2(at.x, at.z - travel);
-            float detail = 1. - smoothstep(24., 80., far);
-            // The low sun lights the slopes that face it.
-            float slope = ground(q + vec2(-.12, -.5), detail) - ground(q, detail);
-            float light = smoothstep(0., 1., .46 - slope * 2.);
-            float grain = soft(q * 2., 320.) * detail;
-            vec3 c = mix(vec3(.13, .050, .045), vec3(.74, .37, .22), light);
-            c *= .86 + .22 * grain;
-            c += BLUE * .09 * pow(light, 3.) * smoothstep(20., 90., far);
-            c = mix(c, HAZE, smoothstep(34., 126., far));
+            vec2 p = vec2(at.x, at.y - travel);
+            float detail = 1. - smoothstep(22., 66., far);
+            float warp = soft(p / 20., 8.);
+            float sand = soft(p / 8. + warp * 1.8, 20.);
+            float fan = p.y * .23561945 + p.x * .21 + warp * 13. + sand * 4.;
+            float ridge = sin(fan);
+            float lit = smoothstep(-.73, .81, ridge * .46 + (sand - .55) * 1.6);
+            vec3 c = mix(vec3(.18, .068, .101), vec3(.80, .30, .136), lit * .85);
+            c += vec3(.314, .22, .115) * exp(-abs(ridge - .31) * 4.) * (.24 + .7 * sand);
+            c *= .75 + .47 * warp + crater(p * .025);
+            #ifndef COMPACT
+              float sandbars = sin(4. * fan + 6.283185 * .3125 * p.y + warp * 18.);
+              float grain = soft(p * 3., 480.);
+              c *= 1. + (.071 * sandbars + .55 * (grain - .5)) * detail;
+            #endif
+            c *= .75 + .25 * smoothstep(0., 7., abs(at.x));
+            c = mix(c, HAZE, smoothstep(17., 119., far));
             gl_FragColor = vec4(c, 1.);
           }`,
       }),
@@ -231,82 +302,176 @@
       for (let i = 1; i < rings.length; i++) join(rings[i - 1], rings[i]);
       cap(rings[rings.length - 1]);
     }
+    // Stepped sandstone, with the same vertical fissures preserved through
+    // each shelf. A few adjacent blocks split off at different heights.
+    function bluff(x, z, w, d, h, spire, small) {
+      const sides = small ? 6 : lowMemory ? 9 : 13;
+      const tilt = (rnd() - .5) * .24;
+      const lean = (rnd() - .5) * .18;
+      const ledge = .46 + rnd() * .27;
+      const top = spire ? .38 : .73;
+      const levels = small
+        ? [[-.1, 1.15], [.32, .85], [.94, .66], [1, .6]]
+        : [[-.1, 1.25], [.14, 1.02], [.23, .94], [.245, .82],
+           [ledge, .79], [ledge + .018, .69], [.93, top], [.95, top + .08], [1, top]];
+      const edges = Array.from({ length: sides }, (_, i) => {
+        const angle = 6.2831853 * (i + .3 * rnd()) / sides;
+        const r = .79 + .28 * rnd();
+        const flat = v => .5 * Math.sign(v) * Math.pow(Math.abs(v), .66) * r;
+        return [flat(Math.cos(angle)), flat(Math.sin(angle)), (rnd() - .5) * .055];
+      });
+      let prev;
+      for (const [t, s] of levels) {
+        const size = t < .3 ? s : s * (spire ? 1.07 - .28 * t : 1);
+        const ring = edges.map(([u, v, offset]) => [
+          x + w * (u * size + lean * t),
+          GROUND + h * (t + tilt * u + offset),
+          z + d * v * size,
+        ]);
+        if (prev) join(prev, ring);
+        prev = ring;
+      }
+      cap(prev);
+    }
     function rock([x, z, w, d, h, kind]) {
       home = z;
-      if (kind === "mesa")
-        // Loose rubble at the foot, then cliffs with ledges.
-        stack(x, z, w, d, [
-          [-1, 1.24, 0.1], [h * 0.26, 0.98, 0.08], [h * 0.3, 0.86], [h * 0.58, 0.82],
-          [h * 0.6, 0.76], [h * 0.93, 0.72], [h * 0.95, 0.77], [h, 0.71],
-        ], 11);
-      else if (kind === "spire") {
-        const levels = [[-1, 1.3, 0.1], [h * 0.16, 0.92]];
-        for (let i = 0; i < 5; i++) {
-          const y = h * (0.2 + i * 0.145), size = 0.78 - i * 0.1;
-          levels.push([y, size * 0.84], [y + h * 0.06, size], [y + h * 0.11, size * 0.94]);
+      if (kind !== "arch") {
+        const spire = kind === "spire";
+        bluff(x, z, w, d, h, spire, false);
+        for (const side of [-1, 1]) {
+          if (lowMemory && side === 1) continue;
+          const s = side * w * .35;
+          bluff(x + s, z + d * .21, w * .47, d * .67, h * (.32 + .51 * rnd()), spire, true);
         }
-        levels.push([h * 0.93, 0.44, 0.1], [h, 0.24]);
-        stack(x, z, w, d, levels, 9);
       } else {
-        // A stone arch: one ring of rock carried along a half circle.
-        const rings = [];
-        for (let i = 0; i <= 14; i++) {
-          const turn = Math.PI * (1 - i / 14), foot = Math.abs(Math.cos(turn));
-          const middle = [x + Math.cos(turn) * w * 0.4, GROUND - 1 + Math.sin(turn) * h * 0.86];
-          const thick = d * (0.34 + 0.34 * foot ** 3) * (0.9 + rnd() * 0.22);
-          rings.push(Array.from({ length: 8 }, (_, k) => {
-            const roll = (k / 8) * Math.PI * 2, out = Math.cos(roll) * thick * (0.88 + rnd() * 0.2);
-            return [middle[0] + Math.cos(turn) * out, middle[1] + Math.sin(turn) * out, z + Math.sin(roll) * thick];
-          }));
+        // Wind-cut windows through a pair of buttresses. Keep the
+        // opening off-axis so it never reads as a gate on the track.
+        const count = lowMemory ? 10 : 15;
+        let prev;
+        for (let i = 0; i <= count; i++) {
+          const a = Math.PI * (1 - i / count), t = Math.sin(a), side = Math.cos(a);
+          const mx = x + side * w * .376, my = GROUND - 1 + Math.pow(t, .71) * h * .90;
+          const thick = d * (.355 + .33 * Math.abs(side) ** 4) * (.87 + rnd() * .27);
+          const ring = Array.from({ length: 8 }, (_, j) => {
+            const b = Math.PI * j / 4;
+            const out = Math.cos(b) * thick * (.84 + rnd() * .3);
+            return [mx + side * out, my + t * out, z - Math.sin(b) * thick];
+          });
+          if (prev) join(prev, ring);
+          prev = ring;
         }
-        for (let i = 1; i < rings.length; i++) join(rings[i - 1], rings[i]);
+        for (const side of [-1, 1])
+          bluff(x + side * w * .41, z, w * .27, d, h * (.53 + rnd() * .31), false, true);
       }
     }
-    function tube(x1, z1, x2, z2, y, size) {
-      const along = Math.atan2(z2 - z1, x2 - x1);
-      const ring = (x, z) => Array.from({ length: 8 }, (_, i) => {
-        const roll = (i / 8) * Math.PI * 2, side = Math.cos(roll) * size;
-        return [x - Math.sin(along) * side, y + Math.sin(roll) * size, z + Math.cos(along) * side];
-      });
-      join(ring(x1, z1), ring(x2, z2), METAL);
+    // Shared solids for modular research stations. Even the illuminated
+    // windows and the shadows below each station use the same land batch.
+    const HULL = 4, WINDOWS = 5, SHADOW = 6, AMBER = 7, GLOW = 8;
+    const beacons = [];
+    function shade(x, z, w, d) {
+      const y = GROUND + .032;
+      const a = [x-w, y, z-d], b = [x+w, y, z-d];
+      const c = [x+w, y, z+d], e = [x-w, y, z+d];
+      triangle(a, e, b, SHADOW, [[-1,-1],[-1,1],[1,-1]]);
+      triangle(b, e, c, SHADOW, [[1,-1],[-1,1],[1,1]]);
     }
-    function dome(x, z, size, sides = 16) {
-      const ring = (turn, out = 1, lift = 0) => Array.from({ length: sides }, (_, i) => {
-        const a = (i / sides) * Math.PI * 2;
-        return [x + Math.cos(a) * Math.cos(turn) * size * out, GROUND + lift + Math.sin(turn) * size * 0.86, z + Math.sin(a) * Math.cos(turn) * size * out];
-      });
-      join(ring(0, 1.08, -0.6), ring(0, 1.08, 0.5), METAL);
-      join(ring(0, 1.08, 0.5), ring(0, 1.0, 0.62), LAMP);
-      for (let i = 0; i < 5; i++)
-        join(ring((i / 5) * 1.42, 1, 0.6), ring(((i + 1) / 5) * 1.42, 1, 0.6), GLASS, i / 5, (i + 1) / 5);
-      cap(ring(1.42, 1, 0.6), LAMP);
+
+    // Make a series of rings from [height, radius, surface from previous].
+    function lathe(x, z, scale, sides, profile) {
+      const angles = Array.from({ length: sides }, (_, i) => Math.PI * 2 * i / sides);
+      let prev;
+      for (const [y, radius, kind, v0, v1] of profile) {
+        const row = angles.map(a => [x + Math.cos(a) * radius * scale,
+          GROUND + y * scale, z + Math.sin(a) * radius * scale]);
+        if (prev) join(prev, row, kind, v0, v1);
+        prev = row;
+      }
+      cap(prev, profile[profile.length - 1][2]);
     }
-    function base([x, z, size]) {
+
+    function habitat(x, z, s, secondary) {
+      shade(x, z + .25 * s, 1.75 * s, 1.6 * s);
+      const deck = [
+        [-.12, .86], [.17, 1.08, HULL], [.22, 1.08, METAL],
+        [.245, .994, HULL], [.41, .994, WINDOWS], [.44, 1.07, HULL],
+        [.49, 1.07, METAL], [.51, 1.07, LAMP], [.54, .95, HULL],
+      ];
+      if (secondary) {
+        deck.push([.65, .81, METAL], [.82, .81, HULL],
+          [.86, .87, LAMP], [.99, .87, METAL], [1.13, .54, HULL]);
+      } else {
+        const steps = lowMemory ? 4 : 7;
+        for (let i = 1; i <= steps; i++) {
+          const turn = i * 1.36 / steps;
+          deck.push([.54 + Math.sin(turn) * .84, .95 * Math.cos(turn), GLASS, (i - 1) / steps, i / steps]);
+        }
+        deck.push([1.39, .24, METAL], [1.43, .24, LAMP], [1.48, .18, HULL]);
+      }
+      lathe(x, z, s, lowMemory || secondary ? 10 : 18, deck);
+    }
+
+    function base([x, z, size], index) {
       home = z;
-      const away = Math.sign(x), x2 = x + away * size * 1.9, z2 = z - size * 0.9;
-      dome(x, z, size);
-      dome(x2, z2, size * 0.62, 12);
-      tube(x, z, x2, z2, GROUND + 0.7, 0.55);
-      // A mast with a lamp on top.
-      const mx = x + away * size * 0.6, mz = z + size * 1.2, tall = size * 1.9;
-      const pole = (y, r) => [0, 1, 2, 3].map((i) => {
-        const a = (i / 4) * Math.PI * 2;
-        return [mx + Math.cos(a) * r, GROUND + y, mz + Math.sin(a) * r];
-      });
-      join(pole(-0.5, 0.09), pole(tall, 0.05), METAL);
-      join(pole(tall, 0.16), pole(tall + 0.3, 0.16), LAMP);
-      cap(pole(tall + 0.3, 0.16), LAMP);
+      const away = Math.sign(x), x2 = x + away * size * 1.9, z2 = z - size * .88;
+      habitat(x, z, size, false);
+      if (!lowMemory) {
+        habitat(x2, z2, size * .74, true);
+        const along = Math.atan2(z2 - z, x2 - x);
+        const pipe = (a, b) => Array.from({ length: 8 }, (_, i) => {
+          const roll = i * Math.PI / 4, side = Math.cos(roll) * .53;
+          return [a - Math.sin(along) * side, GROUND + .79 + Math.sin(roll) * .53, b + Math.cos(along) * side];
+        });
+        join(pipe(x, z), pipe(x2, z2), METAL);
+      }
+      // A ribbed relay with an observation deck, then a narrow radio mast.
+      const mx = x + away * size * .68, mz = z + size * 1.16;
+      const s = size * (index % 2 ? .78 : 1);
+      shade(mx, mz, s * .54, s * .69);
+      lathe(mx, mz, s, lowMemory ? 6 : 9, [
+        [-.1, .25], [.34, .25, HULL], [.38, .21, LAMP], [.81, .14, METAL],
+        [2.26, .118, HULL], [2.4, .34, METAL], [2.46, .34, LAMP],
+        [2.48, .305, HULL], [2.7, .305, WINDOWS], [2.72, .37, HULL],
+        [2.8, .37, METAL], [2.83, .37, LAMP], [2.91, .18, HULL],
+        [3.18, .11, METAL], [3.22, .11, AMBER], [3.28, .047, HULL],
+        [4.1, .022, METAL], [4.18, .035, AMBER],
+      ]);
+      if (!lowMemory) {
+        for (const side of [-1, 1]) {
+          const bx = mx + side * .14 * s;
+          lathe(bx, mz, s, 4, [[.39, .046], [2.43, .034, METAL]]);
+          lathe(bx, mz, s, 4, [[2.85, .018], [3.42, .012, HULL], [3.45, .017, LAMP]]);
+        }
+      }
+      beacons.push([mx, GROUND + s * 4.15, mz, z]);
+    }
+    for (const [x, z, w, d, h, kind] of rocks) {
+      home = z;
+      if (kind === "arch") {
+        for (const side of [-1, 1]) shade(x + side * w * .39, z + 1, .33 * w, .96 * d);
+      } else {
+        shade(x + .1 * w, z + h * .14, .86 * w, .89 * d + .18 * h);
+      }
     }
     rocks.forEach(rock);
     // Loose boulders on the sand, clear of the rail.
-    for (let i = 0; i < (lowMemory ? 22 : 54); i++) {
+    const rubbleCount = lowMemory ? 22 : 54;
+    for (let i = 0; i < rubbleCount; i++) {
       const size = 0.5 + rnd() * rnd() * 2.6, x = (i % 2 ? 1 : -1) * (9 + rnd() * 26);
-      home = FAR + ((i + rnd()) / (lowMemory ? 22 : 54)) * LOOP;
+      home = FAR + ((i + rnd()) / rubbleCount) * LOOP;
       // None inside a base.
       if (bases.some(([bx, bz, s]) => x * bx > 0 && Math.abs(x) < Math.abs(bx) + s * 3 + size && Math.abs(home - bz) < s * 2 + size)) continue;
+      shade(x, home + .3 * size, 1.55 * size, 1.46 * size);
       stack(x, home, size * 2, size * 1.7, [[-0.4, 1.05, 0.12], [size * 0.5, 1, 0.14], [size * 0.95, 0.55, 0.14]], 6);
     }
-    bases.forEach((row, i) => (lowMemory && i > 2) || base(row));
+    bases.forEach((row, i) => {
+      if (!lowMemory || i < 3) base(row, i);
+    });
+    for (const [x, y, z, anchor] of beacons) {
+      home = anchor;
+      const a = [x-1,y-1,z], b = [x+1,y-1,z], c = [x-1,y+1,z], d = [x+1,y+1,z];
+      triangle(a, b, c, GLOW, [[-1,-1],[1,-1],[-1,1]]);
+      triangle(c, b, d, GLOW, [[-1,1],[1,-1],[1,1]]);
+    }
 
     const path = `
       attribute float origin;
@@ -330,12 +495,14 @@
       g,
       new THREE.ShaderMaterial({
         uniforms: { travel },
-        extensions: { derivatives: true },
+        defines: lowMemory ? { COMPACT: 1 } : {},
         transparent: true,
         vertexShader: `
           attribute float kind;
           ${path}
-          varying vec3 face, stone, eye; varying vec2 cells; varying float what;
+          varying vec3 face, stone, eye;
+          varying vec2 cells;
+          varying float what;
           void main() {
             face = normal;
             stone = position;
@@ -346,42 +513,94 @@
             gl_Position = projectionMatrix * p;
           }`,
         fragmentShader: `
-          varying vec3 face, stone, eye; varying vec2 cells; varying float what, near;
+          varying vec3 face, stone, eye;
+          varying vec2 cells;
+          varying float what, near;
           ${noise}
           ${dusk}
+
+          vec3 sandstone(vec3 n, float height, float far) {
+            vec2 p = vec2(stone.x + stone.z * .61, height);
+            // Wind-scoured vertical seams and folded mineral deposits.
+            float shelf = p.y + soft(stone.xz * .26, 99.) * .71 + p.x * .046;
+            float strata = soft(vec2(2.1, shelf * 1.5), 999.);
+            float layer = soft(vec2(6.8, shelf * .38), 999.);
+            float gully = soft(p * vec2(1.7, .28), 999.);
+            float vein = 1. - smoothstep(.018, .115, abs(gully - .48));
+            // Warm bounce from the sunlit floor reaches the shadowed wall.
+            float faceLight = dot(n, normalize(vec3(-.79, .44, -.39)));
+            float bounce = max(0., n.x) * (1. - smoothstep(-15., 0., stone.x));
+            float sun = smoothstep(-.19, .84, faceLight + .22 * (gully - .5));
+            float uplight = clamp(n.y, 0., 1.);
+            float edge = smoothstep(.73, .985, 1. - abs(dot(n, normalize(eye))));
+            vec3 shade = mix(vec3(.104, .058, .126), vec3(.48, .137, .103), .25 + .42 * layer + .20 * n.y);
+            vec3 red = mix(vec3(.77, .168, .065), vec3(1., .53, .212), .78 * layer + .42 * uplight);
+            vec3 c = mix(shade, red, sun);
+            c += vec3(.29, .164, .070) * (edge * .84 + uplight) * (.35 + .65 * sun);
+            c += vec3(.56, .219, .094) * bounce * (.25 + .5 * edge + .27 * gully);
+            float grit = .5;
+            #ifndef COMPACT
+              grit = soft(p * 7.2, 999.);
+            #endif
+            float relief = .76 + strata * .22 + .24 * (gully - .5) + .23 * (grit - .5);
+            c *= mix(relief * (1. - .24 * vein), .93, smoothstep(34., 94., far));
+            c += vec3(.21, .059, .02) * smoothstep(.77, .88, strata);
+            return c * (.59 + .41 * smoothstep(.0, 5., height));
+          }
           void main() {
             if (near <= 0.) discard;
             vec3 n = normalize(face), c;
             float far = length(eye);
             float height = stone.y - (${GROUND.toFixed(1)});
-            // The sun is low ahead: sides catch it, fronts keep the sky's glow.
-            float sun = max(0., dot(n, normalize(vec3(-.35, .30, -.55)))) + .55 * abs(n.x) * .6;
-            vec3 glow = vec3(.36, .25, .23) * (.7 + .5 * max(n.y, 0.)) + vec3(1., .74, .56) * sun * .52;
+            float haze = smoothstep(21., 118., far);
             if (what < .5) {
-              // Layers of old rock, a little uneven.
-              float wave = soft(stone.xz * .5, 999.) * 1.1;
-              float layer = soft(vec2(3., (height + wave) * 1.35), 999.);
-              float thin = soft(vec2(8., (height + wave) * 5.), 999.);
-              vec3 rock = mix(vec3(.50, .26, .18), vec3(.93, .66, .50), smoothstep(.2, .8, layer * .62 + thin * .38));
-              vec2 skin = vec2(stone.x + stone.z, height * 1.4);
-              float sharp = 1. - smoothstep(20., 60., far);
-              float rough = soft(skin * 1.7, 999.) * .55 + mix(.5, soft(skin * 7.3, 9999.), sharp) * .45;
-              // Cracks run down the cliffs.
-              float crack = smoothstep(.0, .16, abs(soft(vec2(skin.x * 1.3, height * .22), 999.) - .5));
-              c = rock * glow * (.55 + .8 * rough) * mix(.84, 1., crack) * 1.55;
-              c *= .5 + .5 * smoothstep(0., 5., height);
+              c = sandstone(n, height, far);
+              // A low drifting veil at the foot of the escarpment.
+              float veil = (1. - smoothstep(0., 6., height)) * smoothstep(6., 50., far);
+              c = mix(c, vec3(.95, .345, .121), veil * .35);
             } else if (what < 1.5) {
-              // Lit panes in a thin frame.
-              vec2 pane = cells * vec2(16., 5.), f = abs(fract(pane) - .5);
-              vec2 soften = clamp(fwidth(pane), .02, .5);
-              float frame = max(smoothstep(.45 - soften.x, .47, f.x), smoothstep(.43 - soften.y, .46, f.y));
-              float room = rand(floor(pane) + floor(stone.z * .02) * 7.);
-              vec3 inside = mix(vec3(1., .72, .40), vec3(.36, 1., .78), step(.62, room)) * (.38 + .62 * room);
-              c = mix(inside, vec3(.24, .15, .14), frame * .85);
-              c += BLUE * .22 * pow(1. - abs(n.z), 3.);
-            } else if (what < 2.5) c = vec3(.72, .60, .56) * glow * 1.6;
-            else c = vec3(.42, 1., .92);
-            c = mix(c, HAZE, smoothstep(24., 128., far) * (what > .5 && what < 1.5 ? .6 : .86));
+              vec2 tile = cells * vec2(14., 4.);
+              vec2 pane = abs(fract(vec2(tile.x + tile.y * .5, tile.x - tile.y * .5)) - .5);
+              float frame = smoothstep(.38, .49, max(pane.x, pane.y));
+              float room = rand(floor(tile));
+              // The dome reflects a warm horizon and a cool strip of sky.
+              float azimuth = cells.x * 6.283185;
+              float elevation = cells.y * 1.36;
+              vec3 dome = vec3(cos(azimuth) * cos(elevation), sin(elevation), sin(azimuth) * cos(elevation));
+              vec3 ray = reflect(normalize(eye), dome);
+              float rim = 1. - abs(dot(dome, normalize(eye)));
+              c = mix(vec3(.023,.071,.17), vec3(.164,.75,.88), cells.y * .84 + rim * .49);
+              c += vec3(.84, .33, .066) * smoothstep(.62, .82, room) * (1. - cells.y);
+              c += vec3(1., .53, .23) * .68 * exp(-abs(ray.y - .08) * 13.);
+              c += vec3(.44, .68, .93) * .68 * exp(-abs(ray.y - .84) * 21.);
+              c = mix(c, vec3(.108,.152,.206), frame * .82);
+              c += vec3(.16,.57,.88) * exp(-cells.y * 12.);
+            } else if (what < 2.5) {
+              float l = dot(n, normalize(vec3(-.77, .57, -.31)));
+              c = mix(vec3(.255,.27,.372), vec3(1.,.78,.56), smoothstep(-.55, .95, l));
+            } else if (what < 3.5) {
+              c = vec3(.48, 1., 1.);
+            } else if (what < 4.5) {
+              c = vec3(.04,.06,.115) + vec3(.22,.145,.15) * max(.0, -n.x);
+            } else if (what < 5.5) {
+              float x = cells.x * 32.;
+              float room = rand(vec2(floor(x), 5.));
+              vec3 lamp = mix(vec3(.15, .86, 1.), vec3(1., .77, .38), step(.51, room));
+              c = mix(vec3(.07,.082,.126), lamp, step(.22, room) * smoothstep(.08, .24, fract(x)));
+            } else if (what < 6.5) {
+              float shadow = 1. - smoothstep(.0, 1., dot(cells, cells));
+              if (shadow <= 0.) discard;
+              gl_FragColor = vec4(.054,.032,.072, .79 * shadow * near * (1. - haze));
+              return;
+            } else if (what < 7.5) {
+              c = vec3(1., .45, .135);
+            } else {
+              float r = length(cells);
+              if (r > 1.) discard;
+              gl_FragColor = vec4(1., .37, .075, near * exp(-r * 4.3) * (1. - haze));
+              return;
+            }
+            c = mix(c, HAZE, haze * .93);
             gl_FragColor = vec4(c, near);
           }`,
       }),

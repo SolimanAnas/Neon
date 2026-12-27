@@ -5067,16 +5067,6 @@
             } catch (error) {
               console.warn("Tokyo scenery unavailable.", error);
             }
-            try {
-              const mars = window.NeonMars?.make(THREE, { lowMemory });
-              if (mars) {
-                group.add(mars.group);
-                scene.add(mars.weather);
-                parts.mars = mars;
-              }
-            } catch (error) {
-              console.warn("Mars scenery unavailable.", error);
-            }
             const haze = horizonGlow();
             group.add(haze);
             parts.haze = haze.material;
@@ -5159,6 +5149,20 @@
               const { ring, night, dusk } = parts.skyline;
               night.color.setHex(tint[2]);
               ring.material = sunset ? dusk : night;
+            }
+            // Defer the canyon and weather buffers until the first visit.
+            if (themeKey === "mars" && parts.scenery && parts.mars === undefined) {
+              parts.mars = null;
+              try {
+                const mars = window.NeonMars?.make(THREE, { lowMemory });
+                if (mars) {
+                  parts.scenery.add(mars.group);
+                  scene.add(mars.weather);
+                  parts.mars = mars;
+                }
+              } catch (error) {
+                console.warn("Mars scenery unavailable.", error);
+              }
             }
             // Allocate the waterfront only on the first visit. If the module
             // fails, retain the normal themed city and its CSS fallback.
