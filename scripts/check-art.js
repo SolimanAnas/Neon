@@ -12,6 +12,7 @@ const files = [
   "midnight.js",
   "aurora.js",
   "acid.js",
+  "sunset.js",
   "vice.js",
   "assets/models/ship-arrow.glb",
   "assets/models/ship-interceptor.glb",
@@ -553,6 +554,50 @@ for (const lowMemory of [false, true]) {
   console.log("Acid: " + position.count / 3 + " refinery triangles, clear corridor and motion settings passed.");
 }
 
+// Sunset shares the bank geometry with the reflection pass on larger devices.
+const sunset = require("../sunset.js");
+assert(shell.includes('src="sunset.js"') && worker.includes('"sunset.js"'));
+for (const lowMemory of [false, true]) {
+  const world = sunset.make(THREE, { lowMemory });
+  const layers = world.group.children;
+  const [sky, banks] = layers;
+  const fleet = layers[layers.length - 1];
+  assert.equal(layers.length, lowMemory ? 3 : 4);
+  if (!lowMemory) {
+    assert.equal(layers[2].geometry, banks.geometry);
+    assert(layers[2].material.defines.REFLECTION);
+  }
+  const { clock, travel, noiseMap } = sky.material.uniforms;
+  const drift = fleet.material.uniforms.travel;
+  let triangles = 0;
+  for (const layer of layers.slice(1)) {
+    assert.equal(layer.material.uniforms.clock, clock);
+    assert.equal(layer.material.uniforms.noiseMap, noiseMap);
+    const attrs = layer.geometry.attributes;
+    const { position, anchor } = attrs;
+    triangles += position.count / 3;
+    for (const attr of Object.values(attrs)) {
+      assert(attr.array.every(Number.isFinite));
+      assert.equal(attr.count, position.count);
+    }
+    for (let i = 0; i < position.count; i++) {
+      assert(Math.abs(position.getX(i)) > 6, "Sunset scenery enters the flight corridor");
+      assert.equal(anchor.getY(i), anchor.getY(i - i % 3), "triangle crosses a wrap point");
+    }
+  }
+  assert(triangles < (lowMemory ? 5100 : 13000));
+  world.update(.4, sunset.LOOP + 8, false);
+  assert.equal(travel.value, 8);
+  assert.equal(drift.value, 63);
+  world.update(.5, 8, true);
+  assert.equal(clock.value, .4, "reduced motion freezes the lake, clouds and balloon sway");
+  assert.equal(travel.value, 16);
+  assert.equal(drift.value, 66);
+  world.update(.5, 256, true);
+  assert.equal(drift.value, 2, "balloon parallax wraps independently");
+  console.log("Sunset: " + triangles + " scenery triangles, clear corridor and motion settings passed.");
+}
+
 // Deliberately fail the legacy sky texture; the actual visibility logic must
 // keep the procedural worlds visible, disable the legacy grid, and restore Frost.
 {
@@ -568,7 +613,7 @@ for (const lowMemory of [false, true]) {
     const classes = new Set(["art-wait"]);
     const context = vm.createContext({
       parts, scene, THREE, lowMemory: true, frozen: {}, iceMap: {},
-      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost, NeonMidnight: midnight, NeonAurora: aurora, NeonAcid: acid },
+      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost, NeonMidnight: midnight, NeonAurora: aurora, NeonAcid: acid, NeonSunset: sunset },
       gridGroup, T: { grid: true }, themeKey: "frost", status: { sky: skyStatus },
       reduceMotion: { matches: false },
       document: {
@@ -605,9 +650,16 @@ for (const lowMemory of [false, true]) {
     assert(refinery.group.visible && refinery.group.parent === parts.scenery);
     assert(parts.scenery.visible && !parts.sky.visible && !parts.city.visible);
     assert(!gridGroup.visible && !fjord.group.visible && !classes.has("art-wait"));
+    assert.equal(parts.sunset, undefined, "Sunset loads only when selected");
+    context.themeKey = "sun";
+    vm.runInContext(code, context);
+    const valley = parts.sunset;
+    assert(valley.group.visible && valley.group.parent === parts.scenery);
+    assert(parts.scenery.visible && !parts.sky.visible && !parts.city.visible);
+    assert(!gridGroup.visible && !refinery.group.visible && !classes.has("art-wait"));
     context.themeKey = "tokyo";
     vm.runInContext(code, context);
-    assert(!night.group.visible && !fjord.group.visible && !refinery.group.visible);
+    assert(!night.group.visible && !fjord.group.visible && !refinery.group.visible && !valley.group.visible);
     const tokyoWorld = parts.tokyo;
     assert.equal(tokyoWorld.group.parent, parts.scenery);
     assert.equal(tokyoWorld.weather.parent, scene);
@@ -631,7 +683,7 @@ for (const lowMemory of [false, true]) {
     assert(parts.vice.group.visible && parts.scenery.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     vm.runInContext(code, context);
-    assert.equal(parts.scenery.children.length, 7, "reuse one group per world");
+    assert.equal(parts.scenery.children.length, 8, "reuse one group per world");
     context.themeKey = "mars";
     vm.runInContext(code, context);
     assert.equal(parts.mars, marsWorld);
@@ -655,6 +707,9 @@ for (const lowMemory of [false, true]) {
     context.themeKey = "acid";
     vm.runInContext(code, context);
     assert(parts.acid === refinery && refinery.group.visible && !fjord.group.visible);
+    context.themeKey = "sun";
+    vm.runInContext(code, context);
+    assert(parts.sunset === valley && valley.group.visible && !refinery.group.visible);
     context.window = {};
     parts.vice = undefined;
     context.themeKey = "vice";
@@ -667,5 +722,5 @@ for (const lowMemory of [false, true]) {
   const gridGroup = {visible:false};
   vm.runInNewContext(code,{parts,gridGroup,frozen:{},window:{},T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
   assert(!parts.scenery.visible && gridGroup.visible);
-  console.log("Acid, Aurora, Tokyo, Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
+  console.log("Sunset, Acid, Aurora, Tokyo, Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
 }
