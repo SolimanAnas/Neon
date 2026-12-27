@@ -11,7 +11,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 
 ## Features
 
-- [x] Ten worlds including Frost (default), Midnight, Aurora, Acid, Sunset, rainy Tokyo (rank 10), Mars (rank 25), Vice Coast (rank 15), Atlantis (rank 30) and Saturn Orbit (rank 35), available directly on the home screen. Tap a swatch or use the arrow keys when focused. The ring marks the saved theme
+- [x] Ten worlds including Frost (default), Midnight, Aurora, Acid, Sunset, rainy Tokyo (rank 10), Mars (rank 25), Vice Coast (rank 15), Atlantis (rank 30) and Saturn Orbit (rank 35), available directly on the home screen. Each is a picture card in a row that swipes sideways; the arrow keys work too. The ring marks the world on show. Tapping a locked one shows it live with the rank it needs; Play still uses your own world, and the preview is never saved.
 - [x] Nine ships with the same handling and collision size, eight earnable exhaust effects, nine ship paints, seven badges, and a saved Hangar loadout
 - [x] Coloured walls, gates, blades and spinners
 - [x] Every obstacle leaves an open arc of at least 60° that you can reach in time

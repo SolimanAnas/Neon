@@ -328,56 +328,102 @@ sharedSave().catch((error) => {
   const buttons = ["frost", "tokyo", "vice", "mars", "atlantis", "saturn"].map(k => ({
     dataset: { k }, attributes: {}, classList: { toggle() {} },
     setAttribute(name, value) { this.attributes[name] = String(value); },
+    tag: {}, querySelector() { return this.tag; },
   }));
-  let applied = 0;
+  let applied = 0, choiceUpdates = 0;
+  const feedback = {};
   const ctx = vm.createContext({
     pilot, window: { NeonPilot: P }, localStorage: storage,
-    themeKey: "frost", swapTimer: 0,
-    $: () => ({ children: buttons }),
+    themeKey: "frost", ownWorld: "frost", swapTimer: 0,
+    save: () => map.set("neonrail-theme", ctx.ownWorld), keys: buttons.map(b => b.dataset.k),
+    THEMES: Object.fromEntries(buttons.map(b => [b.dataset.k, {label: P.worlds[b.dataset.k]?.[0] ?? b.dataset.k}])),
+    tone() {}, clearTimeout() {}, setTimeout: () => 0, reduceMotion: {}, showChoice() { choiceUpdates++; },
+    $: (id) => id === "themes" ? { children: buttons, querySelector: () => null, scrollTo() {} } : id === "fade" ? { classList: { add() {} } } : feedback,
     applyTheme: () => applied++,
     finishThemeSwap: () => applied++,
   });
   vm.runInContext(fragment("const worldOpen = (key)", "        if (!worldOpen(themeKey))"), ctx);
   vm.runInContext(fragment("function syncThemes()", "        let swapTimer"), ctx);
-  vm.runInContext(fragment("function refreshWorldAccess()", "        function pickTheme"), ctx);
+  vm.runInContext(fragment("function refreshWorldAccess(", "        $(\"themes\").addEventListener(\"keydown\""), ctx);
   vm.runInContext("refreshWorldAccess()", ctx);
-  assert.equal(buttons[1].attributes["aria-disabled"], "true");
+  assert.equal(buttons[1].dataset.locked, "true");
+  assert.equal(buttons[1].attributes["aria-disabled"], undefined);
+  assert.equal(buttons[1].attributes["aria-label"], "Reach rank 10 to unlock Tokyo.");
   storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(10) }));
   vm.runInContext("refreshWorldAccess()", ctx);
-  assert.equal(buttons[1].attributes["aria-disabled"], "false");
-  ctx.themeKey = "tokyo";
+  assert.equal(buttons[1].dataset.locked, "false");
+  ctx.themeKey = ctx.ownWorld = "tokyo";
   storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: 0 }));
   vm.runInContext("refreshWorldAccess()", ctx);
   assert.equal(ctx.themeKey, "frost");
   assert.equal(buttons[0].attributes["aria-checked"], "true");
-  assert.equal(buttons[1].attributes["aria-disabled"], "true");
+  assert.equal(buttons[1].dataset.locked, "true");
   assert.equal(storage.getItem("neonrail-theme"), "frost");
   assert.equal(applied, 1);
   assert.equal(P.paints.holo[2], 15);
   for (const rank of [14, 15, 24, 25, 29, 30, 34, 35]) {
     storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(rank), gems: 0 }));
     vm.runInContext("refreshWorldAccess()", ctx);
-    assert.equal(buttons[1].attributes["aria-disabled"], "false");
-    assert.equal(buttons[2].attributes["aria-disabled"], String(rank < 15));
-    assert.equal(buttons[3].attributes["aria-disabled"], String(rank < 25));
-    assert.equal(buttons[4].attributes["aria-disabled"], String(rank < 30));
-    assert.equal(buttons[5].attributes["aria-disabled"], String(rank < 35));
+    assert.equal(buttons[1].dataset.locked, "false");
+    assert.equal(buttons[2].dataset.locked, String(rank < 15));
+    assert.equal(buttons[3].dataset.locked, String(rank < 25));
+    assert.equal(buttons[4].dataset.locked, String(rank < 30));
+    assert.equal(buttons[5].dataset.locked, String(rank < 35));
   }
-  ctx.themeKey = "saturn";
+  ctx.themeKey = ctx.ownWorld = "saturn";
   storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(35) - 1 }));
   vm.runInContext("refreshWorldAccess()", ctx);
   assert.equal(ctx.themeKey, "frost");
-  assert.equal(buttons[5].attributes["aria-disabled"], "true");
-  ctx.themeKey = "atlantis";
+  assert.equal(buttons[5].dataset.locked, "true");
+  ctx.themeKey = ctx.ownWorld = "atlantis";
   storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(30) - 1 }));
   vm.runInContext("refreshWorldAccess()", ctx);
   assert.equal(ctx.themeKey, "frost");
-  assert.equal(buttons[4].attributes["aria-disabled"], "true");
-  ctx.themeKey = "vice";
+  assert.equal(buttons[4].dataset.locked, "true");
+  ctx.themeKey = ctx.ownWorld = "vice";
   storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(15) - 1, gems: 500 }));
   vm.runInContext("refreshWorldAccess()", ctx);
   assert.equal(ctx.themeKey, "frost");
-  assert.equal(buttons[2].attributes["aria-disabled"], "true");
+  assert.equal(buttons[2].dataset.locked, "true");
+  // A locked world can be shown, but it is never saved and never used to play.
+  const pick = (k) => vm.runInContext(`pickTheme("${k}")`, ctx);
+  storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(10) }));
+  pick("tokyo");
+  assert.equal(storage.getItem("neonrail-theme"), "tokyo");
+  pick("mars");
+  assert.equal(ctx.themeKey, "mars");
+  assert.equal(buttons[3].attributes["aria-checked"], "true");
+  assert.equal(buttons[3].tag.textContent, "Rank 25");
+  assert.equal(buttons[3].attributes["aria-disabled"], undefined);
+  assert.equal(buttons[3].attributes["aria-label"], "Reach rank 25 to unlock Mars.");
+  assert.equal(buttons[1].tag.textContent, "");
+  assert.equal(feedback.textContent, "Reach rank 25 to unlock Mars.");
+  ctx.save(); // picking a ship meanwhile saves too
+  assert.equal(storage.getItem("neonrail-theme"), "tokyo");
+  vm.runInContext("refreshWorldAccess()", ctx);
+  assert.equal(ctx.themeKey, "mars", "coming back to the app keeps the preview");
+  pick("saturn");
+  assert.equal(ctx.ownWorld, "tokyo");
+  vm.runInContext("refreshWorldAccess(true)", ctx); // Play
+  assert.equal(ctx.themeKey, "tokyo");
+  assert.equal(feedback.textContent, "");
+  // The rank arrives while the world is on show: it becomes the player's.
+  pick("vice");
+  storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(15) }));
+  const priorChoiceUpdates = choiceUpdates;
+  vm.runInContext("refreshWorldAccess()", ctx);
+  assert.equal(ctx.themeKey, "vice");
+  assert.equal(ctx.ownWorld, "vice");
+  assert.equal(storage.getItem("neonrail-theme"), "vice");
+  assert.equal(feedback.textContent, "");
+  assert.equal(buttons[2].dataset.locked, "false");
+  assert.equal(buttons[2].tag.textContent, "");
+  assert.equal(buttons[2].attributes["aria-label"], "Vice Coast");
+  assert(choiceUpdates > priorChoiceUpdates);
+  vm.runInContext("refreshWorldAccess(true)", ctx);
+  assert.equal(ctx.themeKey, "vice");
+  assert.equal(shell.match(/refreshWorldAccess\(true\)/g).length, 1);
+  assert(/function start\(\)[\s\S]{0,700}refreshWorldAccess\(true\)/.test(shell));
   console.log("Tokyo, Vice Coast, Mars, Atlantis and Saturn Orbit: rank unlocks, backup downgrade and menu reconciliation passed.");
 }
 
