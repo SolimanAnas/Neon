@@ -343,20 +343,18 @@ for (const lowMemory of [false, true]) {
   effect.show(true, false);
   assert(effect.weather.visible);
 }
-// Verify the scale policy directly from the production shell. Fast Tokyo and
-// every non-Tokyo theme keep the previous behavior; only sustained pressure
-// can lower Tokyo below 1x, and there is an absolute floor.
+// Every scene can shed pixel cost after sustained pressure.
 {
-  const match = shell.match(/function adaptiveRenderScale\(current, averageMs, world\) \{[\s\S]*?\n        \}/);
-  assert(match, "Tokyo render-scale policy exists");
+  const match = shell.match(/function adaptiveRenderScale\(current, averageMs\) \{[\s\S]*?\n        \}/);
+  assert(match);
   const adaptive = new Function(match[0] + ";return adaptiveRenderScale;")();
-  assert.equal(adaptive(1.8, 16, "tokyo"), 1.8);
-  assert.equal(adaptive(1, 40, "frost"), 1);
-  assert.equal(adaptive(1, 40, "tokyo"), .82);
-  assert.equal(adaptive(.82, 40, "tokyo"), .72);
-  assert.equal(adaptive(.72, 40, "tokyo"), .72);
-  assert.equal(adaptive(1.8, 30, "frost"), 1.8 * .82);
-  assert(shell.includes('themeKey !== "tokyo" && renderScale < 1'));
+  assert.equal(adaptive(1.8, 16), 1.8);
+  assert.equal(adaptive(1, 28), 1);
+  assert.equal(adaptive(1, 40), .82);
+  assert.equal(adaptive(.82, 40), .72);
+  assert.equal(adaptive(.72, 40), .72);
+  assert.equal(adaptive(1.8, 30), 1.8 * .82);
+  assert(shell.includes("renderScale = initialScale"));
 }
 assert(shell.includes("parts.tokyo.show(on, calm)"), "apply current motion preference every frame");
 assert(shell.includes("if (on) parts.tokyo.update(dt, dz, calm)"), "keep street canyon scrolling while freezing calm weather");
