@@ -11,7 +11,7 @@ const found = new Set();
 for (const [, text] of plain.matchAll(/>([^<>]+)</g)) found.add(text.replace(/&#?\w+;/g, " "));
 for (const [, text] of plain.matchAll(/(?:aria-label|title|placeholder)="([^"]+)"/g)) found.add(text);
 // Sentences and labels written by the scripts.
-for (const name of ["share.js", "replay.js", "updates.js", "progress-view.js", "progress.js", "vault.js", "levels.js", "hangar.js", "badges.js"])
+for (const name of ["share.js", "replay.js", "updates.js", "app-update.js", "progress-view.js", "progress.js", "vault.js", "levels.js", "hangar.js", "badges.js"])
   for (const [, text] of read(name).replace(/^\s*\/\/.*$/gm, "").matchAll(/"([A-Z][^"\n]*[a-z][.!?…])"/g)) found.add(text);
 for (const [, text] of page.matchAll(/(?:hint|setTiltStatus|showStartupError|disableTilt)\(\s*"([A-Z][^"]*)"/g)) found.add(text);
 for (const [, text] of page.matchAll(/\blabel: "([^"]+)"/g)) found.add(text);
@@ -33,6 +33,8 @@ lang.missing.clear();
 const same = (english, arabic) => assert.equal(lang.arabic(english), arabic);
 same("Total XP", "إجمالي الخبرة");
 same("Gems earned", "الجواهر المكتسبة");
+same("Update now · 3.2 MB", "حدّث الآن · 3.2 م.ب");
+same("Downloading update… 45%", "جارٍ تنزيل التحديث… 45%");
 same("Next world: Tokyo · Rank 10", "العالم التالي: طوكيو · الرتبة 10");
 assert(read("home.css").includes('[lang="ar"] #lifeHud, [lang="ar"] .side'));
 same("Reach rank 15 to unlock Vice Coast.", "صل إلى الرتبة 15 لتفتح فايس كوست.");
