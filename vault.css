@@ -201,6 +201,17 @@ body.rotated #vault {
   border-radius: 10px;
   max-width: calc(100% - 175px);
 }
+/* Phantom is about to end: one blink for each warning beat. */
+@media (prefers-reduced-motion: no-preference) {
+  #powerHud.ending {
+    animation: power-ending 0.4s steps(2, jump-none) infinite;
+  }
+  @keyframes power-ending {
+    to {
+      opacity: 0.35;
+    }
+  }
+}
 body:not(.in-run) #powerHud,
 body.in-burrow #flightActions {
   display: none;

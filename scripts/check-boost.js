@@ -38,6 +38,21 @@ b.reset();
 assert.equal(b.active(1), false);
 assert.equal(b.trigger(0, "touch"), true);
 
+// A hold that starts while the course stands still waits for it, unless it is
+// let go or the input is reset first.
+b.reset();
+assert.equal(b.takeWaiting(), null);
+b.wait("touch");
+assert.equal(b.active(0), false);
+b.release(0, "key:b");
+assert.equal(b.takeWaiting(), "touch");
+assert.equal(b.takeWaiting(), null);
+for (const letGo of [() => b.release(0, "touch"), () => b.stop(0), () => b.reset()]) {
+  b.wait("touch");
+  letGo();
+  assert.equal(b.takeWaiting(), null);
+}
+
 // Mission credit follows actual movement, never gesture count or idle time.
 b.reset();
 for (let i = 0; i < 100; i++) {

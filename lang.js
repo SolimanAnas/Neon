@@ -10,7 +10,7 @@
     "Play": "العب", "Hangar": "المرآب", "Missions": "المهام", "Vault": "الخزنة",
     "Daily": "اليومي", "Weekly": "الأسبوعي", "Settings": "الإعدادات", "Sound": "الصوت", "Sound on": "الصوت مفعّل", "Sound off": "الصوت مغلق", "Sound partially on": "الصوت مفعّل جزئيًا",
     "Tilt steering": "التوجيه بالإمالة", "Tilt Steering": "التوجيه بالإمالة",
-    "On": "تشغيل", "Off": "إيقاف", "ON": "درع", "Theme": "العالم",
+    "On": "تشغيل", "Off": "إيقاف", "Theme": "العالم",
     "Loading Neon Rail": "جارٍ تحميل Neon Rail",
     "Select level": "اختر المرحلة", "See all levels": "كل المراحل",
     "Previous level": "المرحلة السابقة", "Next level": "المرحلة التالية",
