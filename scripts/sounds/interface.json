@@ -69,9 +69,11 @@
   {"wave":"saw","freq":180,"to":420,"bp":1300,"q":2.5,"at":0.02,"a":0.01,"d":0.12,"gain":0.7},
   {"wave":"modal","freq":520,"at":0.13,"a":0.001,"d":0.22,"gain":0.8},
   {"wave":"noise","bp":3600,"q":3,"at":0.13,"a":0.001,"d":0.008,"shape":-6,"gain":0.6}]},
- "denied": {"layers":[
-  {"wave":"triangle","freq":196,"arp":[0,-3],"arpRate":0.085,"a":0.003,"h":0.1,"d":0.1,"lp":1500,"drive":0.8},
-  {"wave":"square","freq":196,"arp":[0,-3],"arpRate":0.085,"a":0.003,"h":0.1,"d":0.08,"lp":900,"gain":0.35}]},
+ "denied": {"verb":[0.25,0.12],"layers":[
+  {"wave":"noise","bp":2600,"q":2.5,"a":0.001,"d":0.008,"shape":-6,"gain":0.5},
+  {"wave":"sine","freq":659,"fm":[2,0.9,0.06],"a":0.002,"d":0.16,"shape":-3},
+  {"wave":"sine","freq":466,"fm":[2,0.7,0.08],"at":0.1,"a":0.003,"d":0.3,"shape":-3},
+  {"wave":"sine","freq":130,"to":82,"at":0.1,"a":0.003,"d":0.16,"shape":-4,"gain":0.6}]},
  "tap": {"layers":[
   {"wave":"noise","bp":3600,"q":2.5,"a":0.001,"d":0.006,"shape":-6,"gain":0.5},
   {"wave":"sine","freq":1175,"to":784,"curve":2,"a":0.001,"d":0.06,"shape":-4},

@@ -3996,6 +3996,11 @@
             ui(control.getAttribute("aria-pressed") === "true" ? "off" : "on");
           else ui("tap");
         }, true);
+        // Too few gems or too low a rank: the button is off, and a button that
+        // is off sends no click. A scroll never ends in pointerup.
+        $("gearList").addEventListener("pointerup", (event) => {
+          if (event.target.closest?.("button:disabled")) ui("denied");
+        });
         addEventListener("close", (event) => {
           // The choice that closed it has just been heard.
           if (event.target.matches?.("dialog") && performance.now() - uiAt > 250) ui("close");

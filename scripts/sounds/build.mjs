@@ -25,7 +25,7 @@ const levels = {
   shield_hit: -21, shatter: -22,
   gem: -29, crystal: -29, near: -30, heart: -25, shield: -25,
   magnet: -25, warp: -25, phantom: -25, shock: -24, found: -25, portal: -24,
-  revive: -25, target: -25, purchase: -25, equip: -28, denied: -28,
+  revive: -25, target: -25, purchase: -25, equip: -28, denied: -27,
   tap: -32, step: -32, tick: -37, open: -30, close: -31, on: -30, off: -31,
   world: -28, launch: -25, pause: -29, resume: -29, result: -27, rank: -24,
 };
