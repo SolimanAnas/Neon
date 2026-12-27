@@ -106,7 +106,7 @@ assert.deepEqual(C.decode(link, day), {
   level: "redline",
   time: 4723,
   from: "Sam",
-  rules: 3,
+  rules: 4,
 });
 for (const name of ["سليمان", "Zoë 7", ""])
   assert.equal(C.decode(C.encode({ ...run, name }), day).from, name);
@@ -118,9 +118,20 @@ for (const rules of [1,2]) {
   assert.equal(C.decode(old, day).rules, 2);
   assert.deepEqual(plan("redline", 42, 120, rules), plan("redline", 42, 120, 2));
 }
+// A v3 link keeps its own power-ups, which differ from today's.
+assert.match(C.encode({ ...run, rules: 3 }), /^#c=3\./);
+assert.equal(C.decode(C.encode({ ...run, rules: 3 }), day).rules, 3);
+assert.equal(course.create(levels.get("redline"), 42, 3).rules, 3);
+assert.notDeepEqual(plan("redline", 42, 120, 3), plan("redline", 42, 120, 4));
+assert.equal(course.RULES, C.VERSION);
 const oldDay = C.BALANCED_DAY - 1;
 assert.equal(C.daily(oldDay).rules, 2);
 assert.equal(C.daily(C.BALANCED_DAY).rules, 3);
+assert.equal(C.VARIED_DAY, Date.UTC(2026, 11, 30) / 86400000);
+assert.equal(C.daily(C.VARIED_DAY - 1).rules, 3);
+assert.equal(C.daily(C.VARIED_DAY).rules, 4);
+assert.equal(C.decode(C.encode({ day: C.VARIED_DAY, time: 100 }), C.VARIED_DAY).rules, 4);
+assert.equal(C.decode(C.encode({ day: C.VARIED_DAY, time: 100, rules: 3 }), C.VARIED_DAY).rules, 3);
 assert.equal(C.decode(C.encode({ day: C.BALANCED_DAY, time: 100, rules: 2 }), C.BALANCED_DAY).rules, 2);
 assert.equal(C.decode(C.encode({ day: C.BALANCED_DAY, time: 100 }), C.BALANCED_DAY).rules, 3);
 const daily = C.decode(C.encode({ day, time: 100, name: "A" }), day);
@@ -184,5 +195,5 @@ for (const file of ["course.js", "challenge.js", "share.js"])
   assert(worker.includes('"' + file + '"'), file + " works offline");
 console.log("Seeded courses, challenge links, Daily Rail and share text passed.");
 
-// The version 3 pickup balance is part of the same release gate.
+// The version 3 and 4 pickup balance is part of the same release gate.
 require("./check-pickups.js");

@@ -7,8 +7,9 @@
  * change the course. That is what lets a link send a friend the same run.
  *
  * If a change here, in obstacles.js, levels.js, lives.js or vault.js alters
- * the layouts, scripts/check-challenge.js fails. Keep the legacy planner
- * byte-for-byte equivalent for v1/v2 links; new layouts use v3.
+ * the layouts, scripts/check-challenge.js fails. Keep the older planners
+ * byte-for-byte equivalent for v1/v2 and v3 links; new layouts use v4, which
+ * has the same gates as v3 but other power-ups, and so a few moved hearts.
  */
 (function (root) {
   "use strict";
@@ -38,9 +39,13 @@
     return secs;
   }
 
-  const RULES = 3;
+  const RULES = 4;
+  const BALANCED = 3; // reachable pickups, spaced hearts and timely Warps
+  const VARIED = 4; // Warp about once a minute; the others take turns
   const MIN_POWER_GAP = 16;
   const WARP_INTERVAL = 35;
+  const VARIED_WARP_INTERVAL = 55;
+  const EARLY = 15; // seconds with nothing but a Magnet
 
   // The gates turn by distance, not frame time. Sample the actual opening
   // at crossing, with a margin for the entire collision depth and rotation.
@@ -98,15 +103,39 @@
   }
 
   function warpEligible(gate) {
-    return gate.at >= 15 && gate.pace >= 20;
+    return gate.at >= EARLY && gate.pace >= 20;
+  }
+
+  // Deals the powers between Warps. Each comes up once before any repeats, and
+  // never twice running, so a run soon shows what every power-up does.
+  function createDealer(random) {
+    let left = [];
+    let last = null;
+    return (magnetFirst) => {
+      if (!left.length) {
+        left = ["magnet", "phantom", "shock"];
+        for (let i = left.length - 1; i > 0; i--) {
+          const j = Math.floor(random() * (i + 1));
+          [left[i], left[j]] = [left[j], left[i]];
+        }
+        if (left[0] === last) left.push(left.shift());
+      }
+      // MIN_POWER_GAP leaves room for only one offer this early.
+      last = magnetFirst ? "magnet" : left[0];
+      left = left.filter((key) => key !== last);
+      return last;
+    };
   }
 
   function create(profile, seed, rules = RULES) {
-    const balanced = rules >= RULES;
+    const balanced = rules >= BALANCED;
+    const varied = rules >= VARIED;
+    const warpInterval = varied ? VARIED_WARP_INTERVAL : WARP_INTERVAL;
     // Separate streams: a change to pickups cannot move the gates.
     const gateRandom = mulberry32(seed);
     const gemRandom = mulberry32(seed ^ 0x5bd1e995);
     const powerRandom = mulberry32(seed ^ 0x1b873593);
+    const deal = createDealer(powerRandom);
     const gen = O.createGenerator(gateRandom);
     const hearts = lives.createPlanner(O);
     gen.reset(0);
@@ -182,16 +211,20 @@
         // continue at spaced intervals: five is a carrying cap, not a lifetime cap.
         const heartDue = previous && gateNumber - lastHeartGate >= 2 &&
           at >= nextHeartAt && gateNumber >= (heartCount === 0 ? 2 : 4);
-        const warpDue = warpEligible(gate) && at - lastWarp >= WARP_INTERVAL;
+        const warpDue = warpEligible(gate) && at - lastWarp >= warpInterval;
         const powerDue = previous && at - lastPower >= MIN_POWER_GAP &&
           (at >= nextPower || warpDue);
         // Give a due Warp priority over a heart, but never force an unsafe drop.
         if (powerDue && (warpDue || !heartDue)) {
           const angle = safePickup(previous, gate, gap, line, vault.tolerance + .08);
           if (angle !== null) {
-            const roll = powerRandom();
-            const key = warpDue ? "warp" : !warpEligible(gate) ? "magnet" :
-              roll < .49 ? "magnet" : roll < .80 ? "phantom" : "shock";
+            let key;
+            if (varied) key = warpDue ? "warp" : deal(at < EARLY);
+            else {
+              const roll = powerRandom();
+              key = warpDue ? "warp" : !warpEligible(gate) ? "magnet" :
+                roll < .49 ? "magnet" : roll < .80 ? "phantom" : "shock";
+            }
             gate.power = { key, angle };
             lastPower = at;
             if (key === "warp") lastWarp = at;
@@ -214,14 +247,14 @@
       previous = gate;
       return gate;
     }
-    return { seed, rules: balanced ? RULES : 2, next };
+    return { seed, rules: varied ? VARIED : balanced ? BALANCED : 2, next };
   }
 
   // A spinner's angle depends only on where it is, never on when it loaded.
   const rotation = (gate, z) =>
     gate.spin ? gate.rot + (gate.spin * (z - SPAWN_Z)) / gate.pace : 0;
 
-  const api = { RULES, SPAWN_Z, MIN_POWER_GAP, WARP_INTERVAL, create, rotation, travel, mulberry32, openAngles, turnBudget, gemPlacement, warpEligible };
+  const api = { RULES, SPAWN_Z, MIN_POWER_GAP, WARP_INTERVAL, VARIED_WARP_INTERVAL, EARLY, create, rotation, travel, mulberry32, openAngles, turnBudget, gemPlacement, warpEligible };
   if (node) module.exports = api;
   else root.NeonCourse = api;
 })(globalThis);

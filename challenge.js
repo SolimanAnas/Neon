@@ -10,12 +10,15 @@
 
   const ghosts = node ? require("./ghost.js") : root.NeonGhost;
 
-  // v1 and v2 retain the original pickup layout. v3 carries the revised
-  // rules (with or without a ghost). Don't invalidate existing links.
-  const VERSION = 3;
+  // v1 and v2 retain the original pickup layout. From v3 on, the version is
+  // the rules version (with or without a ghost): v3 has the revised pickups,
+  // v4 the more varied power-ups. Don't invalidate existing links.
+  const VERSION = 4;
   const OLDEST = 1;
   const BALANCED_DAY = 20815; // 28 December 2026, first complete day on new rules
-  const dailyRules = day => day >= BALANCED_DAY ? 3 : 2;
+  const VARIED_DAY = 20817; // 30 December 2026, once the update has spread
+  const dailyRules = day => day >= VARIED_DAY ? 4 : day >= BALANCED_DAY ? 3 : 2;
+  const linkRules = version => version >= 3 ? version : 2;
   const FIRST_DAY = 20809; // 22 December 2026, in days since 1970
   const MAX_TIME = 3600 * 100; // hundredths of a second
   const NAME_LENGTH = 16;
@@ -85,7 +88,7 @@
     const ghost = ghosts.valid(run.ghost) ? run.ghost : null;
     const rules = run.rules ?? (Number.isInteger(run.day) ? dailyRules(run.day) : VERSION);
     const body = [
-      rules >= 3 ? 3 : ghost ? 2 : 1,
+      rules >= 3 ? rules : ghost ? 2 : 1,
       course,
       run.time.toString(36),
       pack(cleanName(run.name)),
@@ -129,13 +132,13 @@
       const day = parseInt(parts[2].slice(1), 36);
       // Allow a friend whose local date is already tomorrow.
       if (!(day >= FIRST_DAY && day <= today + 1)) return { error: "broken" };
-      return { ...daily(day), rules: version >= 3 ? 3 : 2, time, from, ...ghost };
+      return { ...daily(day), rules: linkRules(version), time, from, ...ghost };
     }
     const level = levels.order[Number(parts[2][0])];
     const seed = parseInt(parts[2].slice(1), 36);
     if (!level || !(seed >= 0 && seed <= 0xffffffff))
       return { error: "broken" };
-    return { day: null, number: null, seed, level, rules: version >= 3 ? 3 : 2, time, from, ...ghost };
+    return { day: null, number: null, seed, level, rules: linkRules(version), time, from, ...ghost };
   }
 
   // One square for each 10 seconds started, then the crash.
@@ -214,6 +217,7 @@
     OLDEST,
     FIRST_DAY,
     BALANCED_DAY,
+    VARIED_DAY,
     dailyRules,
     WEEK,
     NAME_LENGTH,

@@ -8,15 +8,20 @@ const V = require("../vault.js");
 
 // A versioned course retains gate geometry and its seeded input stream.
 // All pickup changes use a distinct rules version, including shared races.
+function audit(rules, fingerprint) {
+const varied = rules >= 4;
+const warpInterval = varied ? C.VARIED_WARP_INTERVAL : C.WARP_INTERVAL;
 const digest = crypto.createHash("sha256");
+const kinds = { magnet: 0, warp: 0, phantom: 0, shock: 0 };
 let count = 0, gems = 0, hearts = 0, warps = 0;
 for (const [level, profile] of Object.entries(L.profiles)) {
   const first = [], lateGap = [], lateHeart = [], gemRates = [];
   for (let seed = 1; seed <= 25; seed++) {
-    const modern = C.create(profile, seed * 7919);
+    const modern = C.create(profile, seed * 7919, rules);
     const legacy = C.create(profile, seed * 7919, 2);
-    const identical = C.create(profile, seed * 7919);
+    const identical = C.create(profile, seed * 7919, rules);
     let previous = null, lastPower = -Infinity, lastWarp = -Infinity, firstWarp, lastHeart = -Infinity, n = 0, nGem = 0;
+    let lastKey, firstSpecial, seen = new Set();
     const routeDistance = (angle, choices) => Math.min(...choices.map(a => Math.abs(O.wrap(angle-a))));
     for (;;) {
       const g = modern.next(), old = legacy.next();
@@ -43,9 +48,18 @@ for (const [level, profile] of Object.entries(L.profiles)) {
       }
       if (g.power) {
         assert(g.at-lastPower >= C.MIN_POWER_GAP-1e-8);
-        if (g.power.key !== "magnet") assert(C.warpEligible(g),"no early wall or time assist");
+        const { key } = g.power;
+        kinds[key]++;
+        if (key === "warp" || !varied && key !== "magnet") assert(C.warpEligible(g),"no early wall or time assist");
+        if (varied) {
+          assert(key === "magnet" || g.at >= C.EARLY);
+          assert(key !== lastKey,"never the same power-up twice running");
+          if (key === "phantom" || key === "shock") firstSpecial ??= g.at;
+          if (g.at < 125) seen.add(key);
+        }
+        lastKey = key;
         if (g.power.key === "warp") {
-          assert(g.at-lastWarp >= C.WARP_INTERVAL-1e-8);
+          assert(g.at-lastWarp >= warpInterval-1e-8);
           if (firstWarp === undefined) firstWarp = g.at;
           else lateGap.push(g.at-lastWarp);
           lastWarp = g.at; warps++;
@@ -62,6 +76,10 @@ for (const [level, profile] of Object.entries(L.profiles)) {
     }
     assert(firstWarp !== undefined && firstWarp < 60,level+" seed "+seed+" has a timely first Warp");
     assert(lastHeart > 60,level+" seed "+seed+" has later lives");
+    if (varied) {
+      assert(firstSpecial < 75,level+" seed "+seed+" meets Phantom or Shockwave early");
+      assert.equal(seen.size,4,level+" seed "+seed+" offers every power-up in two minutes");
+    }
     first.push(firstWarp);
     gemRates.push(nGem/n);
   }
@@ -69,14 +87,21 @@ for (const [level, profile] of Object.entries(L.profiles)) {
   const latest = Math.max(...first), maxGap = Math.max(...lateGap);
   console.log(level, "first Warp", Math.min(...first).toFixed(1)+"–"+latest.toFixed(1)+"s;",
     "max later Warp gap",maxGap.toFixed(1)+"s; gems", (100*rate).toFixed(1)+"%");
-  assert(maxGap < 48,level+" excessive Warp drought");
+  assert(maxGap < (varied ? 75 : 48),level+" excessive Warp drought");
   assert(rate > .25 && rate < .45,level+" gem cadence");
 }
 assert(count > 12000 && gems > 3000 && hearts > 600 && warps > 300);
 const signature = digest.digest("hex").slice(0,16);
-console.log("Pickup rules v3 digest", signature, {count,gems,hearts,warps});
-assert.equal(signature,"68ea5aebb9935197","v3 course fingerprint");
-assert.equal(C.RULES,3);
+const offers = Object.values(kinds).reduce((a,b)=>a+b);
+if (varied) for (const [key,n] of Object.entries(kinds))
+  assert(n/offers > .15 && n/offers < .4,key+" has a fair share");
+console.log("Pickup rules v"+rules+" digest", signature, {count,gems,hearts,warps}, kinds);
+assert.equal(signature,fingerprint,"v"+rules+" course fingerprint");
+}
+// Version 3 is kept for links already sent; new runs use version 4.
+audit(3,"68ea5aebb9935197");
+audit(4,"af33f647b3550ac9");
+assert.equal(C.RULES,4);
 assert.deepEqual(V.shieldAfterHit(5),{shield:true,gems:0});
 assert.deepEqual(V.shieldAfterHit(4),{shield:false,gems:4});
 assert.equal(V.magnetRange(10),12);
