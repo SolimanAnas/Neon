@@ -1,4 +1,3 @@
-// The Android updater against a small pretend website and phone.
 const assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm");
 const { createHash, webcrypto } = require("node:crypto");
 const source = fs.readFileSync(require.resolve("../app-update.js"), "utf8");
@@ -17,8 +16,19 @@ function phone({ local = v1, remote = v2, build = "3", spoil = {}, base = "publi
   const element = () => ({ textContent: "", hidden: true, disabled: false, classList: { contains: () => false },
     addEventListener(_, run) { this.click = run; } });
   for (const id of ["checkUpdate", "updateFeedback", "menu", "play"]) ids[id] = element();
-  const reply = (data) => ({ ok: data !== undefined, status: data === undefined ? 404 : 200,
-    arrayBuffer: async () => { const b = Buffer.from(data); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } });
+  const reply = (data) => {
+    const bytes = Buffer.from(data ?? "");
+    let offset = 0;
+    return { ok: data !== undefined, status: data === undefined ? 404 : 200, body: { getReader: () => ({
+      async read() {
+        if (offset >= bytes.length) return { done: true };
+        const value = bytes.subarray(offset, offset + 65536);
+        offset += value.byteLength;
+        return { done: false, value };
+      },
+      async cancel() {}, releaseLock() {},
+    }) } };
+  };
   const Filesystem = {
     async mkdir({ path }) {
       if (made.has(path)) throw Error("Exists");
@@ -72,7 +82,10 @@ function phone({ local = v1, remote = v2, build = "3", spoil = {}, base = "publi
       // Capacitor adds its bridge to local pages, so the page never matches its hash.
       return reply(name === "app-files.json" ? JSON.stringify(local.list) : name === "index.html" ? "bridge" : local.files[name]);
     } });
-  return { window, ids, calls, asked, disk, tap: () => ids.checkUpdate.click(), says: () => ids.updateFeedback.textContent,
+  return { window, ids, calls, asked, disk, tap: async () => {
+      await until(() => !ids.checkUpdate.disabled, "updater startup cleanup");
+      return ids.checkUpdate.click();
+    }, says: () => ids.updateFeedback.textContent,
     wait: () => new Promise((r) => setTimeout(r, 30)) };
 }
 // Wait for the result, not for a fixed time: CI machines can be slow.
@@ -86,6 +99,10 @@ process.exitCode = 1; // until the last line is reached
 (async () => {
   let p = phone();
   assert.equal(p.ids.checkUpdate.hidden, false);
+  assert.equal(p.ids.checkUpdate.disabled, true, "startup cleanup must finish before updates");
+  await p.ids.checkUpdate.click(); // even a synthetic early click cannot bypass the gate
+  assert.equal(p.asked.length, 0);
+
   await p.wait();
   assert.equal(p.asked.length, 0, "nothing goes online until the button is pressed");
   await p.tap();
@@ -107,7 +124,7 @@ process.exitCode = 1; // until the last line is reached
   await next.wait();
   assert(p.disk.has("web/trial") && p.disk.has(old) && !next.calls.length, "nothing is saved before the game draws");
   next.window.NeonGameReady = true;
-  await until(() => !p.disk.has("web/trial"), "the check-in");
+  await until(() => !next.ids.checkUpdate.disabled, "the check-in");
   assert.deepEqual(next.calls, ["keep"]);
   assert(!p.disk.has("web/trial") && p.disk.has(old) && p.disk.has(folder + "/index.html"), "the old copy survives the first start");
   next = phone({ local: v2, base, disk: p.disk });
@@ -115,6 +132,13 @@ process.exitCode = 1; // until the last line is reached
   assert(!p.disk.has(old) && p.disk.has(folder + "/index.html"), "the second start clears it");
   await next.tap();
   assert.equal(next.says(), "You’re up to date.");
+  // A conflicting release ID must never delete the currently running folder.
+  const collision = { ...v2, list: { ...v2.list, files: { ...v2.list.files,
+    "game.js": [hash("different"), 9] } } };
+  const current = phone({ local: v2, remote: collision, base, disk: p.disk });
+  await current.tap(); await current.tap();
+  assert(p.disk.has(folder + "/index.html"), "active folder must never be overwritten");
+  assert.equal(current.says(), "The update didn’t finish. Your current version still works.");
   // An update from there names the folder to go back to.
   const v3 = release(54, { ...v2.files, "game.js": "newer" });
   const again = phone({ local: v2, remote: v3, base: "/data/files/" + folder, disk: p.disk });
@@ -129,6 +153,7 @@ process.exitCode = 1; // until the last line is reached
     [{ remote: null }, "Couldn’t check for updates. Check your connection."],
     [{ remote: release(40, { "index.html": "older" }) }, "You’re up to date."],
     [{ remote: release(53, v2.files, 9) }, "Update Neon Rail in Google Play first."],
+    [{ remote: { ...v2, list: { ...v2.list, files: { ...v2.list.files, "giant.js": [hash("x"), 64 * 1024 * 1024] } } } }, "Couldn’t check for updates. Check your connection."],
     [{ remote: release(53, { "index.html": "x", "../escape.js": "x" }) }, "Couldn’t check for updates. Check your connection."],
   ]) {
     p = phone(options);
@@ -136,7 +161,7 @@ process.exitCode = 1; // until the last line is reached
     assert.equal(p.says(), message);
     assert.deepEqual([p.calls.length, updates(p.disk).length], [0, 0]);
   }
-  for (const options of [{ spoil: { "game.js": "bad" } }, { spoil: { "vice.js": "coas" } }, { writeFails: true }]) {
+  for (const options of [{ spoil: { "game.js": "bad" } }, { spoil: { "game.js": "too many bytes" } }, { spoil: { "vice.js": "coas" } }, { writeFails: true }]) {
     p = phone(options);
     await p.tap(); await p.tap();
     assert.equal(p.says(), "The update didn’t finish. Your current version still works.");

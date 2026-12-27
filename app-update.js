@@ -15,6 +15,8 @@
   const list = "app-files.json";
   const directory = "DATA", home = "web", trial = "web/trial";
   const chunk = 256 * 1024;
+  // Bound a corrupt or malicious release before allocating storage or memory.
+  const maxManifest = 512 * 1024, maxFile = 32 * 1024 * 1024, maxRelease = 128 * 1024 * 1024;
   const byId = (id) => document.getElementById(id);
   const button = byId("checkUpdate"), feedback = byId("updateFeedback"), menu = byId("menu");
   if (!button || !WebView || !Filesystem) return;
@@ -23,26 +25,51 @@
   const safePath = /^(?!.*\.\.)[\w-][\w./-]*\.\w+$/;
   function checkList(data) {
     const files = Object.entries(data?.files ?? {});
-    if (!Number.isSafeInteger(data?.version) || !Number.isSafeInteger(data.minApp) || !/^[0-9a-f]{8}$/.test(data.id) ||
+    if (files.length > 512 || !Number.isSafeInteger(data?.version) || data.version < 1 || !Number.isSafeInteger(data.minApp) || data.minApp < 1 || !/^[0-9a-f]{8}$/.test(data.id) ||
       !data.files["index.html"] || !files.every(([path, file]) => safePath.test(path) && Array.isArray(file) &&
-        /^[0-9a-f]{64}$/.test(file[0]) && Number.isSafeInteger(file[1]) && file[1] >= 0))
+        /^[0-9a-f]{64}$/.test(file[0]) && Number.isSafeInteger(file[1]) && file[1] >= 0 && file[1] <= maxFile) ||
+        files.reduce((total, [, file]) => total + file[1], 0) > maxRelease)
       fail("Bad file list");
     return data;
   }
-  async function read(address, options) {
+  async function read(address, options, limit = maxFile) {
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), 60000);
     try {
       const response = await fetch(address, { ...options, signal: stop.signal });
       if (!response.ok) fail("Status " + response.status);
-      return await response.arrayBuffer();
+      // Stream with a hard limit rather than buffering an unlimited response.
+      if (!response.body?.getReader) {
+        const data = await response.arrayBuffer();
+        if (data.byteLength > limit) fail("Response too large");
+        return data;
+      }
+      const reader = response.body.getReader(), parts = [];
+      let size = 0;
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if ((size += value.byteLength) > limit) fail("Response too large");
+          parts.push(value);
+        }
+      } catch (error) {
+        await reader.cancel().catch(() => {});
+        throw error;
+      } finally {
+        reader.releaseLock();
+      }
+      const data = new Uint8Array(size);
+      let offset = 0;
+      for (const part of parts) { data.set(part, offset); offset += part.byteLength; }
+      return data.buffer;
     } finally {
       clearTimeout(timer);
     }
   }
   const json = async (address, options) =>
-    checkList(JSON.parse(new TextDecoder().decode(await read(address, options))));
-  const online = { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" };
+    checkList(JSON.parse(new TextDecoder().decode(await read(address, options, maxManifest))));
+  const online = { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error" };
   async function matches(data, [hash, size]) {
     if (data.byteLength !== size) return false;
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
@@ -67,7 +94,7 @@
   // ---------- a new version reports that it works ----------
   const name = (next) => `v${next.version}-${next.id}`;
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-  let found = null, busy = false, cleaning = Promise.resolve();
+  let found = null, busy = false, startupDone = false;
   async function started() {
     while (!root.NeonGameReady) await pause(500);
     await pause(3000);
@@ -81,14 +108,23 @@
       return;
     }
     if (note) await Filesystem.deleteFile({ path: trial, directory });
-    if (!busy) await (cleaning = clean(path));
+    await clean(path);
   }
   async function clean(path) {
     const { files } = await Filesystem.readdir({ path: home, directory }).catch(() => ({ files: [] }));
     for (const file of files)
       if (/^v\d+-/.test(file.name) && !path.endsWith("/" + file.name)) await remove(home + "/" + file.name);
   }
-  const begin = () => started().catch((error) => console.warn("Update check-in failed:", error));
+  // A new download must never overlap startup rollback/cleanup: otherwise the
+  // old page can remove the new trial marker or its partially written folder.
+  button.disabled = true;
+  const begin = () => started().then(() => {
+    startupDone = true;
+    button.disabled = false;
+  }).catch((error) => {
+    console.warn("Update check-in failed:", error);
+    feedback.textContent = "The update didn’t finish. Your current version still works.";
+  });
   if (document.readyState === "complete") begin();
   else root.addEventListener("load", begin, { once: true });
 
@@ -115,8 +151,10 @@
     say("A new version is ready.");
   }
   async function install({ next, mine }) {
-    await cleaning.catch(() => {}); // it must not touch the new folder
     const folder = home + "/" + name(next);
+    const destination = plain((await Filesystem.getUri({ path: folder, directory })).uri);
+    const active = plain((await WebView.getServerBasePath()).path || "");
+    if (!destination || !active || destination === active) fail("Refusing to replace active version");
     const total = changes(mine, next).reduce((sum, [, file]) => sum + file[1], 0) || 1;
     let done = 0;
     say("Downloading update… 0%");
@@ -132,7 +170,7 @@
           const same = mine.files[path]?.[0] === file[0];
           let data = same ? await read("./" + path).catch(() => null) : null;
           if (!data || !(await matches(data, file))) {
-            data = await read(site + path + "?v=" + file[0].slice(0, 12), online);
+            data = await read(site + path + "?v=" + file[0].slice(0, 12), online, file[1]);
             if (!(await matches(data, file))) fail("Changed file: " + path);
           }
           await write(folder + "/" + path, data);
@@ -172,7 +210,7 @@
   }
   button.hidden = false;
   button.addEventListener("click", async () => {
-    if (busy) return;
+    if (!startupDone || busy) return;
     busy = button.disabled = true;
     try {
       if (found) await change(await install(found));

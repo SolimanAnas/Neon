@@ -1,9 +1,9 @@
 {
   "version": 53,
   "minApp": 3,
-  "id": "dd43ab7f",
+  "id": "41bbe588",
   "files": {
-    "app-update.js": ["d6bae4adf417411a7f8679f9b108755d12356abd413e60ff449f6a2a987266c8",9181],
+    "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
     "art.js": ["acd47b33b4e3458ed0c4eee82af179f24f95915d19d0509f49a6e76a3c8171f7",8815],
     "assets/fx/fx-crash.png": ["db5f892267fd0ef49c665689e5a516b22034db5a4af43299ed52343195d6de68",140998],
     "assets/fx/fx-shield.png": ["8fef536527cae42dd048be0473fa90e02532d28bf33af5a70629eeac079444bf",115418],
