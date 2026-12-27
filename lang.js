@@ -120,6 +120,7 @@
     "Collect a heart to continue after a crash. Five gems give you a shield.": "اجمع قلبًا لتتابع بعد الاصطدام. خمس جواهر تمنحك درعًا.",
     "Turn tilt on from the home screen. Recenter from Pause.": "شغّل الإمالة من الشاشة الرئيسية، وأعد ضبطها من الإيقاف المؤقت.",
     "Back up or restore progress": "نسخ التقدم أو استعادته", "Privacy policy": "سياسة الخصوصية",
+    "Ready to install? Retry Google Play": "هل أنت جاهز للتثبيت؟ أعد المحاولة في Google Play",
     "Become an Android test pilot": "انضم إلى مختبري نسخة أندرويد", "Check for updates": "البحث عن تحديثات",
     // Progress transfer
     "Transfer progress": "نقل التقدم", "Copy backup": "نسخ البيانات", "Download backup file": "تنزيل ملف النسخة", "Share backup file": "مشاركة ملف النسخة",

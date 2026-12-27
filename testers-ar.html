@@ -38,7 +38,7 @@
           <h1>كن من المختبرين</h1>
           <p>
             لنتقدم بطلب الإطلاق في Google Play، نحتاج إلى 12 مختبرًا على الأقل
-            يبقون مشتركين 14 يومًا متتاليًا. الانضمام مجاني ويستغرق نحو دقيقتين.
+            يبقون مشتركين 14 يومًا متتاليًا. الانضمام مجاني، وقد يستغرق تفعيل الوصول في Google Play بعض الوقت.
           </p>
           <p>
             تحتاج إلى هاتف أندرويد وحساب Google. هل تستخدم آيفون أو كمبيوتر؟
@@ -47,6 +47,12 @@
         </div>
         <img src="icons/icon-512.png" alt="" />
       </div>
+      <p class="tester-status" data-tester-status role="status" hidden
+        data-start="الخطوة 1 من 3 · انضم إلى المجموعة"
+        data-group="الخطوة 2 من 3 · فعّل الاختبار"
+        data-opted="الخطوة 3 من 3 · ثبّت اللعبة عند إتاحتها في Google Play"
+        data-installed="أنت جاهز! ابقَ مشتركًا في الاختبار واستمتع باللعب."></p>
+      <p class="tester-note">ضع علامة على كل خطوة بعد إتمامها. تُحفَظ اختياراتك في هذا المتصفح فقط.</p>
       <ol class="steps">
         <li>
           <h2>انضم إلى مجموعة المختبرين</h2>
@@ -57,11 +63,12 @@
           </p>
           <a
             class="step"
-            href="https://accounts.google.com/ServiceLogin?passive=true&amp;continue=https%3A%2F%2Fgroups.google.com%2Fg%2Fneon-rail-test-pilots%2Fabout"
+            href="https://groups.google.com/g/neon-rail-test-pilots/about"
             target="_blank"
             rel="noopener"
             >انضم إلى المجموعة</a
           >
+          <label class="tester-confirm" hidden><input type="checkbox" data-tester-confirm="group"> انضممت إلى المجموعة</label>
         </li>
         <li>
           <h2>فعّل الاختبار</h2>
@@ -81,20 +88,28 @@
             rel="noopener"
             >افتح صفحة الاختبار</a
           >
+          <label class="tester-confirm" hidden><input type="checkbox" data-tester-confirm="opted"> تظهر لي عبارة «أنت مختبِر» في Google Play</label>
         </li>
-        <li>
+        <li id="install">
           <h2>ثبّت اللعبة والعب</h2>
           <p>
-            ثبّت Neon Rail من Google Play. من فضلك ابقَ في الاختبار 14 يومًا على
+            ثبّت Neon Rail من Google Play باستخدام حساب Google نفسه. من فضلك ابقَ في الاختبار 14 يومًا على
             الأقل والعب من وقت لآخر. إذا غادرت ثم عدت، تبدأ الأيام الـ14 من جديد.
           </p>
           <a
-            class="step"
+            class="step" data-tester-install data-open="افتح Google Play" data-retry="أعد محاولة التثبيت من Google Play"
             href="https://play.google.com/store/apps/details?id=io.github.solimananas.neonrail"
             target="_blank"
             rel="noopener"
             >افتح Google Play</a
           >
+          <label class="tester-confirm" hidden><input type="checkbox" data-tester-confirm="installed"> ثبّتُّ لعبة Neon Rail</label>
+          <aside class="tester-wait" aria-labelledby="waitTitle">
+          <h3 id="waitTitle">اللعبة غير متاحة بعد؟</h3>
+          <p>قد يكون Google Play لا يزال يفعّل وصولك. لا تغادر الاختبار. العب Neon Rail من المتصفح أثناء الانتظار، ثم عُد إلى هنا وأعد محاولة التثبيت.</p>
+          <a class="step tester-play" href="./" target="_blank" rel="noopener">العب الآن من المتصفح</a>
+          <p class="tester-note">نسخة المتصفح للتجربة أثناء الانتظار. يُرجى تثبيت نسخة أندرويد واختبارها عند إتاحتها.</p>
+        </aside>
         </li>
       </ol>
       <section>
@@ -122,5 +137,6 @@
       <a href="./">العب من المتصفح</a>
     </footer>
     <script src="gamepad.js"></script>
+    <script src="tester-flow.js"></script>
   </body>
 </html>

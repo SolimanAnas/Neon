@@ -38,8 +38,7 @@
           <h1>Become a test pilot</h1>
           <p>
             To apply for a Google Play launch, we need at least 12 testers to stay
-            opted in for 14 consecutive days. Joining is free and takes about
-            two minutes.
+            opted in for 14 consecutive days. Joining is free. Google Play may take a little time to activate access.
           </p>
           <p>
             You need an Android phone and a Google account. On an iPhone or
@@ -48,6 +47,12 @@
         </div>
         <img src="icons/icon-512.png" alt="" />
       </div>
+      <p class="tester-status" data-tester-status role="status" hidden
+        data-start="Step 1 of 3 · Join the group"
+        data-group="Step 2 of 3 · Become a tester"
+        data-opted="Step 3 of 3 · Install when Google Play is ready"
+        data-installed="All set! Stay opted in and keep playing."></p>
+      <p class="tester-note">Mark each step after completing it. This page remembers your selections on this browser only.</p>
       <ol class="steps">
         <li>
           <h2>Join the test pilot group</h2>
@@ -58,11 +63,12 @@
           </p>
           <a
             class="step"
-            href="https://accounts.google.com/ServiceLogin?passive=true&amp;continue=https%3A%2F%2Fgroups.google.com%2Fg%2Fneon-rail-test-pilots%2Fabout"
+            href="https://groups.google.com/g/neon-rail-test-pilots/about"
             target="_blank"
             rel="noopener"
             >Join the group</a
           >
+          <label class="tester-confirm" hidden><input type="checkbox" data-tester-confirm="group"> I have joined the group</label>
         </li>
         <li>
           <h2>Become a tester</h2>
@@ -82,21 +88,29 @@
             rel="noopener"
             >Open the test page</a
           >
+          <label class="tester-confirm" hidden><input type="checkbox" data-tester-confirm="opted"> Google Play says “You are a tester”</label>
         </li>
-        <li>
+        <li id="install">
           <h2>Install and play</h2>
           <p>
-            Install Neon Rail from Google Play. Please stay in the test for at
+            Install Neon Rail from Google Play using the same Google account. Please stay in the test for at
             least 14 days and play now and then. If you leave and rejoin, your
             14 days start again.
           </p>
           <a
-            class="step"
+            class="step" data-tester-install data-open="Open Google Play" data-retry="Retry Google Play installation"
             href="https://play.google.com/store/apps/details?id=io.github.solimananas.neonrail"
             target="_blank"
             rel="noopener"
             >Open Google Play</a
           >
+          <label class="tester-confirm" hidden><input type="checkbox" data-tester-confirm="installed"> I have installed Neon Rail</label>
+          <aside class="tester-wait" aria-labelledby="waitTitle">
+          <h3 id="waitTitle">Game not available yet?</h3>
+          <p>Google Play may still be activating your access. Don’t leave the test. Play Neon Rail in your browser while you wait, then return here to retry installation.</p>
+          <a class="step tester-play" href="./" target="_blank" rel="noopener">Play instantly in browser</a>
+          <p class="tester-note">The browser game is a preview while you wait. Please install and test the Android app when available.</p>
+        </aside>
         </li>
       </ol>
       <section>
@@ -125,5 +139,6 @@
       <a href="./">Play in your browser</a>
     </footer>
     <script src="gamepad.js"></script>
+    <script src="tester-flow.js"></script>
   </body>
 </html>
