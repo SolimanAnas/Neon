@@ -5232,7 +5232,10 @@
                      if (frozen) {
                        vec3 ice = texture2D(iceMap, vUv * vec2(4., 1.)).rgb;
                        float nearIce = 1. - smoothstep(3., 16., vViewPosition.z);
-                       totalEmissiveRadiance += ice * vec3(.29,.46,.55) * nearIce;
+                       totalEmissiveRadiance += ice * vec3(.25,.51,.68) * nearIce;
+                       float groove = cos(vUv.x*25.13274);
+                       totalEmissiveRadiance += vec3(.33,.12,.88)*exp(-abs(groove+.5)*7.);
+                       totalEmissiveRadiance += vec3(.09,.44,.77)*exp(-abs(groove-.29)*17.);
                      }`,
                   );
               };
@@ -5778,6 +5781,7 @@
             if (parts.saturn) parts.saturn.group.visible = themeKey === "saturn";
             // These worlds bring their own sky and ground.
             const custom = Boolean(
+              frozen.value ||
               (themeKey === "sun" && parts.sunset) ||
                 (themeKey === "acid" && parts.acid) ||
                 (themeKey === "aurora" && parts.aurora) ||
@@ -5818,7 +5822,7 @@
             if (parts.orbit) {
               // Small and low beside the city on the menu, then it rises
               // clear of the course for the run.
-              parts.orbit.visible = !["sun", "tokyo"].includes(themeKey) &&
+              parts.orbit.visible = !frozen.value && !["sun", "tokyo"].includes(themeKey) &&
                 !parts.midnight?.group.visible && !parts.acid?.group.visible && !parts.aurora?.group.visible &&
                 !parts.saturn?.group.visible && !parts.atlantis?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible;
               const want = state === "menu" ? 0 : 1;
@@ -5953,7 +5957,7 @@
             document.body.classList.toggle(
               "art-wait",
               status.sky === "loading" &&
-                ![parts.sunset, parts.acid, parts.aurora, parts.tokyo, parts.mars, parts.vice, parts.atlantis, parts.saturn]
+                ![parts.frost, parts.sunset, parts.acid, parts.aurora, parts.tokyo, parts.mars, parts.vice, parts.atlantis, parts.saturn]
                   .some((world) => world?.group.visible),
             );
             // Two frames upload the textures before the scene is shown.

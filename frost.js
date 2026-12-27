@@ -53,12 +53,308 @@
     return texture;
   }
 
+  const LOOP = 168, LAKE = -3.5;
+
+  // The two closest seeds give the edges of fractured ice. The red channel
+  // doubles as a tileable noise table for the polar sky and lunar surface.
+  function frostField(THREE) {
+    const random = generator();
+    const seeds = Array.from({length:64},()=>[random(),random()]);
+    const data = new Uint8Array(256*256*4);
+    for (let i=0;i<256*256;i++) {
+      const x=(i%256)/32, y=Math.floor(i/256)/32;
+      let a=9,b=9;
+      for (let u=Math.floor(x)-1;u<=Math.floor(x)+1;u++) {
+        for (let v=Math.floor(y)-1;v<=Math.floor(y)+1;v++) {
+          const [dx,dy]=seeds[(u&7)+8*(v&7)];
+          const d=(x-u-dx)**2+(y-v-dy)**2;
+          if (d<a) { b=a; a=d; }
+          else b=Math.min(b,d);
+        }
+      }
+      data[i*4]=random()*255;
+      data[i*4+1]=255*Math.exp(-27*(Math.sqrt(b)-Math.sqrt(a)));
+      data[i*4+2]=Math.min(255,255*a);
+      data[i*4+3]=255;
+    }
+    const map=new THREE.DataTexture(data,256,256);
+    map.wrapS=map.wrapT=THREE.RepeatWrapping;
+    map.magFilter=THREE.LinearFilter;
+    map.minFilter=THREE.LinearMipmapLinearFilter;
+    map.generateMipmaps=map.needsUpdate=true;
+    return map;
+  }
+
+  const skyFragment = `
+    uniform sampler2D field;
+    uniform float time, distanceZ;
+    varying vec3 ray, eye;
+    float noiseAt(vec2 p) {
+      vec2 f=fract(p);
+      return texture2D(field,(floor(p)+f*f*(3.-2.*f)+.5)/256.).r;
+    }
+    float clouds(vec2 p) {
+      return .54*noiseAt(p)+.27*noiseAt(p*2.11)+.13*noiseAt(p*4.42)+.06*noiseAt(p*9.);
+    }
+    vec3 polar(vec2 p) {
+      vec3 c=mix(vec3(1.,.63,.69),vec3(.27,.38,.89),smoothstep(.035,.31,p.y));
+      c=mix(c,vec3(.022,.026,.22),smoothstep(.16,.64,p.y));
+      float cloud=clouds(p*vec2(4.,22.)+time*.018);
+      c+=vec3(.53,.29,.49)*smoothstep(.38,.81,cloud)*(1.-smoothstep(.12,.47,p.y));
+      float arc=.331+.107*sin(6.*p.x+time*.09)+.046*cos(p.x*13.);
+      float streak=noiseAt(vec2(p.x*81.+p.y*17.+time*.32,5.));
+      float glow=exp(-abs(p.y-arc)*mix(39.,7.,step(arc,p.y)));
+      c+=mix(vec3(.14,.88,.87),vec3(.53,.17,.85),smoothstep(-.39,.21,p.x))*glow*(.34+.43*streak);
+      vec2 star=p*56.;
+      float power=texture2D(field,(floor(star)+.5)/256.).r;
+      vec2 d=abs(fract(star)-.24-.52*texture2D(field,(floor(star)+.5)/256.).gb);
+      c+=vec3(.89,.97,1.)*smoothstep(.86,1.,power)*exp(-length(d)*11.)*1.8;
+      vec2 q=(p-vec2(.166,.337))/.101;
+      float r=length(q);
+      c+=vec3(.33,.83,1.)*(.58*exp(-abs(r-1.)*2.3)+.12*exp(-abs(r-1.57)*64.));
+      if(r<1.02) {
+        float z=sqrt(max(0.,1.-r*r));
+        float maria=clouds(q*3.+clouds(q*7.));
+        vec3 moon=mix(vec3(.39,.61,1.),vec3(1.,1.,.99),smoothstep(.27,.68,maria+.14*z-.12*q.x));
+        moon+=vec3(.25,.39,.65)*pow(1.-z,3.);
+        c=mix(c,moon,1.-smoothstep(.99,1.02,r));
+      }
+      return c;
+    }
+    void main() {
+      vec3 d=normalize(ray);
+      vec2 p=d.xy/max(.01,-d.z);
+      vec3 c;
+      if (p.y>-.008) c=mix(vec3(.49,.56,.94),polar(p),smoothstep(-.008,.038,p.y));
+      else {
+        vec2 hit=eye.xz+d.xz*(${LAKE}-eye.y)/d.y;
+        vec2 uv=(hit-vec2(0.,distanceZ))/21.;
+        vec3 ice=texture2D(field,uv).rgb;
+        float crack=ice.g+.36*texture2D(field,uv*2.0).g;
+        c=mix(vec3(.027,.065,.23),vec3(.042,.42,.62),.17+ice.b*.67+.28*clouds(uv*6.));
+        c+=vec3(.19,.62,.86)*crack*.59;
+        c+=vec3(.11,.28,.45)*exp(-abs(p.x-.17)*6.);
+        c=mix(vec3(.49,.56,.94),c,smoothstep(.01,.22,-p.y));
+      }
+      gl_FragColor=vec4(c,1.);
+    }`;
+
+  // A single indexed mesh carries the palace and both moving banks. Each
+  // island has one wrap coordinate so trees, crystals and lights stay rooted.
+  function valley(THREE, lowMemory) {
+    const random=generator(), positions=[], tags=[], colors=[], uv=[], indices=[];
+    const snow=0xe7fbff, blue=0x335999, deep=0x162155, gold=0xffaf48;
+    const GLASS=1, LIT=2, CRYSTAL=3, ROOF=4, FIR=5, WALL=6, BANK=7;
+    let anchor=0;
+    function quad(a,b,c,d,color,kind,shade) {
+      const i=positions.length/3;
+      for (const p of [a,b,c,d]) {
+        positions.push(...p);
+        tags.push(anchor,kind);
+        for (const shift of [16,8,0]) colors.push(Math.min(255,((color>>shift)&255)*shade));
+      }
+      uv.push(0,0,1,0,1,1,0,1);
+      indices.push(i,i+1,i+2,i,i+2,i+3);
+    }
+    function stack(x,y,z,n,profile,lean=0) {
+      let prev;
+      for (const [h,r,color,kind=0,rough=0] of profile) {
+        const ring=Array.from({length:n},(_,i)=>{
+          const a=(i+.5)*2*Math.PI/n;
+          return [x+lean*h+r*Math.sin(a),y+h+rough*Math.cos(i*7+x),z+r*Math.cos(a)];
+        });
+        if (prev) for (let i=0;i<n;i++) {
+          const j=(i+1)%n;
+          const light=.78+.24*Math.sin((i+1)*2*Math.PI/n+.55);
+          quad(prev[i],prev[j],ring[j],ring[i],color,kind,kind===LIT?1:light);
+        }
+        prev=ring;
+      }
+    }
+    function turret(x,z,h,r) {
+      const base=h*.61;
+      stack(x,LAKE,z,10,[
+        [0,r*1.3],[base*.33,r,blue],[base*.36,r,gold,LIT],
+        [base*.84,r,0x4d6cc0,GLASS],[base*.89,r*1.18,snow],
+        [base,r*1.18,deep,GLASS],[base+.33,r*1.36,0x61faff,LIT],
+        [base+.75,r*1.41,snow],[h-1,.23,0x385fd5,ROOF],
+        [h,.13,gold,LIT],[h+.83,.01,0xfff6ab,LIT],
+      ]);
+    }
+    stack(0,LAKE,-88,18,[[0,19],[6,17,deep,WALL],[6.35,17.3,0x44ebff,LIT],[6.8,17.5,snow],[8,15,blue,GLASS],[8.35,15.4,gold,LIT],[9,14,snow]]);
+    turret(0,-88,36,3.95);
+    for (const side of [-1,1]) {
+      turret(side*7,-85,24,2.83);
+      turret(side*13,-88,17,2.6);
+      turret(side*4,-78,16,2.1);
+      turret(side*17,-84,11,1.8);
+    }
+    function fir(x,y,z,h) {
+      const profile=[[0,.22],[h*.21,.21,deep]];
+      for (let i=0;i<4;i++) {
+        const base=(.18+i*.18)*h, r=h*(.225-i*.034);
+        profile.push([base,r,deep,0,.29],[base+.08*h,r*.89,0x095166,0,.26],
+          [base+.31*h,.018,snow,FIR]);
+      }
+      stack(x,y,z,lowMemory?6:8,profile);
+    }
+    for (let i=0;i<16;i++) {
+      anchor=-i*LOOP/16-8;
+      const side=i%2?1:-1, x=side*14, z=anchor, y=LAKE+2.3;
+      stack(x,LAKE-.5,z,12,[[0,7.3],[1.7,6.9,0x2252ac,BANK,.38],
+        [2.2,6.84,0x73eaff,0,.19],[2.8,6.54,snow,0,.17],[3.18,.01,snow,BANK]]);
+      for(let j=0;j<(lowMemory?3:4);j++) {
+        fir(x+side*(j*1.86-3.1),y,z-2.8+random()*2.8,4.2+random()*5.7);
+      }
+      for(let j=0;j<(lowMemory?4:7);j++) {
+        const h=2.2+random()*5.2, r=.49+random()*.62;
+        stack(x+side*(j*.97-3.4),y,z+1+random()*2,6,[
+          [0,r],[h*.72,r, j%3?0x27eeff:0xab79ff,CRYSTAL],
+          [h,.012,0xc4fbff,CRYSTAL]],(j-2)*.087);
+      }
+      stack(x-side*4.9,y,z+2,6,[[0,.41],[.4,.28,blue],[2.2,.095,deep],
+        [2.36,.38,gold],[3.16,.31,0xffc455,LIT],[3.24,.48,deep],[3.71,.01,snow]]);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+    geo.setAttribute("tag",new THREE.Float32BufferAttribute(tags,2));
+    geo.setAttribute("tint",new THREE.Uint8BufferAttribute(colors,3,true));
+    geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(indices);
+    return geo;
+  }
+
+  function scenery(THREE,group,lowMemory,uniforms) {
+    const sky=new THREE.Mesh(new THREE.SphereGeometry(135,20,12),new THREE.ShaderMaterial({
+      uniforms,side:THREE.BackSide,depthWrite:false,
+      vertexShader:`
+        varying vec3 ray, eye;
+        void main() {
+          eye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);
+          ray=position-eye;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          gl_Position.z=gl_Position.w;
+        }`,
+      fragmentShader:skyFragment,
+    }));
+    sky.renderOrder=2;
+    group.add(sky);
+    const geo=valley(THREE,lowMemory);
+    for (const mirror of lowMemory?[false]:[false,true]) {
+      const mesh=new THREE.Mesh(geo,new THREE.ShaderMaterial({
+        uniforms, side:THREE.DoubleSide, defines:mirror?{MIRROR:1}:{},
+        transparent:mirror, depthWrite:!mirror,
+        vertexShader:`
+          uniform float distanceZ;
+          attribute vec2 tag;
+          attribute vec3 tint;
+          varying vec2 st, label;
+          varying vec3 base, point;
+          void main() {
+            base=tint;
+            label=tag;
+            st=uv;
+            point=position;
+            if (tag.x!=0.) {
+              float z=mod(tag.x+distanceZ+112.,${LOOP}.0)-112.;
+              point.z=z+position.z-tag.x;
+              point.y=${LAKE}+(position.y- (${LAKE}))*smoothstep(-110.,-79.,z);
+            }
+            #ifdef MIRROR
+              point.y=2.*${LAKE}-point.y;
+            #endif
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
+          }`,
+        fragmentShader:`
+          varying vec2 st,label;
+          varying vec3 base,point;
+          uniform sampler2D field;
+          uniform float distanceZ;
+          void main() {
+            vec3 c=base;
+            float u=abs(st.x-.5);
+            if (label.y>6.5) {
+              vec2 q=point.xz-vec2(sign(point.x)*9.1,label.x+2.+distanceZ);
+              q.y=mod(q.y+84.,168.)-84.;
+              float shadow=texture2D(field,point.xz*.12-vec2(0.,distanceZ*.12)).b;
+              c*=.64+.31*shadow;
+              c+=vec3(.69,.33,.052)*exp(-length(q)*.68);
+            } else if (label.y>5.5) {
+              float x=abs(fract(st.x*3.)-.5);
+              float windowY=fract(st.y*2.);
+              float pane=step(x,.23)*step(windowY,.88-.91*x)*step(.17,windowY);
+              if (abs(point.x)<4. && point.z> -73.) pane=0.;
+              c*=.75+.38*windowY;
+              c+=vec3(.12,.28,.56)*smoothstep(.37,.5,u);
+              c=mix(c,vec3(1.,.72,.31),pane);
+            } else if (label.y>4.5) {
+              float lobe=sin(st.x*9.425)*.11;
+              c*=.64+.48*st.y;
+              c=mix(vec3(.023,.21,.31),c,smoothstep(.11,.15,st.y+lobe));
+              c+=vec3(.08,.19,.26)*exp(-abs(st.y+lobe-.18)*16.);
+            } else if (label.y>3.5) {
+              c+=vec3(.34,.74,.83)*smoothstep(.36,.49,u);
+              c+=.17*smoothstep(.78,.92,fract(st.y*6.));
+            } else if (label.y>2.5) {
+              float edge=smoothstep(.39,.5,u);
+              c*=.53+st.y*.56;
+              c+=vec3(.36,.75,.91)*edge+vec3(.05,.10,.17)*sin(st.y*6.+st.x*2.);
+              c+=vec3(.62,.94,1.)*exp(-abs(st.y-.87+st.x*.26)*18.)*.54;
+            } else if (label.y>1.5) {
+              c+=vec3(.19,.052,.08);
+            } else if (label.y>.5) {
+              float arch=step(u,.21)*step(st.y,.87-.83*u)*step(.23,st.y);
+              c*=.65+.4*st.y;
+              c=mix(c,vec3(1.,.74,.31),arch);
+              c+=vec3(.56,.25,.071)*exp(-u*6.);
+              c+=vec3(.12,.29,.55)*smoothstep(.43,.5,u);
+            }
+            if (label.x!=0.) c=mix(c,vec3(.41,.49,.88),.86*smoothstep(12.,100.,-point.z));
+            #ifdef MIRROR
+              vec2 uv=(point.xz-vec2(0.,distanceZ))*.13;
+              float ice=texture2D(field,uv).b;
+              gl_FragColor=vec4(c*vec3(.59,.79,1.),(.32-.21*ice)*exp((point.y- (${LAKE}))*.12));
+            #else
+              gl_FragColor=vec4(c,1.);
+            #endif
+          }`,
+      }));
+      mesh.frustumCulled=false;
+      group.add(mesh);
+    }
+    // A soft lens glow on each lantern, using the same wrap as its bank.
+    const lamps=new THREE.BufferGeometry(), lights=[];
+    for (let i=0;i<16;i++) lights.push((i%2?1:-1)*9.1,LAKE+5.06,-i*LOOP/16-8);
+    lamps.setAttribute("position",new THREE.Float32BufferAttribute(lights,3));
+    const halos=new THREE.Points(lamps,new THREE.ShaderMaterial({
+      uniforms, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false,
+      vertexShader:`
+        uniform float distanceZ;
+        varying float strength;
+        void main() {
+          float z=mod(position.z+distanceZ+112.,${LOOP}.0)-112.;
+          vec4 view=modelViewMatrix*vec4(position.xy,z+2.65,1.);
+          gl_Position=projectionMatrix*view;
+          gl_PointSize=clamp(2650./max(1.,-view.z),2.,150.);
+          strength=smoothstep(-83.,-47.,z);
+        }`,
+      fragmentShader:`
+        varying float strength;
+        void main() {
+          float dist=length(gl_PointCoord-.5);
+          gl_FragColor=vec4(1.,.49,.12,strength*exp(-dist*7.)*(1.-smoothstep(.34,.5,dist)));
+        }`,
+    }));
+    halos.frustumCulled=false;
+    group.add(halos);
+  }
+
   function make(THREE, { lowMemory }) {
     const group = new THREE.Group();
     const random = generator();
 
     // Survey points along the crest (x, height). Leave a saddle behind
-    // the track and a shallower slope under the planet on the right.
+    // the track and a shallower slope under the moon on the right.
     const profile = [
       [-160, 20], [-115, 40], [-95, 22], [-74, 34], [-65, 19],
       [-49, 28], [-38, 21], [-29, 31], [-25, 28], [-17, 38],
@@ -91,8 +387,8 @@
     const positions = [], colors = [];
     const normal = new THREE.Vector3(), edge = new THREE.Vector3();
     const light = new THREE.Vector3(.75, .58, .32).normalize();
-    const rock = new THREE.Color(0x1a306b), ice = new THREE.Color(0x6cb8e7);
-    const powder = new THREE.Color(0xf3fcff), mist = new THREE.Color(0x9fc6ee);
+    const rock = new THREE.Color(0x282477), ice = new THREE.Color(0x7992ef);
+    const powder = new THREE.Color(0xffe4fb), mist = new THREE.Color(0x9cabea);
     const tint = new THREE.Color(), shade = new THREE.Color();
     function facet(a, b, c) {
       normal.subVectors(b, a).cross(edge.subVectors(c, a)).normalize();
@@ -138,7 +434,7 @@
     const mountains = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
       vertexColors: true, fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     }));
-    mountains.renderOrder = -2; // after the rings, behind the skyline
+    mountains.renderOrder = -2; // behind the snowfall
     group.add(mountains);
 
     // Wrap a volume of snow with a soft boundary on each axis. Keep the
@@ -179,9 +475,12 @@
     snow.frustumCulled = false;
     snow.renderOrder = 0.5;
     group.add(snow);
+    const distanceZ = { value: 0 };
+    scenery(THREE, group, lowMemory, { time: uniforms.time, distanceZ, field: { value: frostField(THREE) } });
     return {
       group,
       update(dt, dz, calm) {
+        distanceZ.value = (distanceZ.value + dz) % LOOP;
         snow.visible = !calm;
         if (calm) return;
         uniforms.time.value += dt;
