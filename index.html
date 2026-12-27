@@ -2288,13 +2288,11 @@
             Math.max(1, Math.sqrt(pixelBudget / (w * h))),
           );
         }
-        function adaptiveRenderScale(current, averageMs, world) {
+        function adaptiveRenderScale(current, averageMs) {
           if (averageMs <= 28) return current;
           // Actual sustained frame pressure matters even on WebViews that
           // don't expose deviceMemory. Fast devices retain their full scale.
-          if (world === "tokyo")
-            return current > .73 ? Math.max(.72, current * .82) : current;
-          return current > 1.1 ? Math.max(1, current * .82) : current;
+          return current > .72 ? Math.max(.72, current * .82) : current;
         }
         const scene = new THREE.Scene();
         scene.fog = new THREE.Fog(0x060a24, 12, 76);
@@ -2928,12 +2926,12 @@
         }
 
         function applyTheme() {
-          // The sub-1x emergency floor is Tokyo-only; don't carry it into
-          // another world's normal render budget.
-          if (themeKey !== "tokyo" && renderScale < 1) {
-            renderScale = 1;
+          // Start each world with a fresh sample window and pixel budget.
+          frameSamples = frameTotal = 0;
+          const initialScale = targetRenderScale(innerWidth, innerHeight);
+          if (renderScale !== initialScale) {
+            renderScale = initialScale;
             renderer.setPixelRatio(renderScale);
-            frameSamples = frameTotal = 0;
           }
           const T = THEMES[themeKey];
           for (const k in THEMES)
@@ -2944,6 +2942,8 @@
           hemi.color.setHex(T.hemi[0]);
           hemi.groundColor.setHex(T.hemi[1]);
           sunLight.color.setHex(T.dir);
+          hemi.intensity = themeKey === "frost" ? .74 : .95;
+          sunLight.intensity = themeKey === "sun" || themeKey === "frost" ? .56 : .7;
           drawTube(T.tube);
           tex.needsUpdate = true;
           for (const k of ["solid", "a", "b"]) {
@@ -6450,7 +6450,7 @@
             frameSamples++;
             frameTotal += Math.min(frameMs, 80);
             if (frameSamples >= 45) {
-              const next = adaptiveRenderScale(renderScale, frameTotal / frameSamples, themeKey);
+              const next = adaptiveRenderScale(renderScale, frameTotal / frameSamples);
               if (next !== renderScale) {
                 renderScale = next;
                 renderer.setPixelRatio(renderScale);
