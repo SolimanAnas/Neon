@@ -149,6 +149,12 @@
           ? "phantom"
           : "shock";
 
+  // Use arrival time rather than a fixed world distance for the magnet.
+  const magnetRange = speed => Math.max(12, speed * .9);
+  function shieldAfterHit(gems) {
+    return gems >= 5 ? { shield: true, gems: gems - 5 } : { shield: false, gems };
+  }
+
   function canScoreGate(gate) {
     return !gate.counted && !gate.broken && !gate.phased;
   }
@@ -158,7 +164,8 @@
       this.random = random;
       this.reset();
     }
-    reset(comet = false, firstPower = 2) {
+    reset(comet = false, firstPower = 2, rules = 2) {
+      this.rules = rules;
       this.power = null;
       this.end = this.charges = 0;
       this.nextPower = firstPower;
@@ -221,6 +228,7 @@
         this.nextPower = t + 20 + this.random() * 12;
       if (!caught) return;
       if (powerKeys.includes(key)) {
+        if (this.rules >= 3 && this.power) return;
         this.power = key;
         this.end = t + (items[key].duration || 0);
         this.charges = key === "shock" ? 3 : 0;
@@ -253,6 +261,8 @@
     placement,
     powerFor,
     canScoreGate,
+    magnetRange,
+    shieldAfterHit,
     Run,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

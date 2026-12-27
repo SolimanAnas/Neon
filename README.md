@@ -7,7 +7,7 @@ A 3D endless runner for phones. You glide along the outside of a rail through a 
 - **Steer:** hold the left or right side of the screen (or use ← →).
 - **Boost:** Hold both sides of the screen, B or Space for double speed. Release to stop and hold again immediately. All coloured walls must be dodged.
 - **Gems:** collect 5 to charge a shield that saves you from one crash.
-- **Hearts:** collect up to five per run. Spend one to continue after crashing.
+- **Hearts:** carry up to five at a time. Spend one to continue after crashing.
 
 ## Features
 
@@ -29,7 +29,7 @@ Pass within about 8° of a wall without touching it for a near miss. Chain them 
 
 ## Challenges and the Daily Rail
 
-Every run is planned from a seed by `course.js`. The same seed and level give the same gates, gems, hearts and power-ups at any frame rate, with or without Boost. Because of this, any run can be sent to a friend:
+Every run is planned from a seed by `course.js`. The same seed, level and rules version give the same gates, gems, hearts and power-ups at any frame rate, with or without Boost. Version 1/2 links retain their original layouts; new runs use version 3. Daily Rail changes rules from December 28, 2026, so the current daily remains comparable. Because of this, any run can be sent to a friend:
 
 - **Challenge a friend** on the results screen makes a link such as `/Neon/#c=…`. It holds the seed, level, time and an optional nickname. The part after `#` stays in the browser and is never sent to the host.
 - **Daily** gives everyone one course per local day. Levels run from Starter on Monday to Rush on Sunday, and are playable even while locked.
@@ -224,17 +224,17 @@ Simulated runs without hearts or shields (40 runs per level, median survival):
 
 ### Pickups
 
-Each run can offer five hearts, starting at gates 2, 4, 7, 11 and 16. A heart waits for a clear approach through a stationary opening with enough time to steer. The first two require different steering positions. Each heart lets you continue after a crash, keeping time, points and remaining hearts. Steer into the next opening during a brief hold before the track moves again. The hold does not count toward the run or unlock timers. Run again starts fresh. Crashes freeze the rail while the ship recoils, with a layered impact sound and a short vibration on supported devices. The sound toggle also mutes crash vibration, and reduced motion disables the flash, recoil, and camera shake.
+The first two heart opportunities arrive early and require different steering positions. Later opportunities are spaced throughout the run, with a five-heart carrying limit. A heart waits for a reachable opening at the actual gate rotation. Legacy challenge links keep their original five-heart schedule. Each heart lets you continue after a crash, keeping time, points and remaining hearts. Steer into the next opening during a brief hold before the track moves again. The hold does not count toward the run or unlock timers. Run again starts fresh. Crashes freeze the rail while the ship recoils, with a layered impact sound and a short vibration on supported devices. The sound toggle also mutes crash vibration, and reduced motion disables the flash, recoil, and camera shake.
 
-The five diamonds show progress toward a shield. The opening gem has a 70% chance of appearing. Later gem chances are 35% per spawn. Run `node scripts/check-lives.js` to check heart placement and pickup timing.
+The five diamonds show progress toward a shield. The opening gem has a 70% chance of appearing. Later gem chances are 35% per spawn; a gem is placed only if a feasible route exists from one gate to the next. Five gems saved while shielded automatically recharge the shield after it breaks. Run `node scripts/check-lives.js` for legacy timing and `node scripts/check-pickups.js` for the new version.
 
 ### Power-ups and the Vault
 
-Steer through a glowing badge to activate it. Only one power-up can be active at a time. After each badge passes, the game waits 20–32 seconds and looks for a reachable opening without a heart or spinning wall. First power-up eligibility is 2 seconds on Starter through Velocity, then 10 seconds on Rush, 14 on Overdrive, and 18 on Redline.
+Steer through a glowing badge to activate it. Only one power-up can be active at a time. Early offers are Gem Magnets. Time Warp becomes eligible after at least 15 seconds and a planned pace of 20 units/second; it takes priority once 35 seconds have elapsed since the last Warp, at the next reachable opening. Phantom and Shockwave appear only during the faster stage. Offers are at least 16 planned seconds apart and cannot replace an active power. Legacy challenge links retain their original rules.
 
 | Badge        | Effect                                                                                                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Gem Magnet   | Pulls nearby gems toward the ship for 8 seconds.                                                                                                                         |
+| Gem Magnet   | Pulls nearby gems toward the ship for 8 seconds; reach scales with flight speed.                                                                                                                         |
 | Time Warp    | Slows the rail by 40% for 5 seconds while keeping full steering speed.                                                                                                   |
 | Phantom Mode | Lets the ship fly through walls for 4 seconds without spending a shield. Passing through a wall gives no gate, score, or Boost credit; taking the open gap still counts. |
 | Shockwave    | Shatters the next three gates. Destroyed gates award no points or unlock progress.                                                                                       |

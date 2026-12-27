@@ -7,9 +7,8 @@
  * change the course. That is what lets a link send a friend the same run.
  *
  * If a change here, in obstacles.js, levels.js, lives.js or vault.js alters
- * the layouts, scripts/check-challenge.js fails: raise VERSION
- * and OLDEST in challenge.js so that old links are refused instead of giving
- * a different course.
+ * the layouts, scripts/check-challenge.js fails. Keep the legacy planner
+ * byte-for-byte equivalent for v1/v2 links; new layouts use v3.
  */
 (function (root) {
   "use strict";
@@ -39,7 +38,71 @@
     return secs;
   }
 
-  function create(profile, seed) {
+  const RULES = 3;
+  const MIN_POWER_GAP = 16;
+  const WARP_INTERVAL = 35;
+
+  // The gates turn by distance, not frame time. Sample the actual opening
+  // at crossing, with a margin for the entire collision depth and rotation.
+  function openAngles(gate, margin = .06) {
+    if (!gate) return [0];
+    const turn = rotation(gate, 0);
+    const extra = Math.abs(gate.spin) * .8 / gate.pace;
+    const safe = a => gate.parts.every(p =>
+      Math.abs(O.wrap(a - p.c - turn)) >= p.w + O.HIT + margin + extra);
+    const anchor = gate.heart ?? gate.power?.angle;
+    if (anchor != null) return safe(anchor) ? [anchor] : [];
+    const angles = [];
+    if (gate.gap != null && safe(gate.gap)) angles.push(gate.gap);
+    for (let i = 0; i < 72; i++) {
+      const a = O.wrap(i * Math.PI / 36);
+      if (safe(a)) angles.push(a);
+    }
+    return angles;
+  }
+  function nearAny(angle, options, budget) {
+    return options.some(a => Math.abs(O.wrap(angle - a)) <= budget);
+  }
+  function turnBudget(distance, pace) {
+    return Math.max(0, distance / pace - .12) * O.TURN * .75;
+  }
+
+  // Put a heart/power just before a gate, including spinning gates when
+  // the crossing phase gives a genuine safe opening. Do not move the gate.
+  function safePickup(previous, gate, gap, line, margin, exclude = []) {
+    const from = openAngles(previous);
+    const budget = turnBudget(gap - 1.6, gate.pace);
+    const candidates = openAngles(gate, margin);
+    const legal = candidates.filter(a =>
+      nearAny(a, from, budget) &&
+      exclude.every(b => Math.abs(O.wrap(a - b)) > .48));
+    const aim = gate.gap ?? line;
+    legal.sort((a,b) => Math.abs(O.wrap(a - aim)) - Math.abs(O.wrap(b - aim)));
+    return legal[0] ?? null;
+  }
+
+  // Gem must be reachable from a legal exit and leave enough time to
+  // arrive at a legal opening (or the heart/power in that opening).
+  function gemPlacement(previous, gate, gap, line, offset) {
+    const from = openAngles(previous);
+    const to = openAngles(gate);
+    const half = gap / 2;
+    const before = turnBudget(half - .65, gate.pace);
+    const after = turnBudget(half - (gate.heart != null || gate.power ? 1.45 : .65), gate.pace);
+    const aim = O.wrap(line + offset * Math.min(.65, before));
+    const candidates = [aim];
+    for (let i = 0; i < 72; i++) candidates.push(O.wrap(i * Math.PI / 36));
+    candidates.sort((a,b) => Math.abs(O.wrap(a-aim)) - Math.abs(O.wrap(b-aim)));
+    const angle = candidates.find(a => nearAny(a, from, before) && nearAny(a, to, after));
+    return angle === undefined ? null : { distance: gate.distance - half, angle };
+  }
+
+  function warpEligible(gate) {
+    return gate.at >= 15 && gate.pace >= 20;
+  }
+
+  function create(profile, seed, rules = RULES) {
+    const balanced = rules >= RULES;
     // Separate streams: a change to pickups cannot move the gates.
     const gateRandom = mulberry32(seed);
     const gemRandom = mulberry32(seed ^ 0x5bd1e995);
@@ -50,6 +113,8 @@
     let previous = null;
     let line = 0;
     let nextPower = (profile.firstPower ?? 2) + 1;
+    let lastPower = -Infinity, lastWarp = -Infinity;
+    let gateNumber = 0, heartCount = 0, lastHeartGate = 0, lastHeartAngle = 0, nextHeartAt = 0;
 
     function next() {
       const from = previous?.at ?? 0;
@@ -78,14 +143,15 @@
         gem: null,
         power: null,
       };
-      gate.heart = hearts.next(ob, (gap - 0.4 - lives.HEART_LEAD) / pace);
+      gateNumber++;
+      if (!balanced) gate.heart = hearts.next(ob, (gap - 0.4 - lives.HEART_LEAD) / pace);
 
       const opening = !previous;
       const rate = opening ? lives.OPENING_GEM_RATE : lives.GEM_RATE;
       // Always draw both numbers, so the stream stays in step.
       const roll = gemRandom();
       const offset = gemRandom() * 2 - 1;
-      if (roll < rate)
+      if (!balanced && roll < rate)
         gate.gem = opening
           ? { distance: 38, angle: offset }
           : {
@@ -93,7 +159,7 @@
               angle: O.wrap(line + offset * 1.4),
             };
 
-      if (previous && at >= nextPower) {
+      if (!balanced && previous && at >= nextPower) {
         const near = SPAWN_Z;
         const slot = vault.placement(
           [
@@ -111,18 +177,51 @@
           nextPower = at + 20 + powerRandom() * 12;
         }
       }
+      if (balanced) {
+        // The first two hearts teach collection early. After that, offers
+        // continue at spaced intervals: five is a carrying cap, not a lifetime cap.
+        const heartDue = previous && gateNumber - lastHeartGate >= 2 &&
+          at >= nextHeartAt && gateNumber >= (heartCount === 0 ? 2 : 4);
+        const warpDue = warpEligible(gate) && at - lastWarp >= WARP_INTERVAL;
+        const powerDue = previous && at - lastPower >= MIN_POWER_GAP &&
+          (at >= nextPower || warpDue);
+        // Give a due Warp priority over a heart, but never force an unsafe drop.
+        if (powerDue && (warpDue || !heartDue)) {
+          const angle = safePickup(previous, gate, gap, line, vault.tolerance + .08);
+          if (angle !== null) {
+            const roll = powerRandom();
+            const key = warpDue ? "warp" : !warpEligible(gate) ? "magnet" :
+              roll < .49 ? "magnet" : roll < .80 ? "phantom" : "shock";
+            gate.power = { key, angle };
+            lastPower = at;
+            if (key === "warp") lastWarp = at;
+            nextPower = at + 18 + powerRandom() * 6;
+          }
+        }
+        if (heartDue && !gate.power) {
+          const angle = safePickup(previous, gate, gap, line,
+            lives.HEART_TOLERANCE + .08, heartCount === 0 ? [0] : heartCount === 1 ? [0,lastHeartAngle] : []);
+          if (angle !== null) {
+            gate.heart = lastHeartAngle = angle;
+            heartCount++;
+            lastHeartGate = gateNumber;
+            nextHeartAt = at + (heartCount === 1 ? 2.5 : heartCount === 2 ? 20 : 27);
+          }
+        }
+        if (roll < rate) gate.gem = gemPlacement(previous, gate, gap, line, offset);
+      }
       line = gate.gap ?? line;
       previous = gate;
       return gate;
     }
-    return { seed, next };
+    return { seed, rules: balanced ? RULES : 2, next };
   }
 
   // A spinner's angle depends only on where it is, never on when it loaded.
   const rotation = (gate, z) =>
     gate.spin ? gate.rot + (gate.spin * (z - SPAWN_Z)) / gate.pace : 0;
 
-  const api = { SPAWN_Z, create, rotation, travel, mulberry32 };
+  const api = { RULES, SPAWN_Z, MIN_POWER_GAP, WARP_INTERVAL, create, rotation, travel, mulberry32, openAngles, turnBudget, gemPlacement, warpEligible };
   if (node) module.exports = api;
   else root.NeonCourse = api;
 })(globalThis);
