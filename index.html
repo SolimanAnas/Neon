@@ -213,12 +213,12 @@
           #ffc893 50%, #198c9f 50.1%, #083859 63%, #060d22);
       }
       body.t-sun {
-        --a: #ffc23d;
-        --b: #2ee6c8;
+        --a: #ffca55;
+        --b: #48f1da;
         --bad: #ff4f6d;
         --ink: #fff4e6;
         --bg: #1c0b26;
-        --panel: #1c0b26cc;
+        --panel: #180f30de;
         --sky:
           radial-gradient(
             ellipse 45vmax 22vmax at 50% 49.6%,
@@ -415,6 +415,9 @@
         top: calc(10px + var(--safe-top));
         right: calc(16px + var(--safe-right));
         text-align: right;
+      }
+      body.t-sun #score {
+        text-shadow: 0 1px 3px #160b2c, 0 2px 9px #160b2c;
       }
       #time {
         font-size: clamp(34px, 7vw, 56px);
@@ -1807,6 +1810,7 @@
     <script src="midnight.js"></script>
     <script src="aurora.js"></script>
     <script src="acid.js"></script>
+    <script src="sunset.js"></script>
     <script src="tokyo.js"></script>
     <script src="mars.js"></script>
     <script src="vice.js"></script>
@@ -1935,18 +1939,18 @@
           sun: {
             label: "Sunset",
             names: ["gold", "teal"],
-            fog: 0xff7a5c,
+            fog: 0xab4064,
             fogNear: 16,
             fogFar: 80,
-            tube: ["#2a1338", "#3a1a46", "#ffb347", "#ffffff22"],
+            tube: ["#110d26", "#2a193e", "#cf6080", "#ffcb6544"],
             solid: [0xd63a5a, 0xffc4cf],
             a: [0xe0a020, 0xfff0b0],
             b: [0x1fbfa6, 0xc4fff5],
-            ship: [0xffc23d, 0x2ee6c8],
+            ship: [0xffca55, 0x48f1da],
             mote: 0xffd9a8,
             grid: null,
-            hemi: [0xffe0bf, 0x2a0f3a],
-            dir: 0xffb070,
+            hemi: [0xffe6dc, 0x26163e],
+            dir: 0xffcf90,
           },
         };
         // Fallback hulls used until the three starter models load.
@@ -4460,7 +4464,7 @@
               tower: 0x272143,
               rail: 0.5,
             },
-            sun: { rail: 0.55 },
+            sun: { rail: 0.38 },
           };
           const skyLook = {
             deep: { value: color(0) },
@@ -4478,7 +4482,7 @@
             grade: { value: 0 },
           };
           const frozen = { value: false }, iceMap = { value: null };
-          const acidRail = { value: false };
+          const acidRail = { value: false }, sunsetRail = { value: false };
           const railSheen = { value: color(0) };
           function gradeSky(shader) {
             Object.assign(shader.uniforms, skyLook);
@@ -4754,6 +4758,7 @@
               mat.onBeforeCompile = (shader) => {
                 shader.uniforms.sheen = railSheen;
                 shader.uniforms.acidRail = acidRail;
+                shader.uniforms.sunsetRail = sunsetRail;
                 shader.uniforms.midnight = skyLook.midnight;
                 shader.uniforms.curtains = skyLook.curtains;
                 shader.uniforms.clock = skyLook.clock;
@@ -4762,7 +4767,7 @@
                 shader.fragmentShader = shader.fragmentShader
                   .replace(
                     "void main() {",
-                    "uniform vec3 sheen; uniform float curtains, clock; uniform bool frozen, midnight, acidRail; uniform sampler2D iceMap;\nvoid main() {",
+                    "uniform vec3 sheen; uniform float curtains, clock; uniform bool frozen, midnight, acidRail, sunsetRail; uniform sampler2D iceMap;\nvoid main() {",
                   )
                   .replace(
                     "#include <emissivemap_fragment>",
@@ -4779,6 +4784,12 @@
                        float shoulder = abs(cos(vUv.x*25.13274) + .33 + .085*bend);
                        vec3 iceLight = mix(vec3(.31,.12,.74), vec3(.08,.64,.52), .5+.5*bend);
                        totalEmissiveRadiance += iceLight * exp(-shoulder*4.);
+                     }
+                     if (sunsetRail) {
+                       float shoulder = cos(vUv.x*25.13274);
+                       float inlay = abs(shoulder+.40);
+                       totalEmissiveRadiance += vec3(.016,.45,.39)*exp(-inlay*11.);
+                       totalEmissiveRadiance += vec3(.43,.09,.08)*exp(-abs(shoulder+.61)*6.);
                      }
                      if (acidRail) {
                        float shoulder = cos(vUv.x*25.13274);
@@ -5148,6 +5159,7 @@
               cityLook.lamp.value.setHex(look.city[1]);
             }
             acidRail.value = themeKey === "acid";
+            sunsetRail.value = themeKey === "sun";
             railSheen.value.setHex(T.ship[0]).multiplyScalar(0.3);
             // Frost drifts snow; the other themes drift fine dust.
             moteMat.size = themeKey === "frost" ? 0.14 : 0.085;
@@ -5250,6 +5262,19 @@
               }
             }
             if (parts.acid) parts.acid.group.visible = themeKey === "acid";
+            if (themeKey === "sun" && parts.scenery && parts.sunset === undefined) {
+              parts.sunset = null;
+              try {
+                const valley = window.NeonSunset?.make(THREE, { lowMemory });
+                if (valley) {
+                  parts.scenery.add(valley.group);
+                  parts.sunset = valley;
+                }
+              } catch (error) {
+                console.warn("Sunset scenery unavailable.", error);
+              }
+            }
+            if (parts.sunset) parts.sunset.group.visible = themeKey === "sun";
             // Defer the canyon and weather buffers until the first visit.
             if (themeKey === "tokyo" && parts.scenery && parts.tokyo === undefined) {
               parts.tokyo = null;
@@ -5293,7 +5318,8 @@
             }
             // These worlds bring their own sky and ground.
             const custom = Boolean(
-              (themeKey === "acid" && parts.acid) ||
+              (themeKey === "sun" && parts.sunset) ||
+                (themeKey === "acid" && parts.acid) ||
                 (themeKey === "aurora" && parts.aurora) ||
                 (themeKey === "tokyo" && parts.tokyo) ||
                 (themeKey === "mars" && parts.mars) ||
@@ -5359,6 +5385,8 @@
               parts.clouds.map.offset.y =
                 (parts.clouds.map.offset.y + dz / 445) % 2;
             if (parts.city && dz) parts.city.userData.travel(dz);
+            if (parts.sunset?.group.visible)
+              parts.sunset.update(dt, dz, reduceMotion.matches);
             if (parts.acid?.group.visible)
               parts.acid.update(dt, dz, reduceMotion.matches);
             if (parts.aurora?.group.visible)
@@ -5458,7 +5486,7 @@
             covered = false;
             document.body.classList.toggle(
               "art-wait",
-              status.sky === "loading" && !parts.acid?.group.visible && !parts.aurora?.group.visible && !parts.tokyo?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible,
+              status.sky === "loading" && !parts.sunset?.group.visible && !parts.acid?.group.visible && !parts.aurora?.group.visible && !parts.tokyo?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible,
             );
             // Two frames upload the textures before the scene is shown.
             requestAnimationFrame(() =>
