@@ -2,8 +2,9 @@
  * "Check for updates" inside the Android app. In a browser this file does nothing.
  * The app holds the whole game, so it always starts offline. An update copies
  * the website's current version into a new folder, checks every file, and only
- * then switches to it. MainActivity goes back to the last version that worked
- * if the new one never reports that it started.
+ * then opens it. The app still remembers the old version at that point. Only the
+ * new version can save itself, after it has drawn the game, so closing the app
+ * before then always brings the old one back.
  */
 (function (root) {
   "use strict";
@@ -65,21 +66,33 @@
 
   // ---------- a new version reports that it works ----------
   const name = (next) => `v${next.version}-${next.id}`;
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  let found = null, busy = false, cleaning = Promise.resolve();
   async function started() {
-    if (!root.NeonGameReady) return;
-    await Filesystem.deleteFile({ path: trial, directory }).catch(() => {});
+    while (!root.NeonGameReady) await pause(500);
+    await pause(3000);
     const path = plain((await WebView.getServerBasePath()).path || "");
+    const note = await Filesystem.readFile({ path: trial, directory, encoding: "utf8" }).catch(() => null);
+    if (note && note.data.split("\n")[0] === path) {
+      // First start of this version. Keep the old one until this one has also
+      // survived a restart, which is a start without the note.
+      await WebView.persistServerBasePath();
+      await Filesystem.deleteFile({ path: trial, directory });
+      return;
+    }
+    if (note) await Filesystem.deleteFile({ path: trial, directory });
+    if (!busy) await (cleaning = clean(path));
+  }
+  async function clean(path) {
     const { files } = await Filesystem.readdir({ path: home, directory }).catch(() => ({ files: [] }));
     for (const file of files)
       if (/^v\d+-/.test(file.name) && !path.endsWith("/" + file.name)) await remove(home + "/" + file.name);
   }
-  let settled = Promise.resolve();
-  const settle = () => { settled = new Promise((done) => setTimeout(done, 3000)).then(started).catch(() => {}); };
-  if (document.readyState === "complete") settle();
-  else root.addEventListener("load", settle, { once: true });
+  const begin = () => started().catch((error) => console.warn("Update check-in failed:", error));
+  if (document.readyState === "complete") begin();
+  else root.addEventListener("load", begin, { once: true });
 
   // ---------- check, download, switch ----------
-  let found = null, busy = false;
   const say = (text) => { feedback.textContent = text; };
   const changes = (mine, next) =>
     Object.entries(next.files).filter(([path, [hash]]) => mine.files[path]?.[0] !== hash);
@@ -102,7 +115,7 @@
     say("A new version is ready.");
   }
   async function install({ next, mine }) {
-    await settled; // the clean-up after a start must not touch the new folder
+    await cleaning.catch(() => {}); // it must not touch the new folder
     const folder = home + "/" + name(next);
     const total = changes(mine, next).reduce((sum, [, file]) => sum + file[1], 0) || 1;
     let done = 0;
@@ -151,9 +164,11 @@
       path: trial, directory, recursive: true, encoding: "utf8",
       data: path + "\n" + (before.startsWith("/") ? before : ""),
     });
-    // The page goes away after the first call, so do not wait between the two.
-    WebView.setServerBasePath({ path });
-    WebView.persistServerBasePath();
+    // This opens the new version and ends this page. If it fails, or the page is
+    // still here later, say so: nothing was saved, so the old version stays.
+    await WebView.setServerBasePath({ path });
+    await pause(10000);
+    fail("The new version did not open");
   }
   button.hidden = false;
   button.addEventListener("click", async () => {

@@ -5740,6 +5740,12 @@
         // ---------- loop ----------
         let last = performance.now();
         const sky = $("sky");
+        let drawnFrames = 0;
+        const drawsProperly = () => {
+          const gl = renderer.getContext();
+          return renderer.info.render.calls > 0 && !gl.isContextLost() &&
+            renderer.info.programs.every(({ program }) => gl.getProgramParameter(program, gl.LINK_STATUS));
+        };
         function frame(now) {
           requestAnimationFrame(frame);
           if (replay.step(now)) {
@@ -6099,11 +6105,13 @@
               renderer.render(scene, hangarCam);
               renderer.setViewport(0, 0, hangarSize.x, hangarSize.y);
             } else renderer.render(scene, cam);
+            // The Android updater keeps a new version only after it has drawn.
+            if (!window.NeonGameReady && ++drawnFrames % 30 === 0)
+              window.NeonGameReady = drawsProperly();
           }
         }
         requestAnimationFrame(frame);
         share.menu();
-        window.NeonGameReady = true;
         share.readLink();
         art.start();
       })();

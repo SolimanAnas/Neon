@@ -1,9 +1,9 @@
 {
   "version": 53,
   "minApp": 3,
-  "id": "2f0aff6c",
+  "id": "dd43ab7f",
   "files": {
-    "app-update.js": ["6b137f96a4215bf77fbf8dbf9797d524dca140e909bc57ac03e036b180cea613",8403],
+    "app-update.js": ["d6bae4adf417411a7f8679f9b108755d12356abd413e60ff449f6a2a987266c8",9181],
     "art.js": ["acd47b33b4e3458ed0c4eee82af179f24f95915d19d0509f49a6e76a3c8171f7",8815],
     "assets/fx/fx-crash.png": ["db5f892267fd0ef49c665689e5a516b22034db5a4af43299ed52343195d6de68",140998],
     "assets/fx/fx-shield.png": ["8fef536527cae42dd048be0473fa90e02532d28bf33af5a70629eeac079444bf",115418],
@@ -74,7 +74,7 @@
     "icons/icon-192.png": ["6414a621c501ca695762a9d8836dcabbc2b0f2e7141867f0277715ab5ca35d94",54585],
     "icons/icon-512.png": ["5128ea1b026d43fe0816ba169e95175e36a2d2824db7de7214e9c33e6fd90167",310587],
     "icons/icon-maskable-512.png": ["c4d45cbba81f26d9141ce5e5dff7b4a64dac0a6da0bfd5e3cae49e9c50a63a0b",176402],
-    "index.html": ["efdeaf99fe9edf3b82f00df28df1991d6c6e31bb297dba6f358dfdd9c0b83fc1",225318],
+    "index.html": ["21066c6ecbbea8ff57ba094673141617757a183d2bebc0f42f3dd8b56bb1f272",225786],
     "info.css": ["89f0629bb206df1f544fe03a505b5e76037ed0868b366a8045d00bbe49952abc",4052],
     "lang.js": ["5503dc7c04767c4e77212c8109d24a9b99da44a97a41ad6c0ce01e3703a6b782",33284],
     "levels.js": ["25fab49a3b1f763c3d2ddaef1aae8d4535bb0cc0c40fbf7abc95b688564b7e9d",5580],
