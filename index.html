@@ -1710,10 +1710,23 @@
         <div class="sub" id="overLabel">You lasted</div>
         <div id="final">0.00s</div>
         <div id="newbest"></div>
+        <div id="toBest" aria-hidden="true" hidden><i></i></div>
         <p class="sub" id="overbest">Best 0.00s</p>
         <p id="overUnlock" class="sub" hidden></p>
-        <p id="overPoints" class="sub"></p>
-        <p id="overBoost" class="sub"></p>
+        <dl id="runStats">
+          <div>
+            <dt>Points</dt>
+            <dd id="overPoints"></dd>
+          </div>
+          <div>
+            <dt>Near misses</dt>
+            <dd id="overNear"></dd>
+          </div>
+          <div>
+            <dt>Boost</dt>
+            <dd id="overBoost"></dd>
+          </div>
+        </dl>
         <div id="runRewards" aria-live="polite"></div>
         <p id="overLives" class="sub" hidden></p>
         <div class="btns">
@@ -1726,10 +1739,19 @@
           >
             Continue · 1 ♥
           </button>
-          <button class="big" id="again" disabled>Run again</button
-          ><button class="big ghost" id="shareClip" hidden>Share clip</button
-          ><button class="big ghost" id="shareRun">Challenge a friend</button
-          ><button class="big ghost" id="tomenu">Menu</button>
+          <button class="big" id="again" disabled>Run again</button>
+          <button class="tab" id="shareClip" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3ZM15 10l6-3v10l-6-3"/></svg>
+            <span>Share clip</span>
+          </button>
+          <button class="tab" id="shareRun">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 13 13M20 4 7 17M4 15l5 5M20 15l-5 5"/></svg>
+            <span id="shareRunText">Challenge a friend</span>
+          </button>
+          <button class="tab" id="tomenu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M6 9v11h12V9M10 20v-6h4v6"/></svg>
+            <span>Menu</span>
+          </button>
         </div>
       </div>
     </div>
@@ -3432,6 +3454,34 @@
             art.crash(crashedObstacle?.z ?? 0, impact?.strength ?? 0.5);
         }
 
+        function stat(id, value, digits, unit, extra = "") {
+          const item = $(id), number = document.createElement("b");
+          number.textContent = value.toFixed(digits) + unit;
+          number.dataset.to = value;
+          number.dataset.digits = digits;
+          number.dataset.unit = unit;
+          item.replaceChildren(number);
+          if (extra) item.append(Object.assign(document.createElement("small"), { textContent: extra, dir: "auto" }));
+        }
+        // The numbers run up as the results open. They are already final
+        // before this, and are put back exactly when it ends or is cut short.
+        function countUp() {
+          if (reduceMotion.matches) return;
+          const from = performance.now(), run = impact;
+          const items = [$("final"), ...$("runStats").querySelectorAll("b")].map((node) => ({
+            node, end: node.textContent, to: Number(node.dataset.to),
+            digits: Number(node.dataset.digits), unit: node.dataset.unit,
+          }));
+          const step = () => {
+            const part = Math.min(1, (performance.now() - from) / 700);
+            const on = part < 1 && impact === run && state === "dead";
+            for (const { node, end, to, digits, unit } of items)
+              node.textContent = on ? (to * (1 - (1 - part) ** 3)).toFixed(digits) + unit : end;
+            if (on) requestAnimationFrame(step);
+          };
+          step();
+        }
+
         function crash(obstacle, impactSpeed) {
           state = "dead";
           combo.crash();
@@ -3468,6 +3518,7 @@
           $("overLives").textContent =
             lives + (lives === 1 ? " heart available" : " hearts available");
           $("final").textContent = runTime(t) + "s";
+          Object.assign($("final").dataset, { to: t, digits: 2, unit: "s" });
           const next = levelRules.order[levelRules.order.indexOf(levelKey) + 1];
           const threshold = levelRules.requirement(next)?.seconds;
           recordUnlockTime(next);
@@ -3488,7 +3539,7 @@
             : isBest && t > 1
               ? "New best!"
               : "";
-          $("shareRun").textContent = "Challenge a friend";
+          $("shareRunText").textContent = "Challenge a friend";
           $("shareClip").hidden =
             tape.length < window.NeonReplay.SHORTEST || !window.NeonReplay.canFilm();
           if (duel) {
@@ -3505,22 +3556,17 @@
                 duel.from,
               );
               if (time > duel.time)
-                $("shareRun").textContent = "Send it back";
+                $("shareRunText").textContent = "Send it back";
             }
           }
-          $("overPoints").textContent =
-            (points === 1 ? "1 point" : points + " points") +
-            (combo.total
-              ? " · " +
-                combo.total +
-                (combo.total === 1 ? " near miss" : " near misses") +
-                (combo.longest > 1 ? " · best ×" + combo.longest : "")
-              : "");
-          $("overBoost").textContent =
-            boostRun.total.toFixed(1) +
-            "s boosted · +" +
-            boostPoints +
-            " bonus";
+          // Each stat: the number, its decimals and unit, then a short extra.
+          stat("overPoints", points, 0, "");
+          stat("overNear", combo.total, 0, "", combo.longest > 1 ? "best ×" + combo.longest : "");
+          stat("overBoost", boostRun.total, 1, "s", boostPoints ? "+" + boostPoints : "");
+          // How far this run came towards the time to beat.
+          const goal = duel ? duel.time / 100 : best;
+          $("toBest").hidden = !(goal > 0);
+          $("toBest").style.setProperty("--done", Math.min(1, goal > 0 ? t / goal : 0));
           if (dailyDay) pilot.playDaily(dailyDay);
           pilot.crash();
           lifeStart = finds.unlockTime;
@@ -3532,6 +3578,7 @@
           crashOverlayTimer = setTimeout(() => {
             if (state !== "dead") return;
             $("over").classList.remove("hide");
+            countUp();
             continueHeart.disabled = lives === 0;
             if (lives > 0) continueHeart.focus({ preventScroll: true });
           }, 640);
