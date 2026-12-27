@@ -155,7 +155,7 @@ Finish one run on today's **Daily** to add a day to your streak. Day 3 pays 15 g
 
 Pick a crash effect to preview it on the ship directly above the compact Hangar. `wreck.js` simulates each crash from a seed, so the replay clip shows the same crash you saw. With reduced motion on, the ship just stops at the wall. Run `node scripts/check-wreck.js` to check the simulation.
 
-**Tokyo** opens at rank 10 and replaces the planet with a lattice tower. `tokyo.js` draws the rain, the rings on the rail and the shop signs in shaders, with no downloads. Rain leans towards you as you speed up. Reduced motion turns the rain off. A device without a Japanese font shows plain lit bars on the signs.
+**Tokyo** opens at rank 10. A midnight storm sky frames a veiled moon, snow-capped Mount Fuji, Tokyo Tower, Skytree and a rain-pocked Sumida canal. `tokyo.js` builds the scenery on first selection, batching curved shrine eaves, yakatabune lantern boats, wet promenades and neon skyscrapers into one indexed mesh (reused for puddle reflections on standard devices) alongside procedural Japanese shop signs, rail splashes and speed-angled rain. Devices reporting 4 GB or less halve the geometry and skip mirrored reflections. Reduced motion turns off the rain and freezes clouds and shimmer while the city moves with the rail. A device without a Japanese font draws geometric neon emblems on the signs.
 
 **Mars** opens at rank 25. Phobos and Deimos hang above a blue sunset, red sandstone arches and glass research outposts. `mars.js` draws the sky and dunes procedurally and batches the canyon and stations into one mesh. The low-memory profile uses less than half the land triangles. Reduced motion stops the dust devils and blowing sand while the terrain moves with the rail.
 

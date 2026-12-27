@@ -5055,18 +5055,6 @@
                 ),
               );
             }
-            try {
-              const tokyo = window.NeonTokyo?.make(THREE, {
-                lowMemory, document, city: parts.city,
-              });
-              if (tokyo) {
-                group.add(tokyo.group);
-                scene.add(tokyo.weather);
-                parts.tokyo = tokyo;
-              }
-            } catch (error) {
-              console.warn("Tokyo scenery unavailable.", error);
-            }
             const haze = horizonGlow();
             group.add(haze);
             parts.haze = haze.material;
@@ -5143,7 +5131,6 @@
               parts.sky.material.color.setHex(tint[0]);
               parts.sky.visible = themeKey !== "sun";
             }
-            parts.tokyo?.show(themeKey === "tokyo", reduceMotion.matches);
             if (parts.clouds) parts.clouds.mat.color.setHex(tint[1]);
             if (parts.skyline) {
               const { ring, night, dusk } = parts.skyline;
@@ -5151,6 +5138,19 @@
               ring.material = sunset ? dusk : night;
             }
             // Defer the canyon and weather buffers until the first visit.
+            if (themeKey === "tokyo" && parts.scenery && parts.tokyo === undefined) {
+              parts.tokyo = null;
+              try {
+                const tokyo = window.NeonTokyo?.make(THREE, { lowMemory, document });
+                if (tokyo) {
+                  parts.scenery.add(tokyo.group);
+                  scene.add(tokyo.weather);
+                  parts.tokyo = tokyo;
+                }
+              } catch (error) {
+                console.warn("Tokyo scenery unavailable.", error);
+              }
+            }
             if (themeKey === "mars" && parts.scenery && parts.mars === undefined) {
               parts.mars = null;
               try {
@@ -5178,10 +5178,13 @@
                 console.warn("Vice Coast scenery unavailable.", error);
               }
             }
-            // Mars and Vice Coast bring their own sky and ground.
+            // Tokyo, Mars and Vice Coast bring their own sky and ground.
             const custom = Boolean(
-              (themeKey === "mars" && parts.mars) || (themeKey === "vice" && parts.vice),
+              (themeKey === "tokyo" && parts.tokyo) ||
+                (themeKey === "mars" && parts.mars) ||
+                (themeKey === "vice" && parts.vice),
             );
+            parts.tokyo?.show(themeKey === "tokyo", reduceMotion.matches);
             parts.vice?.show(themeKey === "vice");
             parts.mars?.show(themeKey === "mars", reduceMotion.matches);
             for (const part of [parts.city, parts.skyline?.ring, parts.clouds?.sea, parts.glow])
@@ -5243,7 +5246,7 @@
             if (parts.tokyo) {
               const on = themeKey === "tokyo", calm = reduceMotion.matches;
               parts.tokyo.show(on, calm);
-              if (on && !calm) parts.tokyo.update(dt, dz);
+              if (on) parts.tokyo.update(dt, dz, calm);
             }
             if (parts.mars) {
               const on = themeKey === "mars", calm = reduceMotion.matches;
@@ -5331,7 +5334,7 @@
             covered = false;
             document.body.classList.toggle(
               "art-wait",
-              status.sky === "loading" && !parts.mars?.group.visible && !parts.vice?.group.visible,
+              status.sky === "loading" && !parts.tokyo?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible,
             );
             // Two frames upload the textures before the scene is shown.
             requestAnimationFrame(() =>
