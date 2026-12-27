@@ -141,12 +141,12 @@
         );
       }
       body.t-acid {
-        --a: #d4ff1f;
-        --b: #7a5cff;
+        --a: #d3ff38;
+        --b: #af88ff;
         --bad: #ff2e63;
         --ink: #f6ffe0;
         --bg: #030304;
-        --panel: #0a0a0dcc;
+        --panel: #100d24db;
         --orb: #d4ff1f;
         --sky: linear-gradient(
           to bottom,
@@ -1806,6 +1806,7 @@
     <script src="frost.js"></script>
     <script src="midnight.js"></script>
     <script src="aurora.js"></script>
+    <script src="acid.js"></script>
     <script src="tokyo.js"></script>
     <script src="mars.js"></script>
     <script src="vice.js"></script>
@@ -1870,18 +1871,18 @@
           acid: {
             label: "Acid",
             names: ["lime", "violet"],
-            fog: 0x0b0814,
+            fog: 0x170e30,
             fogNear: 12,
             fogFar: 72,
-            tube: ["#050407", "#121019", "#d4ff1f", "#7a5cff66"],
+            tube: ["#060615", "#1b1532", "#7458b5", "#cdff4655"],
             solid: [0xd01244, 0xff9ab4],
             a: [0xa8d400, 0xf4ffc0],
             b: [0x5b3df0, 0xd6ccff],
-            ship: [0xd4ff1f, 0x7a5cff],
+            ship: [0xd3ff38, 0xad81ff],
             mote: 0xe6ff9e,
             grid: 0x3a2a80,
-            hemi: [0xf0ffd0, 0x030304],
-            dir: 0xd8ff8a,
+            hemi: [0xe0e4ff, 0x1f1032],
+            dir: 0xddffab,
           },
           tokyo: {
             label: "Tokyo",
@@ -4435,7 +4436,7 @@
               rail: 0.52,
             },
             acid: {
-              sky: [0x0c0418, 0x5a2394, 0xe9ff7a],
+              sky: [0x0d0620, 0x653bb7, 0xecff89],
               city: [0x150c26, 0xd4ff3a],
               tower: 0x1c1033,
               rail: 0.44,
@@ -4477,6 +4478,7 @@
             grade: { value: 0 },
           };
           const frozen = { value: false }, iceMap = { value: null };
+          const acidRail = { value: false };
           const railSheen = { value: color(0) };
           function gradeSky(shader) {
             Object.assign(shader.uniforms, skyLook);
@@ -4751,6 +4753,7 @@
               // Light from the scene catches the flanks of the rail.
               mat.onBeforeCompile = (shader) => {
                 shader.uniforms.sheen = railSheen;
+                shader.uniforms.acidRail = acidRail;
                 shader.uniforms.midnight = skyLook.midnight;
                 shader.uniforms.curtains = skyLook.curtains;
                 shader.uniforms.clock = skyLook.clock;
@@ -4759,7 +4762,7 @@
                 shader.fragmentShader = shader.fragmentShader
                   .replace(
                     "void main() {",
-                    "uniform vec3 sheen; uniform float curtains, clock; uniform bool frozen, midnight; uniform sampler2D iceMap;\nvoid main() {",
+                    "uniform vec3 sheen; uniform float curtains, clock; uniform bool frozen, midnight, acidRail; uniform sampler2D iceMap;\nvoid main() {",
                   )
                   .replace(
                     "#include <emissivemap_fragment>",
@@ -4776,6 +4779,14 @@
                        float shoulder = abs(cos(vUv.x*25.13274) + .33 + .085*bend);
                        vec3 iceLight = mix(vec3(.31,.12,.74), vec3(.08,.64,.52), .5+.5*bend);
                        totalEmissiveRadiance += iceLight * exp(-shoulder*4.);
+                     }
+                     if (acidRail) {
+                       float shoulder = cos(vUv.x*25.13274);
+                       float paint = smoothstep(.17,.23,-shoulder)*(1.-smoothstep(.49,.55,-shoulder));
+                       float bars = fract(vUv.y*16. + shoulder*.97);
+                       float close = 1.-smoothstep(3.,10.,vViewPosition.z);
+                       totalEmissiveRadiance += vec3(.40,.52,.04)*paint*close*smoothstep(.43,.53,bars);
+                       totalEmissiveRadiance += vec3(.25,.095,.52)*exp(-abs(shoulder+.61)*9.);
                      }
                      if (frozen) {
                        vec3 ice = texture2D(iceMap, vUv * vec2(4., 1.)).rgb;
@@ -5136,6 +5147,7 @@
               cityLook.wall.value.setHex(look.city[0]);
               cityLook.lamp.value.setHex(look.city[1]);
             }
+            acidRail.value = themeKey === "acid";
             railSheen.value.setHex(T.ship[0]).multiplyScalar(0.3);
             // Frost drifts snow; the other themes drift fine dust.
             moteMat.size = themeKey === "frost" ? 0.14 : 0.085;
@@ -5225,6 +5237,19 @@
               }
             }
             if (parts.aurora) parts.aurora.group.visible = themeKey === "aurora";
+            if (themeKey === "acid" && parts.scenery && parts.acid === undefined) {
+              parts.acid = null;
+              try {
+                const refinery = window.NeonAcid?.make(THREE, { lowMemory });
+                if (refinery) {
+                  parts.scenery.add(refinery.group);
+                  parts.acid = refinery;
+                }
+              } catch (error) {
+                console.warn("Acid scenery unavailable.", error);
+              }
+            }
+            if (parts.acid) parts.acid.group.visible = themeKey === "acid";
             // Defer the canyon and weather buffers until the first visit.
             if (themeKey === "tokyo" && parts.scenery && parts.tokyo === undefined) {
               parts.tokyo = null;
@@ -5268,7 +5293,8 @@
             }
             // These worlds bring their own sky and ground.
             const custom = Boolean(
-              (themeKey === "aurora" && parts.aurora) ||
+              (themeKey === "acid" && parts.acid) ||
+                (themeKey === "aurora" && parts.aurora) ||
                 (themeKey === "tokyo" && parts.tokyo) ||
                 (themeKey === "mars" && parts.mars) ||
                 (themeKey === "vice" && parts.vice),
@@ -5305,7 +5331,7 @@
               // Small and low beside the city on the menu, then it rises
               // clear of the course for the run.
               parts.orbit.visible = !["sun", "tokyo"].includes(themeKey) &&
-                !parts.midnight?.group.visible && !parts.aurora?.group.visible &&
+                !parts.midnight?.group.visible && !parts.acid?.group.visible && !parts.aurora?.group.visible &&
                 !parts.mars?.group.visible && !parts.vice?.group.visible;
               const want = state === "menu" ? 0 : 1;
               planetRise = reduceMotion.matches
@@ -5333,6 +5359,8 @@
               parts.clouds.map.offset.y =
                 (parts.clouds.map.offset.y + dz / 445) % 2;
             if (parts.city && dz) parts.city.userData.travel(dz);
+            if (parts.acid?.group.visible)
+              parts.acid.update(dt, dz, reduceMotion.matches);
             if (parts.aurora?.group.visible)
               parts.aurora.update(dt, dz, reduceMotion.matches);
             if (parts.midnight?.group.visible)
@@ -5430,7 +5458,7 @@
             covered = false;
             document.body.classList.toggle(
               "art-wait",
-              status.sky === "loading" && !parts.aurora?.group.visible && !parts.tokyo?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible,
+              status.sky === "loading" && !parts.acid?.group.visible && !parts.aurora?.group.visible && !parts.tokyo?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible,
             );
             // Two frames upload the textures before the scene is shown.
             requestAnimationFrame(() =>
