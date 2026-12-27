@@ -1638,6 +1638,7 @@
           </button>
       <h3>How to play</h3>
       <p>Hold one side to steer. Hold both sides for 2× speed. Lift either finger to stop. Boost again immediately. On a keyboard, use ← → to steer and hold B or Space to boost.</p>
+      <p>With a controller, steer with the left stick or D-pad and hold R2 or RT to Boost. Options or Menu pauses.</p>
       <p>Collect a heart to continue after a crash. Five gems give you a shield.</p>
       <label for="homeSensitivity">Tilt sensitivity <output id="homeValue" for="homeSensitivity"></output></label>
       <input type="range" id="homeSensitivity" min="0" max="100" step="5" value="50"/>
@@ -1776,6 +1777,7 @@
     <div class="ov hide" id="pause">
       <div class="card">
         <h1>Paused</h1>
+        <p id="padNotice" class="sub" role="status"></p>
         <div class="music-control">
           <button type="button" class="audio-toggle" id="pauseSound" aria-pressed="true">
             Sound effects <span id="soundState" aria-hidden="true">On</span>
@@ -1843,6 +1845,7 @@
     </div>
     <script src="lang.js"></script>
     <script src="native.js"></script>
+    <script src="gamepad.js"></script>
     <script src="vendor/three.min.js"></script>
     <script src="obstacles.js"></script>
     <script src="levels.js"></script>
@@ -4345,6 +4348,8 @@
           }
           if (l !== r) return r ? 1 : -1;
           if (l && r && !boostRules.hasChord(ptrs)) return 0;
+          const pad = window.NeonGamepad?.steering();
+          if (pad) return pad;
           return tiltEnabled ? tilt.steering(performance.now()) : 0;
         }
         addEventListener("keydown", (e) => {
@@ -4466,6 +4471,27 @@
         });
         addEventListener("popstate", () => {
           if (!history.state?.neonRun) askExit();
+        });
+        // A controller does what touch and keys do, through the same actions.
+        window.NeonGamepad?.connect({
+          state: () => (booting ? "boot" : state),
+          boost(down) {
+            if (down) boost("pad");
+            else if (boostRun.release(t, "pad")) renderBoost();
+          },
+          pause: pauseRun,
+          resume,
+          back() {
+            if (state === "pause") resume();
+            else if (state === "dead") askExit();
+            else if (!$("updateToast").hidden) $("laterUpdate").click();
+          },
+          hint(text) {
+            if (!$("hint").classList.contains("show")) hint(text, 3.5);
+          },
+          notice: (text) => ($("menuFeedback").textContent = text),
+          sound: au,
+          muted: () => (sfxOn || musicOn) && ac?.state !== "running",
         });
         // The Android app has no browser to handle Back and challenge links.
         window.NeonNative?.connect({
@@ -4757,6 +4783,7 @@
           if (!document.hidden) ui("pause");
           resetInput();
           document.body.classList.remove("in-run");
+          $("padNotice").textContent = "";
           $("pause").classList.remove("hide");
           $("resume").focus({ preventScroll: true });
         }
