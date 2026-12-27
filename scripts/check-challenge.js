@@ -10,8 +10,8 @@ const O = require("../obstacles.js");
 const V = require("../vault.js");
 
 // ---------- courses ----------
-const plan = (level, seed, count) => {
-  const c = course.create(levels.get(level), seed);
+const plan = (level, seed, count, rules = 2) => {
+  const c = course.create(levels.get(level), seed, rules);
   return Array.from({ length: count }, () => c.next());
 };
 const digest = crypto.createHash("sha256");
@@ -48,8 +48,7 @@ for (const level of levels.order) {
 assert(powers > 300, "power-ups are offered");
 assert.notDeepEqual(plan("rush", 1, 5), plan("rush", 2, 5));
 
-// Old links name a course by its seed. If this fails because layouts changed
-// on purpose, raise VERSION and OLDEST in challenge.js and update this.
+// v1/v2 links must keep their exact historical pickup and gate layout.
 assert.deepEqual(
   [C.OLDEST, digest.digest("hex").slice(0, 16)],
   [1, "85aed7efea3c6147"],
@@ -107,12 +106,23 @@ assert.deepEqual(C.decode(link, day), {
   level: "redline",
   time: 4723,
   from: "Sam",
+  rules: 3,
 });
 for (const name of ["سليمان", "Zoë 7", ""])
   assert.equal(C.decode(C.encode({ ...run, name }), day).from, name);
 assert.equal(C.cleanName("  <b>Sam</b>\n & co. "), "bSamb co");
 assert.equal([...C.cleanName("x".repeat(99))].length, C.NAME_LENGTH);
 
+for (const rules of [1,2]) {
+  const old = C.encode({ ...run, rules });
+  assert.equal(C.decode(old, day).rules, 2);
+  assert.deepEqual(plan("redline", 42, 120, rules), plan("redline", 42, 120, 2));
+}
+const oldDay = C.BALANCED_DAY - 1;
+assert.equal(C.daily(oldDay).rules, 2);
+assert.equal(C.daily(C.BALANCED_DAY).rules, 3);
+assert.equal(C.decode(C.encode({ day: C.BALANCED_DAY, time: 100, rules: 2 }), C.BALANCED_DAY).rules, 2);
+assert.equal(C.decode(C.encode({ day: C.BALANCED_DAY, time: 100 }), C.BALANCED_DAY).rules, 3);
 const daily = C.decode(C.encode({ day, time: 100, name: "A" }), day);
 assert.deepEqual(daily, { ...C.daily(day), time: 100, from: "A" });
 assert.equal(daily.number, 10);
@@ -150,6 +160,13 @@ assert(!record.finish(day, 800));
 assert.deepEqual(C.record(store).get(day), { best: 900, tries: 2 });
 assert.deepEqual(record.get(day + 1), { best: 0, tries: 0 });
 C.record(null).start(day);
+// An old build's result for the new daily layout must not be compared.
+store.data["neonrail-daily-v1"] = JSON.stringify({day:C.BALANCED_DAY,best:900,tries:2});
+const migrated = C.record(store);
+assert.deepEqual(migrated.get(C.BALANCED_DAY), {best:0,tries:0});
+migrated.start(C.BALANCED_DAY);
+assert(migrated.finish(C.BALANCED_DAY, 600));
+assert.deepEqual(C.record(store).get(C.BALANCED_DAY), {best:600,tries:1});
 
 // ---------- text ----------
 assert.equal(C.hundredths(47.239), 4723);
@@ -166,3 +183,6 @@ const worker = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
 for (const file of ["course.js", "challenge.js", "share.js"])
   assert(worker.includes('"' + file + '"'), file + " works offline");
 console.log("Seeded courses, challenge links, Daily Rail and share text passed.");
+
+// The version 3 pickup balance is part of the same release gate.
+require("./check-pickups.js");

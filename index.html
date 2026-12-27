@@ -2941,7 +2941,7 @@
 
         function clearWorld(firstPower) {
           reviveRemaining = 0;
-          finds.reset(false, firstPower);
+          finds.reset(false, firstPower, course?.rules ?? window.NeonCourse.RULES);
           finds.nextPower = Infinity;
           pickups.clear();
           setPhantom(false);
@@ -3207,7 +3207,12 @@
         function moveFinds(dz, previousTheta) {
           const offer = finds.offer;
           if (!offer) {
-            const gate = obs.find((o) => o.power && o.z > -45 && o.z < -15);
+            // An active assist cannot be replaced by a second pickup.
+            if (course.rules >= 3 && finds.power) return;
+            const preview = course.rules >= 3
+              ? Math.min(-SPAWN_Z - 1, Math.max(45, speed * (boostRun.active(t) ? 2 : 1) * 1.8))
+              : 45;
+            const gate = obs.find((o) => o.power && o.z > -preview && o.z < -15);
             if (gate) {
               finds.offer = { ...gate.power, z: gate.z + 1 };
               gate.power = null;
@@ -3332,11 +3337,12 @@
           course = window.NeonCourse.create(
             runProfile,
             duel ? duel.seed : Math.floor(Math.random() * 2 ** 32),
+            duel?.rules ?? window.NeonCourse.RULES,
           );
           passedTarget = false;
           if (duel?.own && duel.day === share.today())
             duel.time = share.record.get(duel.day).best;
-          dailyDay = duel?.day === share.today() ? duel.day : null;
+          dailyDay = duel?.day === share.today() && duel.rules === challengeRules.dailyRules(duel.day) ? duel.day : null;
           if (dailyDay) share.record.start(dailyDay);
           showBest();
           clearWorld(runProfile.firstPower);
@@ -3485,8 +3491,8 @@
           if (duel) {
             const time = challengeRules.hundredths(t);
             const dailyBest =
-              duel.day === share.today() &&
-              share.record.finish(duel.day, time);
+              dailyDay !== null &&
+              share.record.finish(dailyDay, time);
             if (duel.own)
               $("newbest").textContent = dailyBest ? "New daily best!" : "";
             else {
@@ -3575,7 +3581,7 @@
           if (duel) {
             const target = challengeRules.clock(duel.time);
             const today = duel.day === share.today();
-            const mine = today ? share.record.get(duel.day).best : 0;
+            const mine = today && duel.rules === challengeRules.dailyRules(duel.day) ? share.record.get(duel.day).best : 0;
             $("bestl").textContent = !duel.time
               ? "DAILY #" + duel.number
               : (duel.own ? "BEST " : "BEAT ") + target;
@@ -4149,6 +4155,7 @@
           ...(duel?.day
             ? challengeRules.daily(duel.day)
             : { day: null, seed: course.seed, level: runLevel }),
+          rules: course.rules,
           time: challengeRules.hundredths(t),
           ghost: recorder.line,
         });
@@ -6179,10 +6186,11 @@
                     }
                     o.hit = true;
                     if (shield) {
-                      shield = false;
+                      if (course.rules >= 3) ({ shield, gems } = vaultRules.shieldAfterHit(gems));
+                      else shield = false;
                       inv = 1.2;
                       updateGems();
-                      hint("Shield used!", 1.2);
+                      hint(shield ? "Shield recharged" : "Shield used!", 1.2);
                       tone(300, 0.3, "square", 0.08, 120);
                     } else {
                       crash(o, speed * (boostRun.active(t) ? 2 : 1));
@@ -6210,7 +6218,8 @@
               i--
             ) {
               const g = gemList[i];
-              if (finds.power === "magnet" && g.z >= -12 && g.z < 0) {
+              const pullRange = course.rules >= 3 ? vaultRules.magnetRange(speed * (boostRun.active(t) ? 2 : 1)) : 12;
+              if (finds.power === "magnet" && g.z >= -pullRange && g.z < 0) {
                 const gap = wrap(g.a - theta);
                 if (Math.abs(gap) <= 1.65) {
                   g.a =

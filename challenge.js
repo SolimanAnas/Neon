@@ -10,10 +10,12 @@
 
   const ghosts = node ? require("./ghost.js") : root.NeonGhost;
 
-  // Version 1 is a plain link and version 2 adds a ghost. If the same seed
-  // would ever give a different course, raise VERSION and set OLDEST to it.
-  const VERSION = 2;
+  // v1 and v2 retain the original pickup layout. v3 carries the revised
+  // rules (with or without a ghost). Don't invalidate existing links.
+  const VERSION = 3;
   const OLDEST = 1;
+  const BALANCED_DAY = 20815; // 28 December 2026, first complete day on new rules
+  const dailyRules = day => day >= BALANCED_DAY ? 3 : 2;
   const FIRST_DAY = 20809; // 22 December 2026, in days since 1970
   const MAX_TIME = 3600 * 100; // hundredths of a second
   const NAME_LENGTH = 16;
@@ -54,6 +56,7 @@
   function daily(day) {
     return {
       day,
+      rules: dailyRules(day),
       number: Math.max(1, day - FIRST_DAY + 1),
       seed: hash("neon-rail-daily-" + day),
       // Day 0, 1 January 1970, was a Thursday.
@@ -80,8 +83,9 @@
       ? "d" + run.day.toString(36)
       : levels.order.indexOf(run.level) + run.seed.toString(36);
     const ghost = ghosts.valid(run.ghost) ? run.ghost : null;
+    const rules = run.rules ?? (Number.isInteger(run.day) ? dailyRules(run.day) : VERSION);
     const body = [
-      ghost ? 2 : 1,
+      rules >= 3 ? 3 : ghost ? 2 : 1,
       course,
       run.time.toString(36),
       pack(cleanName(run.name)),
@@ -110,7 +114,7 @@
       /^(\d+)\.([0-9a-z]+)\.([0-9a-z]+)\.([\w-]*)(?:\.([\w-]+))?\.([0-9a-z]+)$/.exec(
         body,
       );
-    if (!parts) return { error: "broken" };
+    if (!parts || !Number.isInteger(version) || version < OLDEST || version > VERSION) return { error: "broken" };
     const signed = body.slice(0, body.lastIndexOf("."));
     if (hash(signed).toString(36).slice(0, 4) !== parts[6])
       return { error: "broken" };
@@ -125,13 +129,13 @@
       const day = parseInt(parts[2].slice(1), 36);
       // Allow a friend whose local date is already tomorrow.
       if (!(day >= FIRST_DAY && day <= today + 1)) return { error: "broken" };
-      return { ...daily(day), time, from, ...ghost };
+      return { ...daily(day), rules: version >= 3 ? 3 : 2, time, from, ...ghost };
     }
     const level = levels.order[Number(parts[2][0])];
     const seed = parseInt(parts[2].slice(1), 36);
     if (!level || !(seed >= 0 && seed <= 0xffffffff))
       return { error: "broken" };
-    return { day: null, number: null, seed, level, time, from, ...ghost };
+    return { day: null, number: null, seed, level, rules: version >= 3 ? 3 : 2, time, from, ...ghost };
   }
 
   // One square for each 10 seconds started, then the crash.
@@ -180,12 +184,12 @@
     } catch {}
     const count = (n) => (Number.isSafeInteger(n) && n > 0 ? n : 0);
     function get(day) {
-      return data?.day === day
+      return data?.day === day && (data.rules ?? 2) === dailyRules(day)
         ? { best: count(data.best), tries: count(data.tries) }
         : { best: 0, tries: 0 };
     }
     function set(day, values) {
-      data = { day, ...values };
+      data = { day, rules: dailyRules(day), ...values };
       try {
         storage.setItem(storageKey, JSON.stringify(data));
       } catch {}
@@ -209,6 +213,8 @@
     VERSION,
     OLDEST,
     FIRST_DAY,
+    BALANCED_DAY,
+    dailyRules,
     WEEK,
     NAME_LENGTH,
     cleanName,

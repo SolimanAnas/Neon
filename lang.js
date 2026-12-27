@@ -37,7 +37,7 @@
     "Spectre": "سبكتر", "Titan": "تايتان", "Eclipse": "إكليبس", "Phantom X": "فانتوم X",
     // In a run
     "BOOST": "تيربو", "Pause": "إيقاف مؤقت", "Boost at double speed": "تيربو بضعف السرعة",
-    "CLOSE!": "قريبة!", "Shield used!": "الدرع أنقذك!", "Shield ready": "الدرع جاهز",
+    "CLOSE!": "قريبة!", "Shield used!": "الدرع أنقذك!", "Shield ready": "الدرع جاهز", "Shield recharged": "أُعيد شحن الدرع",
     "Boost clear": "عبور بالتيربو", "Steer into the next gap": "وجّه السفينة نحو الفتحة التالية",
     "Heart collected": "حصلت على قلب", "Rabbit Hole": "جحر الأرنب", "White Rabbit": "الأرنب الأبيض",
     "Follow the violet ring!": "اتبع الحلقة البنفسجية!", "Equip in Vault": "فعّله من الخزنة",
