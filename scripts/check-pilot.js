@@ -337,7 +337,7 @@ sharedSave().catch((error) => {
     themeKey: "frost", ownWorld: "frost", swapTimer: 0,
     save: () => map.set("neonrail-theme", ctx.ownWorld), keys: buttons.map(b => b.dataset.k),
     THEMES: Object.fromEntries(buttons.map(b => [b.dataset.k, {label: P.worlds[b.dataset.k]?.[0] ?? b.dataset.k}])),
-    tone() {}, clearTimeout() {}, setTimeout: () => 0, reduceMotion: {}, showChoice() { choiceUpdates++; },
+    ui() {}, clearTimeout() {}, setTimeout: () => 0, reduceMotion: {}, showChoice() { choiceUpdates++; },
     $: (id) => id === "themes" ? { children: buttons, querySelector: () => null, scrollTo() {} } : id === "fade" ? { classList: { add() {} } } : feedback,
     applyTheme: () => applied++,
     finishThemeSwap: () => applied++,

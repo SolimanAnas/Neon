@@ -1,5 +1,11 @@
 [
   {
+    "file": "audio/sounds.mp3",
+    "type": "mp3",
+    "bytes": 393163,
+    "triangles": 0
+  },
+  {
     "file": "fx/fx-crash.png",
     "type": "png",
     "bytes": 140998,

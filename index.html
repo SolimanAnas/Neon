@@ -1845,6 +1845,7 @@
     <script src="clip-file.js"></script>
     <script src="replay.js"></script>
     <script src="music.js"></script>
+    <script src="sounds.js"></script>
     <script src="art.js"></script>
     <script src="visuals.js"></script>
     <script src="city.js"></script>
@@ -2750,8 +2751,7 @@
           tape.event("close", closeCall.textContent);
           // Everything slows together, so the course and timing stay fair.
           if (combo.count >= 3 && !reduceMotion.matches) slowUntil = now + 280;
-          const pitch = 620 * 2 ** (Math.min(combo.count, 8) / 6);
-          tone(pitch, 0.16, "triangle", 0.09, pitch * 1.5);
+          sfx("near", soundRules.note(Math.min(combo.count - 1, 5)));
         }
         function announceUnlock(next, wasOpen) {
           if (
@@ -2761,6 +2761,7 @@
           ) {
             unlockedThisRun = levelRules.get(next).label;
             hint(unlockedThisRun + " unlocked!", 2.4);
+            if (state === "play") sfx("target");
           }
         }
         const DEPTH = 0.4,
@@ -2870,7 +2871,7 @@
           boostMeter.setAttribute("aria-hidden", String(!active));
           try {
             const audible = active && soundOn && !!ac;
-            if (audible && !jetSound) jetSound = boostRules.createJet(ac);
+            if (audible && !jetSound) jetSound = boostRules.createJet(ac, sounds);
             jetSound?.(audible, immediate);
           } catch {
             // Web Audio is optional. Flight must work without it.
@@ -3083,7 +3084,7 @@
               lives++;
               updateLives();
               hint("Heart collected · " + lives + "/5", 1.25);
-              tone(920, 0.17, "triangle", 0.1, 1470);
+              sfx("heart");
             }
             if (collected || heart.z > 7) {
               world.remove(heart.mesh);
@@ -3263,7 +3264,7 @@
           if (!key) return;
           discover(key);
           if (vaultRules.powerKeys.includes(key)) pilot.earn("power");
-          tone(690, 0.2, "triangle", 0.1, 1380);
+          sfx(vaultRules.powerKeys.includes(key) || key === "portal" ? key : "found");
           const item = vaultRules.items[key];
           if (key === "portal") {
             entryAngle = theta;
@@ -3308,7 +3309,7 @@
               finds.crystals++;
               points += 5;
               $("runPoints").textContent = points + " PTS";
-              tone(840 + finds.crystals * 24, 0.16, "sine", 0.11, 1460);
+              sfx("crystal", soundRules.note(finds.crystals - 1));
             } else if (m.position.z > 2) m.visible = false;
           }
           finds.bonus -= step;
@@ -3404,6 +3405,7 @@
           $("sl").style.opacity = $("sr").style.opacity = 0.45;
           state = "play";
           playMusic();
+          ui("launch");
           fillTrack();
           last = performance.now();
         }
@@ -3468,6 +3470,7 @@
         function countUp() {
           if (reduceMotion.matches) return;
           const from = performance.now(), run = impact;
+          let beats = 0;
           const items = [$("final"), ...$("runStats").querySelectorAll("b")].map((node) => ({
             node, end: node.textContent, to: Number(node.dataset.to),
             digits: Number(node.dataset.digits), unit: node.dataset.unit,
@@ -3475,6 +3478,9 @@
           const step = () => {
             const part = Math.min(1, (performance.now() - from) / 700);
             const on = part < 1 && impact === run && state === "dead";
+            // A few quick ticks that slow down with the numbers.
+            const beat = Math.floor((1 - (1 - part) ** 3) * 9);
+            if (on && beat > beats) sound("tick", 0.9 + (beats = beat) * 0.05, ac);
             for (const { node, end, to, digits, unit } of items)
               node.textContent = on ? (to * (1 - (1 - part) ** 3)).toFixed(digits) + unit : end;
             if (on) requestAnimationFrame(step);
@@ -3579,6 +3585,8 @@
             if (state !== "dead") return;
             $("over").classList.remove("hide");
             countUp();
+            const ranked = pilot.status().rank > pilot.summary().before;
+            ui(ranked ? "rank" : $("newbest").textContent ? "target" : "result");
             continueHeart.disabled = lives === 0;
             if (lives > 0) continueHeart.focus({ preventScroll: true });
           }, 640);
@@ -3612,7 +3620,7 @@
           reviveRemaining = REVIVE_ALIGN_SECS;
           renderBoost();
           hint("Steer into the next gap", reviveRemaining);
-          tone(440, 0.18, "triangle", 0.09, 780);
+          sfx("revive");
         }
 
         function updateGems() {
@@ -3828,6 +3836,25 @@
           soundOn = true;
         const music = window.NeonRailMusic?.createPlayer();
         const bonusMusic = window.NeonRailMusic?.createPlayer();
+        const soundRules = window.NeonRailSounds;
+        const sounds = soundRules.createSounds();
+        // Plain tones for the moments before the sound file is ready, or if it
+        // cannot load: pitch, seconds, wave, level, pitch at the end.
+        const plainTones = {
+          gem: [1200, 0.09, "sine", 0.06, 1600],
+          crystal: [860, 0.16, "sine", 0.11, 1460],
+          shield: [880, 0.3, "triangle", 0.07, 1320],
+          shield_hit: [300, 0.3, "square", 0.08, 120],
+          shatter: [210, 0.24, "sawtooth", 0.09, 40],
+          heart: [920, 0.17, "triangle", 0.1, 1470],
+          near: [700, 0.16, "triangle", 0.09, 1050],
+          target: [660, 0.3, "triangle", 0.1, 1320],
+          revive: [440, 0.18, "triangle", 0.09, 780],
+          world: [700, 0.08, "triangle", 0.04],
+          on: [520, 0.1, "sine", 0.07, 710],
+        };
+        for (const key of [...vaultRules.powerKeys, "portal", "found"])
+          plainTones[key] = [690, 0.2, "triangle", 0.1, 1380];
         const volume = $("musicVolume");
         const soundButton = $("sound");
         try {
@@ -3879,7 +3906,7 @@
           } catch {}
           if (soundOn) {
             au();
-            tone(520, 0.1, "sine", 0.07, 710);
+            ui("on");
           } else {
             music?.pause();
             bonusMusic?.pause();
@@ -3900,13 +3927,12 @@
             }
             try {
               // Built with the first tap, so the first boost does not stutter.
-              if (ac) jetSound = boostRules.createJet(ac);
+              if (ac) jetSound = boostRules.createJet(ac, sounds);
             } catch {}
           }
           if (ac && ac.state === "suspended") ac.resume().catch(() => {});
         }
         function tone(f, d, type, v, f2, context = ac) {
-          if (state === "play") tape.event("tone", [f, d, type, v, f2]);
           if (!soundOn || !context) return;
           try {
             const now = context.currentTime,
@@ -3923,9 +3949,66 @@
           } catch (e) {}
         }
 
+        function sound(name, rate, context) {
+          if (!soundOn || !context) return;
+          try {
+            if (sounds.play(context, name, rate)) return;
+          } catch {}
+          const plain = plainTones[name];
+          if (!plain) return;
+          const [from, seconds, type, level, to] = plain;
+          tone(from * rate, seconds, type, level, to && to * rate, context);
+        }
+        // A sound of the run itself. The tape keeps it for the replay clip.
+        function sfx(name, rate = 1) {
+          if (state === "play") tape.event("sfx", [name, rate]);
+          sound(name, rate, ac);
+        }
+        // Menus answer the tap itself, so this may be the first sound of all.
+        let uiAt = 0;
+        function ui(name, rate = 1) {
+          au();
+          uiAt = performance.now();
+          sound(name, rate, ac);
+        }
+        // The hum follows the ship every frame, and stops with the run.
+        let engineSound;
+        function renderEngine(on, pace) {
+          try {
+            const audible = on && soundOn && !!ac;
+            if (audible) engineSound ??= sounds.createEngine(ac);
+            engineSound?.(audible, pace);
+          } catch {}
+        }
+
+        // One listener covers every button. Controls whose action has a sound of
+        // its own are left out; a dialog answers when it closes.
+        const ownSound = "#sound, #pauseSound, #play, #again, #playDaily, #acceptChallenge, #continueHeart, " +
+          "#pauseRun, #resume, #closeVault, #closeHangar, #themes button, " +
+          "#gearList [data-ship], #gearList [data-engine], #gearList [data-paint], #gearList [data-wreck]";
+        addEventListener("click", (event) => {
+          const control = event.target.closest?.("button, a[href]");
+          if (!control || control.disabled || control.matches(ownSound) || control.form?.method === "dialog") return;
+          if (swiped && event.detail && strip.contains(control)) ui("step");
+          else if (control.getAttribute("aria-haspopup") === "dialog") ui("open");
+          else if (control.matches(".arrow, [data-page], [data-level], [data-lang]")) ui("step");
+          else if (control.matches("#homeTiltToggle, #tiltToggle"))
+            ui(control.getAttribute("aria-pressed") === "true" ? "off" : "on");
+          else ui("tap");
+        }, true);
+        addEventListener("close", (event) => {
+          // The choice that closed it has just been heard.
+          if (event.target.matches?.("dialog") && performance.now() - uiAt > 250) ui("close");
+        }, true);
+        addEventListener("input", (event) => {
+          const { type, value, max } = event.target;
+          if (type === "range" && performance.now() - uiAt > 45) ui("tick", 0.8 + (0.5 * value) / max);
+        }, true);
+
         function purchaseSound() {
           // A short metallic coin impact: one bright ring and two fast overtones.
           if (!soundOn || !ac) return;
+          if (sounds.play(ac, "purchase")) return;
           tone(1570, 0.19, "sine", 0.075, 1450);
           tone(2930, 0.065, "triangle", 0.032, 2240);
           tone(685, 0.045, "sine", 0.025, 510);
@@ -3933,11 +4016,17 @@
 
         function impactSound(context = ac) {
           if (!soundOn || (context === ac && ac?.state !== "running")) return;
+          const { wreck } = pilot.data;
+          try {
+            if (sounds.play(context, "crash")) {
+              if (["pixels", "fireworks", "hole"].includes(wreck)) sounds.play(context, "crash_" + wreck);
+              return;
+            }
+          } catch {}
           // Low impact, a brief metallic crack, and a quieter rebound.
           tone(110, 0.4, "sine", 0.26, 38, context);
           tone(710, 0.075, "triangle", 0.12, 135, context);
           tone(230, 0.22, "triangle", 0.09, 54, context);
-          const { wreck } = pilot.data;
           if (wreck === "pixels") tone(920, 0.34, "square", 0.05, 90, context);
           else if (wreck === "fireworks") tone(420, 0.5, "sine", 0.06, 2100, context);
           else if (wreck === "hole") tone(190, 1.25, "sawtooth", 0.09, 24, context);
@@ -4354,7 +4443,7 @@
           syncThemes();
           showWorldCard(true);
           showChoice();
-          tone(520 + keys.indexOf(k) * 90, 0.08, "triangle", 0.04);
+          ui("world", 1 + keys.indexOf(k) * 0.025);
           $("fade").classList.add("on");
           clearTimeout(swapTimer);
           swapTimer = setTimeout(finishThemeSwap, 190);
@@ -4398,31 +4487,42 @@
           save();
         }
         if (locks()[shipKey]) pickShip("arrow");
+        // Fitting a part, buying it first, or not having the gems all differ.
+        async function fit(change) {
+          au();
+          let paid = false;
+          const done = await change(() => {
+            paid = true;
+            purchaseSound();
+          });
+          if (!paid) ui(done ? "equip" : "denied");
+          return done;
+        }
         const hangar = window.NeonHangar(pilot, SHIPS, {
           locks,
           worldsChanged: syncThemes,
           ship: () => shipKey,
-          pick: pickShip,
+          pick(key) {
+            ui("equip");
+            pickShip(key);
+          },
           preview: () => previewCraft(shipKey),
           vaultTrail: () => vaultRules.items[collection.equipped.trail]?.reward,
           async exhaust(id) {
-            au();
-            if (!(await pilot.equip(id, true, purchaseSound))) return;
+            if (!(await fit((bought) => pilot.equip(id, true, bought)))) return;
             if (id && collection.equipped.trail)
               collection.equip(collection.equipped.trail);
             applyShipColour();
           },
           vaultHull: () => vaultRules.items[collection.equipped.hull]?.reward,
           async paint(id) {
-            au();
-            if (!(await pilot.equipPaint(id, true, purchaseSound))) return;
+            if (!(await fit((bought) => pilot.equipPaint(id, true, bought)))) return;
             if (id && collection.equipped.hull)
               collection.equip(collection.equipped.hull);
             applyShipColour();
           },
           async wreck(id) {
-            au();
-            if (!(await pilot.equipWreck(id, true, purchaseSound))) return;
+            if (!(await fit((bought) => pilot.equipWreck(id, true, bought)))) return;
             showWreck();
           },
           badges,
@@ -4519,6 +4619,7 @@
           if (state !== "play") return;
           state = "pause";
           (finds.bonus ? bonusMusic : music)?.pause();
+          if (!document.hidden) ui("pause");
           resetInput();
           document.body.classList.remove("in-run");
           $("pause").classList.remove("hide");
@@ -4529,6 +4630,7 @@
           $("pause").classList.add("hide");
           state = "play";
           playMusic();
+          ui("resume");
           last = performance.now();
           document.body.classList.add("in-run");
           $("pauseRun").focus({ preventScroll: true });
@@ -5838,20 +5940,30 @@
           // The same sounds the run made, at their place in the clip.
           async function score({ plan, events, song }) {
             const { frames, length } = tape;
+            await sounds.ready;
             const cues = events
-              .filter((e) => e.kind === "tone")
+              .filter((e) => e.kind === "sfx")
               .map((e) => ({
                 at: plan.when(e.at),
-                play: (context) => tone(...e.data, context),
+                play: (context) => sound(...e.data, context),
               }));
-            let jet, on = false;
+            let jet, engine, on = false;
+            // The hum drops with the picture and ends in the crash.
+            for (const [at, pace] of [[0, speed], [plan.slowAt, 0], [plan.crashAt, null]])
+              cues.push({
+                at,
+                play(context) {
+                  engine ??= sounds.createEngine(context);
+                  engine(pace !== null, pace ?? 0);
+                },
+              });
             for (const frame of frames) {
               if (frame.boosting === on) continue;
               const next = (on = frame.boosting);
               cues.push({
                 at: plan.when(frame.at - frames[0].at),
                 play(context) {
-                  jet ??= boostRules.createJet(context);
+                  jet ??= boostRules.createJet(context, sounds);
                   jet(next, false);
                 },
               });
@@ -5917,6 +6029,7 @@
             pickups.update(finds.offer, t, 0, 0, true);
             try {
               jetSound?.(false, true);
+              renderEngine(false);
               music?.pause();
               music?.seek(old.song);
               if (old.ear) ac.out.disconnect(old.ear);
@@ -5935,7 +6048,8 @@
             }
           }
 
-          function sound(phase, boosting) {
+          function soundtrack(phase, boosting) {
+            renderEngine(phase === "run" || phase === "slow", phase === "run" ? speed : 0);
             if (phase !== job.phase) {
               job.phase = phase;
               if (phase === "run") {
@@ -5983,7 +6097,10 @@
             place(moment);
             for (; job.next < job.events.length && job.events[job.next].at <= at; job.next++) {
               const { kind, data } = job.events[job.next];
-              if (kind === "tone") tone(...data);
+              if (kind === "sfx") {
+                // An encoded clip has its sound mixed already.
+                if (job.rolling) sound(...data, ac);
+              }
               else if (kind === "shatter") pickups.shatter(data);
               else {
                 job.close = data;
@@ -5991,7 +6108,7 @@
               }
             }
             if (job.rolling)
-              sound(
+              soundtrack(
                 s >= plan.cardAt ? "card" : crashed ? "crash" : s >= plan.slowAt ? "slow" : "run",
                 !crashed && b.boosting,
               );
@@ -6137,6 +6254,7 @@
             last = now;
             return;
           }
+          renderEngine(state === "play", speed);
           // A frame can be stamped before the tap that started the run.
           // Game time must never run backwards.
           const frameMs = Math.max(0, now - last);
@@ -6197,7 +6315,7 @@
                   : "You passed " + (duel.from || "your friend") + "!",
                 1.8,
               );
-              tone(660, 0.3, "triangle", 0.1, 1320);
+              sfx("target");
             }
             if (
               !duel &&
@@ -6249,7 +6367,7 @@
                 pilot.earn("shatter");
                 pickups.shatter(o.z);
                 tape.event("shatter", o.z);
-                tone(210, 0.24, "sawtooth", 0.09, 40);
+                sfx("shatter");
               }
               if (
                 !o.broken &&
@@ -6284,7 +6402,7 @@
                       inv = 1.2;
                       updateGems();
                       hint(shield ? "Shield recharged" : "Shield used!", 1.2);
-                      tone(300, 0.3, "square", 0.08, 120);
+                      sfx("shield_hit");
                     } else {
                       crash(o, speed * (boostRun.active(t) ? 2 : 1));
                     }
@@ -6344,8 +6462,8 @@
                   shield = true;
                   gems = 0;
                   hint("Shield ready", 1.2);
-                  tone(880, 0.3, "triangle", 0.07, 1320);
-                } else tone(1200, 0.09, "sine", 0.06, 1600);
+                  sfx("shield");
+                } else sfx("gem", soundRules.note(gems - 1));
                 updateGems();
                 continue;
               }

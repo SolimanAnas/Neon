@@ -92,9 +92,10 @@
 
   // Boost sound: an ignition thump, a roar with rushing air above it, and a
   // turbine that spools up while held and winds down on release. The buffer
-  // is built once per audio context and shared by every hold.
-  function createJet(context) {
-    const buffer = exhaust(context);
+  // is built once per audio context and shared by every hold. With the game's
+  // recorded sounds the ignition and roar come from those instead.
+  function createJet(context, sounds) {
+    let buffer = sounds?.jet() ? null : exhaust(context);
     let voice, tail;
     // Stop and disconnect prior voices synchronously. A normal release gets
     // its wind-down, but a new hold, mute, or pause must never layer it.
@@ -108,6 +109,15 @@
           // A source whose scheduled end has already passed is silent.
         }
       }
+    }
+    // Natural completion releases the destination connection and reference.
+    // A late end event from an older voice cannot clear a newer tail.
+    function finish(current) {
+      current.sources[0].onended = () => {
+        current.out.disconnect();
+        if (tail === current) tail = null;
+      };
+      return current;
     }
     return (on, immediate = false) => {
       const now = context.currentTime;
@@ -168,6 +178,21 @@
         return source;
       };
 
+      const kit = sounds?.jet();
+      if (kit) {
+        buffer = kit.thrust;
+        const roar = loop(0.72, 1, 0.16);
+        const tone = filter("lowpass", 700, 12000, 0.12);
+        roar.connect(tone).connect(level(1, 1, 0.05, 0.1));
+        const ignite = context.createBufferSource();
+        ignite.buffer = kit.ignite;
+        ignite.connect(level(1, 1, 0.001, 0.1));
+        sources.push(ignite);
+        voice = finish({ sources, turbines: [], roar, tone, out });
+        for (const source of sources) source.start(now);
+        return;
+      }
+      buffer ??= exhaust(context);
       const roar = loop(0.6, 1.06, 0.2);
       const tone = filter("lowpass", 420, 2600, 0.13);
       roar.connect(tone).connect(level(0.3, 0.2, 0.02, 0.16));
@@ -196,14 +221,7 @@
       }));
       oscillator("sine", 150, 44, 0.07, level(0.2, 0, 0.006, 0.05, 0.08));
 
-      const current = { sources, turbines, roar, tone, out };
-      // Natural completion releases the destination connection and reference.
-      // A late end event from an older voice cannot clear a newer tail.
-      sources[0].onended = () => {
-        out.disconnect();
-        if (tail === current) tail = null;
-      };
-      voice = current;
+      voice = finish({ sources, turbines, roar, tone, out });
       for (const source of sources) source.start(now);
     };
   }

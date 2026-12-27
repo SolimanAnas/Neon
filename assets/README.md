@@ -16,6 +16,10 @@ Read the 256 px animation cells left to right, top to bottom. Loop shield at 12 
 
 `ui/worlds.webp` holds ten 216 × 136 pictures for the home screen, five to a row, in the order of `keys` in `index.html`. Each is the menu scene of that world at 480 × 320 with the interface hidden, cropped at the bottom. Capture a world again when its scenery changes.
 
+## Sounds
+
+`audio/sounds.mp3` holds every sound effect in one mono file. `scripts/sounds/build.mjs` renders it and writes the place of each sound into `sounds.js`; the designs are in `scripts/sounds/`. `flight.json` (Boost, engine, crashes, shield, gates) is rendered with [SFX Skill](https://github.com/owoevan-dev/sfx-skill) from synthesis only. `interface.json` (pickups, purchases, menus) is rendered with [PlinkFX](https://github.com/maximilianfeix/plinkfx), whose sounds are CC0. No recordings are used and neither tool ships with the game.
+
 ## Rights
 
 Original artwork created for Neon Rail. No reference pixels, third-party game assets or font files were used. The logo uses custom linework. The first feature graphic was generated with OpenAI image generation under OpenAI's applicable terms. Its replacement renders the supplied models and uses the existing custom linework wordmark. Other artwork was constructed procedurally. No additional attribution or royalty is requested for commercial use. Tool licences apply to the tools themselves. This statement does not guarantee exclusivity, copyright protection or trademark clearance.
