@@ -97,12 +97,12 @@
         --sky: linear-gradient(#060622, #28216b 32%, #9c51c5 47%, #f397df 50%, #161042 51%, #030517);
       }
       body.t-aurora {
-        --a: #3dffa8;
-        --b: #a46bff;
+        --a: #56ffd0;
+        --b: #b895ff;
         --bad: #ff3d6e;
         --ink: #ecfff6;
         --bg: #010a0c;
-        --panel: #021316cc;
+        --panel: #071730d9;
         --orb: #8a5cff;
         --sky: linear-gradient(
           to bottom,
@@ -1805,6 +1805,7 @@
     <script src="city.js"></script>
     <script src="frost.js"></script>
     <script src="midnight.js"></script>
+    <script src="aurora.js"></script>
     <script src="tokyo.js"></script>
     <script src="mars.js"></script>
     <script src="vice.js"></script>
@@ -1837,18 +1838,18 @@
           aurora: {
             label: "Aurora",
             names: ["green", "violet"],
-            fog: 0x03201f,
+            fog: 0x091d3a,
             fogNear: 12,
             fogFar: 74,
-            tube: ["#010b0c", "#05211f", "#3dffa8", "#a46bff55"],
+            tube: ["#031127", "#0d2443", "#279ac9", "#b58aff55"],
             solid: [0xd0144a, 0xff9fb8],
             a: [0x14c97f, 0xc8ffe6],
             b: [0x7d3df0, 0xe2ccff],
-            ship: [0x3dffa8, 0xa46bff],
+            ship: [0x49ffd1, 0xb88cff],
             mote: 0xa8ffd8,
             grid: 0x0d5a48,
-            hemi: [0xa8ffe0, 0x020b0c],
-            dir: 0x7affc8,
+            hemi: [0xb4fff4, 0x160d3e],
+            dir: 0x83d4ff,
           },
           frost: {
             label: "Frost",
@@ -4427,7 +4428,7 @@
               rail: 0.62,
             },
             aurora: {
-              sky: [0x020b16, 0x0a5560, 0xc9ffe9],
+              sky: [0x080c30, 0x2e527e, 0x97ffde],
               city: [0x03191c, 0x52ffb4],
               tower: 0x06262a,
               curtains: 1,
@@ -4751,12 +4752,14 @@
               mat.onBeforeCompile = (shader) => {
                 shader.uniforms.sheen = railSheen;
                 shader.uniforms.midnight = skyLook.midnight;
+                shader.uniforms.curtains = skyLook.curtains;
+                shader.uniforms.clock = skyLook.clock;
                 shader.uniforms.frozen = frozen;
                 shader.uniforms.iceMap = iceMap;
                 shader.fragmentShader = shader.fragmentShader
                   .replace(
                     "void main() {",
-                    "uniform vec3 sheen; uniform bool frozen, midnight; uniform sampler2D iceMap;\nvoid main() {",
+                    "uniform vec3 sheen; uniform float curtains, clock; uniform bool frozen, midnight; uniform sampler2D iceMap;\nvoid main() {",
                   )
                   .replace(
                     "#include <emissivemap_fragment>",
@@ -4767,6 +4770,12 @@
                        // Violet spill from the expressways on the rail shoulders.
                        float stripe = abs(cos(vUv.x * 25.13274) + .20);
                        totalEmissiveRadiance += vec3(.43,.055,.48) * exp(-stripe*6.);
+                     }
+                     if (curtains > 0.) {
+                       float bend = sin(vUv.y*6.283185 + clock*.23);
+                       float shoulder = abs(cos(vUv.x*25.13274) + .33 + .085*bend);
+                       vec3 iceLight = mix(vec3(.31,.12,.74), vec3(.08,.64,.52), .5+.5*bend);
+                       totalEmissiveRadiance += iceLight * exp(-shoulder*4.);
                      }
                      if (frozen) {
                        vec3 ice = texture2D(iceMap, vUv * vec2(4., 1.)).rgb;
@@ -5203,6 +5212,19 @@
               }
             }
             if (parts.midnight) parts.midnight.group.visible = themeKey === "mid";
+            if (themeKey === "aurora" && parts.scenery && parts.aurora === undefined) {
+              parts.aurora = null;
+              try {
+                const fjord = window.NeonAurora?.make(THREE, { lowMemory });
+                if (fjord) {
+                  parts.scenery.add(fjord.group);
+                  parts.aurora = fjord;
+                }
+              } catch (error) {
+                console.warn("Aurora scenery unavailable.", error);
+              }
+            }
+            if (parts.aurora) parts.aurora.group.visible = themeKey === "aurora";
             // Defer the canyon and weather buffers until the first visit.
             if (themeKey === "tokyo" && parts.scenery && parts.tokyo === undefined) {
               parts.tokyo = null;
@@ -5244,9 +5266,10 @@
                 console.warn("Vice Coast scenery unavailable.", error);
               }
             }
-            // Tokyo, Mars and Vice Coast bring their own sky and ground.
+            // These worlds bring their own sky and ground.
             const custom = Boolean(
-              (themeKey === "tokyo" && parts.tokyo) ||
+              (themeKey === "aurora" && parts.aurora) ||
+                (themeKey === "tokyo" && parts.tokyo) ||
                 (themeKey === "mars" && parts.mars) ||
                 (themeKey === "vice" && parts.vice),
             );
@@ -5282,7 +5305,8 @@
               // Small and low beside the city on the menu, then it rises
               // clear of the course for the run.
               parts.orbit.visible = !["sun", "tokyo"].includes(themeKey) &&
-                !parts.midnight?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible;
+                !parts.midnight?.group.visible && !parts.aurora?.group.visible &&
+                !parts.mars?.group.visible && !parts.vice?.group.visible;
               const want = state === "menu" ? 0 : 1;
               planetRise = reduceMotion.matches
                 ? want
@@ -5309,6 +5333,8 @@
               parts.clouds.map.offset.y =
                 (parts.clouds.map.offset.y + dz / 445) % 2;
             if (parts.city && dz) parts.city.userData.travel(dz);
+            if (parts.aurora?.group.visible)
+              parts.aurora.update(dt, dz, reduceMotion.matches);
             if (parts.midnight?.group.visible)
               parts.midnight.update(dt, planetRise, reduceMotion.matches);
             if (parts.frost?.group.visible)
@@ -5404,7 +5430,7 @@
             covered = false;
             document.body.classList.toggle(
               "art-wait",
-              status.sky === "loading" && !parts.tokyo?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible,
+              status.sky === "loading" && !parts.aurora?.group.visible && !parts.tokyo?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible,
             );
             // Two frames upload the textures before the scene is shown.
             requestAnimationFrame(() =>
