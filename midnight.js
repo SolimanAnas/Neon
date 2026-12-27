@@ -211,6 +211,17 @@
         prev = first;
       }
     }
+    // Side-on elevated express lines. Keep the train and deck in the road batch.
+    for (const side of [-1, 1]) {
+      const start = pos.length / 3;
+      for (const z of [-87, -8]) {
+        for (const v of [0,1]) {
+          pos.push(side * (8.3 - .036*z), -.85 + 1.55*v - .04*z, z);
+          uv.push(5+v, side*z);
+        }
+      }
+      deck.push(start,start+1,start+2,start+2,start+1,start+3);
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
@@ -230,6 +241,22 @@
         varying vec2 lane;
         uniform float clock;
         void main(){
+          if (lane.x > 4.) {
+            float y = lane.x-5.;
+            float run = mod(lane.y - clock*9.+36., 58.);
+            float car = fract(run/6.);
+            float fade = 1.-smoothstep(58.,87.,abs(lane.y));
+            vec3 tint = lane.y < 0. ? vec3(.3,.86,1.) : vec3(.96,.56,.94);
+            vec3 body = vec3(.06,.09,.22);
+            if (y > .16) {
+              if (run > 23.98 || car < .028 || y > .98-.32*smoothstep(.84,1.,car)) discard;
+              body += tint*(.17 + .35*y);
+              if (y > .42 && y < .8) body = fract(car*6.) < .77 ? vec3(1.,.87,.65) : body*.4;
+            }
+            if (abs(y-.18)<.044 || abs(y-.33)<.026) body = tint;
+            gl_FragColor = vec4(body, fade);
+            return;
+          }
           if (lane.x > 1.5) {
             float rim = 1. - smoothstep(.0, .12, abs(lane.x - 2.1));
             gl_FragColor = vec4(vec3(.06,.045,.17) + vec3(.10,.14,.47)*rim, smoothstep(-7.,-3.8,lane.y));
