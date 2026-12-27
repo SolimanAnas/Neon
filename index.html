@@ -163,12 +163,12 @@
         );
       }
       body.t-tokyo {
-        --a: #ff7ac0;
-        --b: #4fa8ff;
+        --a: #ff65bc;
+        --b: #49caff;
         --bad: #ff5a3c;
         --ink: #fff0f8;
         --bg: #0c0616;
-        --panel: #150a22cc;
+        --panel: #100c26dc;
         --orb: #ffb0d8;
         --sky: linear-gradient(
           to bottom,
@@ -1891,18 +1891,18 @@
           tokyo: {
             label: "Tokyo",
             names: ["pink", "blue"],
-            fog: 0x1a0c26,
+            fog: 0x191335,
             fogNear: 12,
             fogFar: 70,
-            tube: ["#08040f", "#1a0c28", "#ff5fae", "#4fa8ff55"],
+            tube: ["#040919", "#11152c", "#4366ba", "#ff6eb555"],
             solid: [0xe0401a, 0xffc79a],
             a: [0xe0489c, 0xffd0ea],
             b: [0x2a7bf0, 0xc8e2ff],
-            ship: [0xff7ac0, 0x4fa8ff],
+            ship: [0xff65bc, 0x49caff],
             mote: 0xc8c0ff,
             grid: 0x4a2050,
-            hemi: [0xffc4e4, 0x0a0614],
-            dir: 0xff9ac8,
+            hemi: [0xe2ebff, 0x12092a],
+            dir: 0xffb8ac,
           },
           mars: {
             label: "Mars",
@@ -4450,7 +4450,7 @@
               city: [0x1a0d28, 0xffa0b8],
               tower: 0x2a1438,
               overcast: 1,
-              rail: 0.72,
+              rail: 0.29,
             },
             mars: {
               sky: [0x1a0a10, 0x7a3423, 0xffc9a0],
@@ -4759,6 +4759,7 @@
                 shader.uniforms.sheen = railSheen;
                 shader.uniforms.acidRail = acidRail;
                 shader.uniforms.sunsetRail = sunsetRail;
+                shader.uniforms.overcast = skyLook.overcast;
                 shader.uniforms.midnight = skyLook.midnight;
                 shader.uniforms.curtains = skyLook.curtains;
                 shader.uniforms.clock = skyLook.clock;
@@ -4767,7 +4768,7 @@
                 shader.fragmentShader = shader.fragmentShader
                   .replace(
                     "void main() {",
-                    "uniform vec3 sheen; uniform float curtains, clock; uniform bool frozen, midnight, acidRail, sunsetRail; uniform sampler2D iceMap;\nvoid main() {",
+                    "uniform vec3 sheen; uniform float curtains, clock, overcast; uniform bool frozen, midnight, acidRail, sunsetRail; uniform sampler2D iceMap;\nvoid main() {",
                   )
                   .replace(
                     "#include <emissivemap_fragment>",
@@ -4784,6 +4785,13 @@
                        float shoulder = abs(cos(vUv.x*25.13274) + .33 + .085*bend);
                        vec3 iceLight = mix(vec3(.31,.12,.74), vec3(.08,.64,.52), .5+.5*bend);
                        totalEmissiveRadiance += iceLight * exp(-shoulder*4.);
+                     }
+                     if (overcast > 0.) {
+                       float edge = cos(vUv.x*25.13274);
+                       float wet = sin(vUv.y*12.56637 + edge*2. + clock*.36);
+                       vec3 spill = mix(vec3(.018,.39,.94),vec3(.79,.036,.32),.5+.5*wet);
+                       totalEmissiveRadiance += spill*(.075+.32*exp(-abs(edge+.42)*4.));
+                       totalEmissiveRadiance += vec3(.02,.60,.98)*exp(-abs(edge+.56)*19.);
                      }
                      if (sunsetRail) {
                        float shoulder = cos(vUv.x*25.13274);
