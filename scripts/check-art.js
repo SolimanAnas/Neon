@@ -9,6 +9,7 @@ const files = [
   "visuals.js",
   "city.js",
   "frost.js",
+  "midnight.js",
   "vice.js",
   "assets/models/ship-arrow.glb",
   "assets/models/ship-interceptor.glb",
@@ -442,6 +443,41 @@ for (const lowMemory of [false, true]) {
   console.log("Frost: " + position.count / 3 + " mountain triangles, snowfall and reduced motion passed.");
 }
 
+// Midnight shares the city and adds distant masts, a moon and traffic.
+const midnight = require("../midnight.js");
+assert(shell.includes('src="midnight.js"') && worker.includes('"midnight.js"'));
+for (const lowMemory of [false, true]) {
+  const night = midnight.make(THREE, { lowMemory });
+  const [moon, towers, lanes] = night.group.children;
+  const { clock } = lanes.material.uniforms;
+  assert.equal(night.group.children.length, lowMemory ? 3 : 4);
+  const texture = moon.material.uniforms.surface.value.image;
+  assert.equal(texture.width, lowMemory ? 128 : 256);
+  assert.equal(texture.data.length, texture.width ** 2 * 4);
+  assert.deepEqual(texture.data,
+    midnight.make(THREE, { lowMemory }).group.children[0].material.uniforms.surface.value.image.data);
+  let triangles = 0;
+  for (const mesh of night.group.children) {
+    const geometry = mesh.geometry;
+    for (const attribute of Object.values(geometry.attributes))
+      assert(attribute.array.every(Number.isFinite));
+    triangles += (geometry.index?.count ?? geometry.attributes.position.count) / 3;
+  }
+  assert(triangles < (lowMemory ? 1800 : 5800));
+  for (const mesh of [towers, lanes]) {
+    const points = mesh.geometry.attributes.position;
+    for (let i = 0; i < points.count; i++)
+      assert(Math.abs(points.getX(i)) > 6, "Midnight scenery enters the flight corridor");
+  }
+  const menuHeight = moon.position.y;
+  night.update(.25, 1, true);
+  assert(moon.position.y > menuHeight && moon.position.z < -90);
+  assert.equal(clock.value, 0, "reduced motion stops traffic");
+  night.update(.25, 1, false);
+  assert.equal(clock.value, .25);
+  console.log("Midnight: " + triangles + " triangles, clear corridor, lunar map and motion settings passed.");
+}
+
 // Deliberately fail the legacy sky texture; the actual visibility logic must
 // keep the procedural worlds visible, disable the legacy grid, and restore Frost.
 {
@@ -457,7 +493,7 @@ for (const lowMemory of [false, true]) {
     const classes = new Set(["art-wait"]);
     const context = vm.createContext({
       parts, scene, THREE, lowMemory: true, frozen: {}, iceMap: {},
-      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost },
+      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost, NeonMidnight: midnight },
       gridGroup, T: { grid: true }, themeKey: "frost", status: { sky: skyStatus },
       reduceMotion: { matches: false },
       document: {
@@ -473,8 +509,16 @@ for (const lowMemory of [false, true]) {
     const alpine = parts.frost;
     assert(context.frozen.value && alpine.group.visible);
     assert.equal(parts.mars, undefined, "Frost leaves the canyon unallocated");
+    assert.equal(parts.midnight, undefined, "Frost leaves Midnight unallocated");
+    context.themeKey = "mid";
+    vm.runInContext(code, context);
+    const night = parts.midnight;
+    assert(night.group.visible && night.group.parent === parts.scenery);
+    assert(!context.frozen.value && !alpine.group.visible);
+    assert.equal(parts.scenery.visible, skyStatus === "ok");
     context.themeKey = "tokyo";
     vm.runInContext(code, context);
+    assert(!night.group.visible);
     const tokyoWorld = parts.tokyo;
     assert.equal(tokyoWorld.group.parent, parts.scenery);
     assert.equal(tokyoWorld.weather.parent, scene);
@@ -498,7 +542,7 @@ for (const lowMemory of [false, true]) {
     assert(parts.vice.group.visible && parts.scenery.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     vm.runInContext(code, context);
-    assert.equal(parts.scenery.children.length, 4, "reuse one group per world");
+    assert.equal(parts.scenery.children.length, 5, "reuse one group per world");
     context.themeKey = "mars";
     vm.runInContext(code, context);
     assert.equal(parts.mars, marsWorld);
@@ -513,6 +557,9 @@ for (const lowMemory of [false, true]) {
     assert.equal(gridGroup.visible, skyStatus === "failed");
     assert(parts.city.visible);
     assert(context.frozen.value && alpine.group.visible && parts.frost === alpine);
+    context.themeKey = "mid";
+    vm.runInContext(code, context);
+    assert(parts.midnight === night && night.group.visible && !alpine.group.visible);
     context.window = {};
     parts.vice = undefined;
     context.themeKey = "vice";

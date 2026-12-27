@@ -89,6 +89,13 @@
           #010106 100%
         );
       }
+      body.t-mid {
+        --a: #4ceaff;
+        --b: #ff63ce;
+        --orb: #a491ff;
+        --panel: #0e0b2edb;
+        --sky: linear-gradient(#060622, #28216b 32%, #9c51c5 47%, #f397df 50%, #161042 51%, #030517);
+      }
       body.t-aurora {
         --a: #3dffa8;
         --b: #a46bff;
@@ -1797,6 +1804,7 @@
     <script src="visuals.js"></script>
     <script src="city.js"></script>
     <script src="frost.js"></script>
+    <script src="midnight.js"></script>
     <script src="tokyo.js"></script>
     <script src="mars.js"></script>
     <script src="vice.js"></script>
@@ -1813,18 +1821,18 @@
           mid: {
             label: "Midnight",
             names: ["cyan", "magenta"],
-            fog: 0x060a24,
+            fog: 0x120e34,
             fogNear: 12,
             fogFar: 76,
-            tube: ["#04061a", "#0a0f33", "#2f7dff", "#ff2bd655"],
+            tube: ["#070725", "#130f3b", "#6756ff", "#ff60c955"],
             solid: [0xc4123f, 0xff9db0],
             a: [0x0bbad6, 0xc8fbff],
             b: [0xd61aa8, 0xffc2f2],
-            ship: [0x22e5ff, 0xff2bd6],
+            ship: [0x36eaff, 0xff56c9],
             mote: 0x9fd8ff,
             grid: 0x2433a8,
-            hemi: [0x9fb6ff, 0x07081a],
-            dir: 0x7a8cff,
+            hemi: [0xbecaff, 0x200f40],
+            dir: 0xa58bff,
           },
           aurora: {
             label: "Aurora",
@@ -4405,9 +4413,13 @@
           let T = THEMES[themeKey];
           // Each theme recolours the same sky and city: [shadows, body,
           // highlights] for the sky, [walls, windows] for the buildings.
-          // Midnight keeps the painted colours.
           const SCENES = {
-            mid: { rail: 0.78 },
+            mid: {
+              sky: [0x03051a, 0x303488, 0xa7d9ff],
+              city: [0x140e39, 0xb699ff],
+              tower: 0x160d43,
+              rail: 0.7,
+            },
             frost: {
               sky: [0x080e2b, 0x386dba, 0xdbfaff],
               city: [0x172a51, 0xc6efff],
@@ -4453,6 +4465,7 @@
             body: { value: color(0) },
             light: { value: color(0) },
             grade: { value: 0 },
+            midnight: { value: false },
             curtains: { value: 0 },
             overcast: { value: 0 },
             clock: { value: 0 },
@@ -4477,6 +4490,7 @@
                 "void main() {",
                 `varying vec3 toSky;
                  uniform vec3 deep, body, light;
+                 uniform bool midnight;
                  uniform float grade, curtains, overcast, clock;
                  // A hanging sheet of light: sharp lower hem, long fade up.
                  float curtain(float a, float h, float hem, float phase) {
@@ -4499,6 +4513,14 @@
                    vec3 toned = l < .55 ? mix(deep, body, l/.55)
                                         : mix(body, light, (l-.55)/.45);
                    diffuseColor.rgb = mix(diffuseColor.rgb, toned, grade);
+                 }
+                 if (midnight) {
+                   vec3 d = normalize(toSky);
+                   float horizon = exp(-7.7*abs(d.y - .04));
+                   vec3 dusk = mix(vec3(.85,.16,.52),vec3(.29,.12,.75),smoothstep(-.25,.36,d.x));
+                   diffuseColor.rgb *= vec3(.72,.84,1.) - .52 * horizon;
+                   diffuseColor.rgb += dusk * horizon * .72;
+                   diffuseColor.rgb += vec3(.02,.045,.15)*exp(-6.*abs(d.y-.23));
                  }
                  if (curtains > 0.) {
                    vec3 d = normalize(toSky);
@@ -4728,18 +4750,24 @@
               // Light from the scene catches the flanks of the rail.
               mat.onBeforeCompile = (shader) => {
                 shader.uniforms.sheen = railSheen;
+                shader.uniforms.midnight = skyLook.midnight;
                 shader.uniforms.frozen = frozen;
                 shader.uniforms.iceMap = iceMap;
                 shader.fragmentShader = shader.fragmentShader
                   .replace(
                     "void main() {",
-                    "uniform vec3 sheen; uniform bool frozen; uniform sampler2D iceMap;\nvoid main() {",
+                    "uniform vec3 sheen; uniform bool frozen, midnight; uniform sampler2D iceMap;\nvoid main() {",
                   )
                   .replace(
                     "#include <emissivemap_fragment>",
                     `#include <emissivemap_fragment>
                      float side = smoothstep(.5, 1., abs(normal.x));
                      totalEmissiveRadiance += sheen * side;
+                     if (midnight) {
+                       // Violet spill from the expressways on the rail shoulders.
+                       float stripe = abs(cos(vUv.x * 25.13274) + .20);
+                       totalEmissiveRadiance += vec3(.43,.055,.48) * exp(-stripe*6.);
+                     }
                      if (frozen) {
                        vec3 ice = texture2D(iceMap, vUv * vec2(4., 1.)).rgb;
                        float nearIce = 1. - smoothstep(3., 16., vViewPosition.z);
@@ -5077,7 +5105,7 @@
           function theme(next) {
             T = next || T;
             const tint = {
-              mid: [0xffffff, 0x79a8dd, 0xb0d5ed],
+              mid: [0xffffff, 0x7051cc, 0xffffff],
               aurora: [0xffffff, 0x3fae9c, 0xffffff],
               frost: [0xffffff, 0xa3daff, 0xffffff],
               acid: [0xffffff, 0x8b62c4, 0xffffff],
@@ -5087,6 +5115,7 @@
               sun: [0xff9876, 0xe7988f, 0xffb65f],
             }[themeKey];
             const look = SCENES[themeKey];
+            skyLook.midnight.value = themeKey === "mid";
             skyLook.grade.value = look.sky ? 1 : 0;
             cityLook.grade.value = look.city ? 1 : 0;
             skyLook.curtains.value = look.curtains || 0;
@@ -5161,6 +5190,19 @@
             }
             frozen.value = themeKey === "frost" && !!parts.frost;
             if (parts.frost) parts.frost.group.visible = frozen.value;
+            if (themeKey === "mid" && parts.scenery && parts.midnight === undefined) {
+              parts.midnight = null;
+              try {
+                const midnight = window.NeonMidnight?.make(THREE, { lowMemory });
+                if (midnight) {
+                  parts.scenery.add(midnight.group);
+                  parts.midnight = midnight;
+                }
+              } catch (error) {
+                console.warn("Midnight scenery unavailable.", error);
+              }
+            }
+            if (parts.midnight) parts.midnight.group.visible = themeKey === "mid";
             // Defer the canyon and weather buffers until the first visit.
             if (themeKey === "tokyo" && parts.scenery && parts.tokyo === undefined) {
               parts.tokyo = null;
@@ -5240,7 +5282,7 @@
               // Small and low beside the city on the menu, then it rises
               // clear of the course for the run.
               parts.orbit.visible = !["sun", "tokyo"].includes(themeKey) &&
-                !parts.mars?.group.visible && !parts.vice?.group.visible;
+                !parts.midnight?.group.visible && !parts.mars?.group.visible && !parts.vice?.group.visible;
               const want = state === "menu" ? 0 : 1;
               planetRise = reduceMotion.matches
                 ? want
@@ -5267,6 +5309,8 @@
               parts.clouds.map.offset.y =
                 (parts.clouds.map.offset.y + dz / 445) % 2;
             if (parts.city && dz) parts.city.userData.travel(dz);
+            if (parts.midnight?.group.visible)
+              parts.midnight.update(dt, planetRise, reduceMotion.matches);
             if (parts.frost?.group.visible)
               parts.frost.update(dt, dz, reduceMotion.matches);
             if (parts.tokyo) {

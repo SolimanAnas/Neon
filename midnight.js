@@ -1,0 +1,272 @@
+// Midnight landmarks sit beyond the streaming towers. The moon's relief
+// is baked once so the shader only samples a small, filtered texture.
+(function (root) {
+  "use strict";
+
+  function lunarMap(THREE, size) {
+    let seed = 331;
+    const random = () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const relief = new Float32Array(size * size);
+    const pixels = new Uint8Array(size * size * 4);
+    const smooth = THREE.MathUtils.smoothstep;
+    const lerp = THREE.MathUtils.lerp;
+    // Coarse volcanic plains, then progressively finer rock grain.
+    for (let cells = 4; cells <= size; cells *= 2) {
+      const stride = cells + 1;
+      const field = Float32Array.from({ length: stride * stride }, random);
+      for (let y = 0; y < size; y++) {
+        const v = y * cells / size, ty = smooth(v % 1, 0, 1);
+        for (let x = 0; x < size; x++) {
+          const u = x * cells / size, tx = smooth(u % 1, 0, 1);
+          const i = Math.floor(v) * stride + Math.floor(u);
+          const h = lerp(lerp(field[i], field[i + 1], tx),
+            lerp(field[i + stride], field[i + stride + 1], tx), ty);
+          relief[y * size + x] += (h - .5) / Math.sqrt(cells);
+        }
+      }
+    }
+    // Foreshorten bowls towards the limb. Each impact alters the floor,
+    // deposits a raised rim and shades the surrounding ejecta.
+    for (let i = 0; i < 380; i++) {
+      const a = random() * Math.PI * 2, r = Math.sqrt(random());
+      const c = Math.cos(a), s = Math.sin(a);
+      const radius = size * (.005 + .055 * Math.pow(random(), 9));
+      const width = radius * Math.sqrt(1 - r * r);
+      const cx = size * (.5 + .5 * r * c), cy = size * (.5 + .5 * r * s);
+      const extent = 1.4 * radius;
+      for (let y = Math.max(0, Math.floor(cy - extent)); y < Math.min(size, cy + extent); y++) {
+        for (let x = Math.max(0, Math.floor(cx - extent)); x < Math.min(size, cx + extent); x++) {
+          const u = x - cx, v = y - cy;
+          const d = Math.hypot((u*c + v*s) / width, (v*c - u*s) / radius);
+          const rim = 1 - smooth(Math.abs(d - 1), 0, .28);
+          relief[y * size + x] += .046 * rim - .084 * (1 - smooth(d, .51, .94));
+        }
+      }
+    }
+    for (let y = 1; y < size - 1; y++) {
+      for (let x = 1; x < size - 1; x++) {
+        const i = y * size + x, u = x * 2 / size - 1, v = y * 2 / size - 1;
+        const z = Math.sqrt(Math.max(0, 1 - u*u - v*v));
+        const slope = relief[i + 1] - relief[i - 1] + relief[i - size] - relief[i + size];
+        const sun = -.78 * u + .4 * v + .32 * z + slope * .66;
+        const maria = smooth(relief[i], -.26, .18);
+        const day = smooth(sun, -.14, .61) * (.52 + .48 * maria);
+        pixels[4*i] = Math.round(255 * day);
+        pixels[4*i+1] = Math.round(255 * maria);
+        pixels[4*i+3] = 255;
+      }
+    }
+    const texture = new THREE.DataTexture(pixels, size, size);
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  function moonDisc(THREE, lowMemory) {
+    const moon = new THREE.Mesh(new THREE.PlaneGeometry(52, 52),
+      new THREE.ShaderMaterial({
+        uniforms: { surface: { value: lunarMap(THREE, lowMemory ? 128 : 256) } },
+        transparent: true, depthWrite: false,
+        vertexShader: `
+          varying vec2 p;
+          void main() {
+            p = position.xy / 12.;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          }`,
+        fragmentShader: `
+          varying vec2 p;
+          uniform sampler2D surface;
+          void main() {
+            float r = length(p);
+            float mask = 1. - smoothstep(.986, 1.006, r);
+            float glow = exp(-4.5 * abs(1. - r));
+            vec2 rock = texture2D(surface, .5 + .488 * p).rg;
+            vec3 dark = mix(vec3(.10,.09,.32),vec3(.27,.22,.55),rock.g);
+            vec3 lit = mix(vec3(.42,.69,1.),vec3(1.,.98,1.),rock.r);
+            vec3 limb = mix(vec3(.68,.36,1.),vec3(.28,.87,1.),.5 + .5*p.y);
+            vec3 disc = mix(dark,lit,rock.r) + limb * glow * glow * .54;
+            gl_FragColor = vec4(mix(limb,disc,mask), mask + (1.-mask)*glow*.50);
+          }`,
+      }));
+    moon.renderOrder = -3;
+    return moon;
+  }
+
+  // A tapered broadcast mast, lantern rooms and cantilevered viewing decks.
+  // Adjacent pairs share a height and radius at each profile transition.
+  function skyline(THREE, lowMemory) {
+    const positions = [], colors = [];
+    const sides = lowMemory ? 16 : 32;
+    function tower(x, z, scale, accent) {
+      const steel = 0x151241, glass = 0x4039a0, trim = 0x92faff;
+      const profile = [
+        [-8, 3.4], [9, 2.5, steel], [11, 1.7, glass], [20, 1.18, steel],
+        [21.6, 4.3, glass], [22, 4.4, accent], [22.7, 4.2, steel],
+        [23.55, 3.8, glass], [24, 4.4, trim], [24.45, 4.3, steel],
+        [24.7, 3.75, accent], [25.4, 1.05, glass], [28.8, .74, steel],
+        [29.4, 2.1, glass], [29.65, 2.1, accent], [30.6, 1.8, glass],
+        [30.88, 1.9, trim], [31.6, .54, steel], [34, .37, glass],
+        [34.75, .33, accent], [39, .13, trim], [39.55, .15, 0xff9ed9],
+      ];
+      const tint = new THREE.Color();
+      function vertex(i, row) {
+        const angle = i * 2 * Math.PI / sides;
+        const [h, radius] = profile[row];
+        positions.push(x + scale * radius * Math.cos(angle), h * scale,
+          z + scale * radius * Math.sin(angle));
+        colors.push(tint.r, tint.g, tint.b);
+      }
+      for (let j = 1; j < profile.length; j++) {
+        for (let i = 0; i < sides; i++) {
+          const material = profile[j][2];
+          tint.setHex(material);
+          if (material === steel || material === glass) {
+            tint.multiplyScalar(.8 + .32 * Math.cos(i * 2 * Math.PI / sides));
+            if ((j === 7 || j === 15) && i % 3) tint.setHex(i % 2 ? 0xffb78a : 0x6cbeff);
+            if (j === 3 && i % (sides / 4) === 0) tint.setHex(accent);
+          }
+          vertex(i, j - 1); vertex(i, j); vertex(i + 1, j);
+          vertex(i, j - 1); vertex(i + 1, j); vertex(i + 1, j - 1);
+        }
+      }
+    }
+    tower(-15.5, -101, 1, 0xff62cb);
+    tower(40, -111, .74, 0x5ff6ff);
+    if (!lowMemory) {
+      tower(-60, -106, .79, 0x78caff);
+      tower(72, -100, .68, 0xde79ff);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      vertexColors: true, fog: false, transparent: true,
+    }));
+    mesh.renderOrder = -0.8;
+    return mesh;
+  }
+
+  // A soft optical glow for the main transmission beacon and deck lights.
+  // Depth testing lets foreground towers occult the beacon while banking.
+  function beacon(THREE) {
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(20, 30),
+      new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `
+          varying vec2 p;
+          void main(){
+            p = position.xy;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+          }`,
+        fragmentShader: `
+          varying vec2 p;
+          void main(){
+            vec2 lamp = p - vec2(0.,8.15);
+            float star = exp(-1.55*length(lamp));
+            star += exp(-.62*abs(lamp.x) - 10.*abs(lamp.y));
+            star += exp(-.76*abs(lamp.y) - 13.*abs(lamp.x));
+            vec2 deck = vec2(max(abs(p.x)-3.6,0.), p.y + 7.);
+            vec3 c = vec3(1.,.42,.65)*star;
+            c += vec3(.12,.36,.72)*exp(-.87*length(deck));
+            c += vec3(.50,.08,.49)*exp(-.88*length(vec2(p.x*.58,p.y)));
+            gl_FragColor = vec4(c,1.);
+          }`,
+      }));
+    glow.position.set(-14.6, 29, -95);
+    glow.renderOrder = -.7;
+    return glow;
+  }
+
+  // Paired expressways below the rail, curving through the clouds. Draw
+  // lane markings and streams of tail lights in one pass for both sides.
+  function roads(THREE, clock) {
+    const pos = [], uv = [], indices = [], deck = [];
+    function pier(x, y, z) {
+      // The support cross-section flares out to meet the deck edges.
+      const start = pos.length / 3;
+      for (const [height, width] of [[-8, .28], [y - .82, .33], [y, 1.17]]) {
+        pos.push(x - width, height, z, x + width, height, z);
+        uv.push(2, height, 3, height);
+      }
+      for (const i of [start, start + 2]) indices.push(i, i+1, i+2, i+2, i+1, i+3);
+    }
+    for (const side of [-1, 1]) {
+      let prev;
+      for (let i = 0; i <= 64; i++) {
+        const z = 5 - 2 * i;
+        const x = 9.15 + 1.16 * Math.sin(z * .103 + side);
+        const y = -3.3 + .55 * Math.sin(z * .14 + side);
+        if (i % 5 === 0 && i < 43) pier(side * x, y, z);
+        const first = pos.length / 3;
+        for (const u of [-1, 1]) {
+          pos.push(side * (x + 1.48 * u), y + .09*u, z);
+          uv.push(u, z);
+        }
+        if (i) deck.push(prev, prev+1, first, first, prev+1, first+1);
+        prev = first;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    // No depth writes on the transparent road. Paint all piers first so
+    // a distant support cannot cover a nearer section of the deck.
+    geo.setIndex(indices.concat(deck));
+    const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      extensions: { derivatives: true },
+      uniforms: { clock }, transparent: true, side: THREE.DoubleSide, depthWrite: false,
+      vertexShader: `
+        varying vec2 lane;
+        void main(){
+          lane = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+        }`,
+      fragmentShader: `
+        varying vec2 lane;
+        uniform float clock;
+        void main(){
+          if (lane.x > 1.5) {
+            float rim = 1. - smoothstep(.0, .12, abs(lane.x - 2.1));
+            gl_FragColor = vec4(vec3(.06,.045,.17) + vec3(.10,.14,.47)*rim, smoothstep(-7.,-3.8,lane.y));
+            return;
+          }
+          float d = abs(lane.x);
+          float stripe = abs(d - .82);
+          vec3 light = lane.x > 0. ? vec3(1.,.22,.59) : vec3(.16,.8,1.);
+          float row = floor(d * 4.);
+          float t = fract((lane.y + sign(lane.x)*clock*(5.+row)) / (10.+4.*row));
+          float detail = 1. - smoothstep(.055, .21, fwidth(lane.x));
+          float beam = mix(.29, exp(-abs(fract(d*4.)-.5)*6.), detail);
+          float car = smoothstep(.35,.96,t)*(1.-smoothstep(.96,1.,t));
+          vec3 c = vec3(.039,.047,.16) + light * (.22*exp(-stripe*6.) + .75*exp(-stripe*48.));
+          c += light * beam * (.18 + 1.4*car*detail) + vec3(.5)*beam*smoothstep(.82,.95,t)*car*detail;
+          c += light * (.05 + .16*exp(-stripe*9.));
+          float fade = smoothstep(-103.,-32.,lane.y)*(1.-smoothstep(.82,1.,d));
+          gl_FragColor = vec4(c, fade);
+        }`,
+    }));
+    mesh.renderOrder = -.25;
+    return mesh;
+  }
+
+  function make(THREE, { lowMemory }) {
+    const group = new THREE.Group(), clock = { value: 0 };
+    const moon = moonDisc(THREE, lowMemory);
+    group.add(moon, skyline(THREE, lowMemory), roads(THREE, clock));
+    if (!lowMemory) group.add(beacon(THREE));
+    function update(dt, rise, calm) {
+      if (!calm) clock.value += dt;
+      moon.position.set(11 - 5 * rise, 20 + 12 * rise, -99);
+      moon.scale.setScalar(.64 + .36 * rise);
+    }
+    update(0, 0, true);
+    return { group, update };
+  }
+  if (typeof module !== "undefined" && module.exports) module.exports = { make };
+  else root.NeonMidnight = { make };
+})(typeof window !== "undefined" ? window : globalThis);

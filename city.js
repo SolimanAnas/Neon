@@ -3,7 +3,7 @@
   "use strict";
   // wall, sky reflection, neon trim, warm rooms, distance haze, sign light
   const palette = {
-    mid: [0x0a1230, 0x3f7dff, 0x2fd8ff, 0xffc987, 0x18367f, 0x9a6bff],
+    mid: [0x0e0b2d, 0x5e69e8, 0x46edff, 0xffba76, 0x4c358b, 0xff63ce],
     frost: [0x0c1d39, 0x75b9ec, 0x84eeff, 0xffda99, 0x5279ac, 0xb499ff],
     aurora: [0x051a24, 0x37c79c, 0x46ffb4, 0xe8f2bd, 0x1d6660, 0x9a78ff],
     acid: [0x170d2c, 0xb9d94a, 0xc6ff3d, 0xd9b4ff, 0x40305c, 0x8d5cff],
@@ -281,8 +281,13 @@
             c += signs * service * (.12 + .16 * sheen);
             c *= .68 + .32 * smoothstep(.15, 1., size.y);
           } else if (finish == 2.) {
-            // Midnight: violet service floors and blue mirrored corners.
-            c += signs * service * .48 + reflection * bevel * .38;
+            // Moonlit glass over the pink glow of the streets.
+            float horizon = 1. - smoothstep(.0, .44, abs(look.y - .09));
+            vec3 sunset = mix(signs, reflection, smoothstep(-.7, .7, look.x + n.x));
+            c += sunset * (.07 + .22*horizon) * (.35 + glass * .65);
+            c += reflection * (.21 * rim + .12 * sheen) + neon * bevel * .22;
+            float strip = 1. - smoothstep(.04, .16 + w.y, abs(f.y - .62));
+            c += signs * service * (.14 + .72 * strip);
           } else if (finish == 3.) {
             float curtain = sin(height + 1.6 * sin(cells.x * .85 + data.y));
             c += mix(signs, neon, .5 + .5 * curtain) * (.08 + .25 * sheen);
@@ -305,6 +310,7 @@
           c += reflection * (.07 + rim * .4);
         } else if (kind < 2.5) {
           c = mix(neon, vec3(1.), .3);
+          if (finish == 2. && mod(data.y, 3.) < 1.) c = mix(signs, vec3(1.), .28);
         } else {
           // Sign: glyph blocks inside a lit frame.
           vec2 q = vec2(cells.x / size.x, fract(up / 1.25));
