@@ -2257,6 +2257,14 @@
             Math.max(1, Math.sqrt(pixelBudget / (w * h))),
           );
         }
+        function adaptiveRenderScale(current, averageMs, world) {
+          if (averageMs <= 28) return current;
+          // Actual sustained frame pressure matters even on WebViews that
+          // don't expose deviceMemory. Fast devices retain their full scale.
+          if (world === "tokyo")
+            return current > .73 ? Math.max(.72, current * .82) : current;
+          return current > 1.1 ? Math.max(1, current * .82) : current;
+        }
         const scene = new THREE.Scene();
         scene.fog = new THREE.Fog(0x060a24, 12, 76);
         const cam = new THREE.PerspectiveCamera(70, 1, 0.05, 140);
@@ -2890,6 +2898,13 @@
         }
 
         function applyTheme() {
+          // The sub-1x emergency floor is Tokyo-only; don't carry it into
+          // another world's normal render budget.
+          if (themeKey !== "tokyo" && renderScale < 1) {
+            renderScale = 1;
+            renderer.setPixelRatio(renderScale);
+            frameSamples = frameTotal = 0;
+          }
           const T = THEMES[themeKey];
           for (const k in THEMES)
             document.body.classList.toggle("t-" + k, k === themeKey);
@@ -6272,8 +6287,9 @@
             frameSamples++;
             frameTotal += Math.min(frameMs, 80);
             if (frameSamples >= 45) {
-              if (frameTotal / frameSamples > 28 && renderScale > 1.1) {
-                renderScale = Math.max(1, renderScale * 0.82);
+              const next = adaptiveRenderScale(renderScale, frameTotal / frameSamples, themeKey);
+              if (next !== renderScale) {
+                renderScale = next;
                 renderer.setPixelRatio(renderScale);
               }
               frameSamples = frameTotal = 0;
