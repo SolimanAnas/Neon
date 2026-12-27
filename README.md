@@ -29,7 +29,7 @@ Pass within about 8° of a wall without touching it for a near miss. Chain them 
 
 ## Challenges and the Daily Rail
 
-Every run is planned from a seed by `course.js`. The same seed, level and rules version give the same gates, gems, hearts and power-ups at any frame rate, with or without Boost. Version 1/2 links retain their original layouts; new runs use version 3. Daily Rail changes rules from December 28, 2026, so the current daily remains comparable. Because of this, any run can be sent to a friend:
+Every run is planned from a seed by `course.js`. The same seed, level and rules version give the same gates, gems, hearts and power-ups at any frame rate, with or without Boost. Version 1/2 and 3 links retain their original layouts; new runs use version 4, which has the same gates but different power-ups, with a few hearts and gems moved around them. Daily Rail moves to version 3 on December 28, 2026 and to version 4 on December 30, so the current daily remains comparable. Because of this, any run can be sent to a friend:
 
 - **Challenge a friend** on the results screen makes a link such as `/Neon/#c=…`. It holds the seed, level, time and an optional nickname. The part after `#` stays in the browser and is never sent to the host.
 - **Daily** gives everyone one course per local day. Levels run from Starter on Monday to Rush on Sunday, and are playable even while locked.
@@ -232,7 +232,7 @@ The five diamonds show progress toward a shield. The opening gem has a 70% chanc
 
 ### Power-ups and the Vault
 
-Steer through a glowing badge to activate it. Only one power-up can be active at a time. Early offers are Gem Magnets. Time Warp becomes eligible after at least 15 seconds and a planned pace of 20 units/second; it takes priority once 35 seconds have elapsed since the last Warp, at the next reachable opening. Phantom and Shockwave appear only during the faster stage. Offers are at least 16 planned seconds apart and cannot replace an active power. Legacy challenge links retain their original rules.
+Steer through a glowing badge to activate it. Only one power-up can be active at a time. In the first 15 seconds only a Gem Magnet can appear. Time Warp becomes eligible at a planned pace of 20 units/second; it takes priority once 55 seconds have elapsed since the last Warp, at the next reachable opening. Between Warps, Magnet, Phantom and Shockwave take turns in a shuffled order: each comes up once before any repeats, and never twice running. Offers are at least 16 planned seconds apart and cannot replace an active power. Older challenge links retain their original rules.
 
 | Badge        | Effect                                                                                                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
