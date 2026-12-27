@@ -75,6 +75,11 @@ function phone({ local = v1, remote = v2, build = "3", spoil = {}, base = "publi
   return { window, ids, calls, asked, disk, tap: () => ids.checkUpdate.click(), says: () => ids.updateFeedback.textContent,
     wait: () => new Promise((r) => setTimeout(r, 30)) };
 }
+// Wait for the result, not for a fixed time: CI machines can be slow.
+async function until(done, what) {
+  for (const end = Date.now() + 10000; !done(); await new Promise((r) => setTimeout(r, 5)))
+    assert(Date.now() < end, "still waiting: " + what);
+}
 const updates = (disk) => [...disk.keys()].filter((key) => key.startsWith("web/"));
 
 process.exitCode = 1; // until the last line is reached
@@ -87,7 +92,7 @@ process.exitCode = 1; // until the last line is reached
   assert.equal(p.says(), "A new version is ready.");
   assert.match(p.ids.checkUpdate.textContent, /^Update now · [\d.]+ MB$/);
   assert.equal(updates(p.disk).length, 0, "looking downloads nothing");
-  p.tap(); await p.wait(); await p.wait();
+  p.tap(); await until(() => p.calls.length, "the switch");
   const folder = "web/v53-" + v2.list.id;
   for (const [name, data] of Object.entries(v2.files)) assert.equal(p.disk.get(folder + "/" + name).toString(), data, name);
   assert.deepEqual(JSON.parse(p.disk.get(folder + "/app-files.json")), v2.list);
@@ -102,18 +107,18 @@ process.exitCode = 1; // until the last line is reached
   await next.wait();
   assert(p.disk.has("web/trial") && p.disk.has(old) && !next.calls.length, "nothing is saved before the game draws");
   next.window.NeonGameReady = true;
-  await next.wait();
+  await until(() => !p.disk.has("web/trial"), "the check-in");
   assert.deepEqual(next.calls, ["keep"]);
   assert(!p.disk.has("web/trial") && p.disk.has(old) && p.disk.has(folder + "/index.html"), "the old copy survives the first start");
   next = phone({ local: v2, base, disk: p.disk });
-  await next.wait();
+  await until(() => !p.disk.has(old), "the clean-up");
   assert(!p.disk.has(old) && p.disk.has(folder + "/index.html"), "the second start clears it");
   await next.tap();
   assert.equal(next.says(), "You’re up to date.");
   // An update from there names the folder to go back to.
   const v3 = release(54, { ...v2.files, "game.js": "newer" });
   const again = phone({ local: v2, remote: v3, base: "/data/files/" + folder, disk: p.disk });
-  await again.tap(); again.tap(); await again.wait(); await again.wait();
+  await again.tap(); again.tap(); await until(() => again.calls.length, "the second switch");
   assert.equal(p.disk.get("web/trial").toString().split("\n")[1], "/data/files/" + folder);
   // A version that never starts must not confirm itself.
   const broken = phone({ local: v3, disk: p.disk, ready: false });
