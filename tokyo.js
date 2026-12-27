@@ -1,12 +1,6 @@
-// Rainy midnight Tokyo. Unified procedural sky and rain-pocked Sumida canal
-// backdrop (moon, backlit storm clouds, Mt. Fuji, Tokyo Tower, Skytree, far
-// monorail light-ribbon and skyline), paired with a single-batch architectural
-// canyon (recessed Shinjuku towers, diagonal-ribbed skyscrapers, curved-eave
-// Neo-Pagodas with vermilion torii gates, lofted Yakatabune lantern boats,
-// catenary lantern festoons and rain-puddle promenades), real vertex normals
-// with moonlight + Fresnel wetness + contact AO + local emissive bounce,
-// height-coupled aerial perspective, filmic highlight roll-off, mirrored puddle
-// reflections, styled Japanese neon signs and coupled wind-angled rain.
+// Tokyo in cherry blossom season. A lantern koi swims above Fuji while the
+// canal district passes underneath. The banks, trees and lantern boats share
+// one geometry buffer and a mirrored pass on higher-memory devices.
 (function (root) {
   "use strict";
 
@@ -257,7 +251,7 @@
   // perspective, and filmic highlight roll-off (luminous white-hot neon cores
   // without harsh RGB clipping, preserving deep midnight shadow detail).
   const sharedGLSL = `
-    const vec3 MOON_DIR = normalize(vec3(-.42, .68, -.60));
+    const vec3 MOON_DIR = normalize(vec3(-.12, .48, -.87));
     const vec3 TOWER_DIR = normalize(vec3(.24, .22, -.94));
     float hash(vec2 p) {
       vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
@@ -282,8 +276,8 @@
       float hAbove = max(0., worldY - (${GROUND.toFixed(1)}));
       float heightFactor = .34 + .66 * exp(-hAbove * .095);
       float density = smoothstep(18., 128., dist) * heightFactor;
-      vec3 lowMist = mix(vec3(.26, .16, .42), vec3(.52, .16, .38), smoothstep(-16., 18., worldX));
-      vec3 highMist = vec3(.075, .055, .18);
+      vec3 lowMist = mix(vec3(.058, .20, .47), vec3(.41, .092, .32), smoothstep(-16., 18., worldX));
+      vec3 highMist = vec3(.04, .057, .20);
       vec3 scatter = mix(lowMist, highMist, smoothstep(2., 24., hAbove));
       return mix(col, scatter, clamp(density * .86, 0., .92));
     }
@@ -306,17 +300,29 @@
       return grad;
     }`;
 
+  // Share the swimming motion between the koi and its glow in the clouds.
+  const swim = `
+    float sway(float t, float clock) {
+      float flex = smoothstep(.04,1.55,t);
+      return .106*sin(t*3.95+.1)-.074*t+.064*sin(clock*.53)
+           + (.027+.095*flex)*cos(clock*1.18-t*5.7);
+    }
+    float drift(float clock) {
+      return .095*sin(clock*.36);
+    }`;
+
   // Shared midnight Tokyo sky (rainclouds, moon with Mie corona, Mt. Fuji,
-  // Tokyo Tower, Skytree, distant bay monorail, 3-layer skyline, sky-beams)
+  // Tokyo Tower, Skytree, distant bay monorail, 3-layer skyline)
   // and rain-pocked Sumida canal with analytic ripple normal reflections.
   const backdrop = `
     varying vec3 ray, eye;
     uniform float clock, travel;
-    const vec2 TOWER = vec2(.126, .0);
-    const vec2 MOON = vec2(-.215, .375);
-    const vec2 FUJI = vec2(-.098, .0);
+    const vec2 TOWER = vec2(.108, .0);
+    const vec2 MOON = vec2(-.031, .204);
+    const vec2 FUJI = vec2(-.036, .0);
     ${sharedGLSL}
 
+    ${swim}
     vec3 tokyoTower(vec3 sky, vec2 p) {
       float dx = p.x - TOWER.x;
       float h = p.y;
@@ -325,13 +331,13 @@
       vec2 center = vec2(dx * 1.12, h - .195);
       float d2 = dot(center, center);
       float aura = (exp(-d2 * 24.) * .56 + exp(-d2 * 6.5) * .16) * smoothstep(-.02, .07, h);
-      sky += vec3(.86, .22, .18) * aura;
+      sky += vec3(.63, .075, .06) * aura;
 
       if (abs(dx) > .12 || h < -.01 || h > .49) return sky;
 
       // Tapered Eiffel curve up to h = .362, then slender broadcast mast to .445.
       float bodyH = clamp(h / .362, 0., 1.);
-      float halfW = .0024 + .058 * pow(max(.0001, 1. - bodyH), 2.25);
+      float halfW = .0033 + .066 * pow(max(.0001, 1. - bodyH), 2.25);
       float ax = abs(dx);
 
       if (h >= .358 && h <= .445) {
@@ -365,10 +371,10 @@
 
         float stripe = floor(h * 19.5);
         float isWhite = step(.5, mod(stripe, 2.)) * step(.045, h);
-        vec3 litSteel = mix(vec3(1.45, .36, .16), vec3(1.5, 1.34, 1.16), isWhite);
+        vec3 litSteel = mix(vec3(1.72, .19, .022), vec3(1.72, .82, .36), isWhite);
         // Upward floodlights intensely brighten the structure near both observation decks.
         litSteel *= .80 + .55 * exp(-abs(h - .155) * 13.) + .45 * exp(-abs(h - .288) * 18.);
-        sky = mix(sky, vec3(.10, .04, .08), inside * .24);
+        sky = mix(sky, vec3(.032, .014, .064), inside * .77);
         sky = mix(sky, litSteel, steel * smoothstep(.0, .035, h));
       }
 
@@ -394,83 +400,85 @@
 
     vec3 sky(vec2 p) {
       float h = p.y;
-      // Scene-referred midnight Tokyo storm sky with rich indigo zenith & glowing urban dome.
-      vec3 c = mix(vec3(.88, .26, .52), vec3(.22, .085, .30), smoothstep(.02, .22, h));
-      c = mix(c, vec3(.055, .042, .165), smoothstep(.18, .44, h));
-      c = mix(c, vec3(.012, .016, .062), smoothstep(.40, .75, h));
+      // Deep blue overhead, with a rose-coloured light dome above the bay.
+      vec3 c = mix(vec3(.94,.16,.34), vec3(.115,.048,.265), smoothstep(.055,.28,h));
+      c = mix(c, vec3(.012,.053,.18), smoothstep(.22,.38,h));
+      c = mix(c, vec3(.006,.008,.052), smoothstep(.35,.68,h));
+      float blue = 1. - smoothstep(-.34,.10,p.x);
+      c += vec3(.018,.23,.46)*blue*exp(-abs(h-.24)*5.);
+      vec2 sc = p*57.;
+      float star = hash(floor(sc));
+      float d = length(fract(sc)-.5);
+      c += vec3(.82,.87,1.) * smoothstep(.86,.995,star) * exp(-d*22.) * smoothstep(.18,.36,h);
 
-      float horizonGlow = exp(-h * 6.8);
-      c += mix(vec3(.24, .28, .66), vec3(.72, .20, .44), smoothstep(-.45, .35, p.x)) * horizonGlow * .58;
-      c += vec3(.74, .28, .26) * exp(-length(vec2(p.x * .85 - .04, h * 3.3)) * 3.1) * .52;
-
-      // Soft atmospheric searchlights sweeping into the storm cloud base.
-      float swayA = sin(clock * .24) * .08;
-      float swayB = cos(clock * .19 + 1.4) * .07;
-      float beamA = exp(-abs((p.x + .30) - (h - .05) * (.46 + swayA)) * 24.)
-                  * smoothstep(.04, .18, h) * (1. - smoothstep(.24, .58, h));
-      float beamB = exp(-abs((p.x - .34) + (h - .05) * (.40 + swayB)) * 25.)
-                  * smoothstep(.04, .18, h) * (1. - smoothstep(.22, .55, h));
-      c += vec3(.18, .88, 1.25) * beamA * .15 + vec3(1.25, .30, .72) * beamB * .14;
-
-      // Luminous silver moon with physically inspired Mie rain-mist aureole & lunar maria.
-      vec2 md = p - MOON;
-      float mr = length(md);
-      c += vec3(.28, .38, .76) * exp(-mr * 7.8) * .45;
-      c += vec3(.78, .88, 1.25) * exp(-mr * 30.) * .52;
-      if (mr < .038) {
-        float r = mr / .031;
-        float disc = 1. - smoothstep(.94, 1.06, r);
-        vec2 mq = md / .031;
-        float mare = soft(mq * 2.8 + 4.1) * .55 + soft(mq * 7.2 + 1.3) * .30 + soft(mq * 15.) * .15;
-        float limb = sqrt(max(.0, 1. - min(1., r * r)));
-        vec3 moonCol = mix(vec3(.78, .86, 1.15), vec3(1.55, 1.50, 1.62), .34 + .66 * mare);
-        moonCol *= .74 + .30 * limb;
-        c = mix(c, moonCol, disc * .94);
+      // The moon rises behind Fuji. Keep its lower limb warm through the mist.
+      vec2 q = (p-MOON)/.108;
+      float r = length(q);
+      float rim = abs(r-1.);
+      c += vec3(.94,.12,.20)*(.52*exp(-rim*2.2)+.11*exp(-rim*.6));
+      c += vec3(1.32,.46,.21)*.54*exp(-rim*16.);
+      if (r < 1.02) {
+        float m = .56*soft(q*3.+5.1)+.28*soft(q*8.4)+.16*soft(q*22.);
+        vec3 disc = mix(vec3(1.37,.17,.14),vec3(2.45,1.57,.95),smoothstep(-.63,.96,q.y));
+        disc *= .74+.44*m-.27*smoothstep(.62,.76,m);
+        disc += vec3(1.6,1.25,.79)*exp(-rim*35.);
+        c = mix(c,disc,1.-smoothstep(.987,1.008,r));
       }
 
-      if (h > .28) {
-        vec2 sc = p * 76.;
-        float sv = hash(floor(sc) + 9.);
-        float sd = length(fract(sc) - .5);
-        c += vec3(1.1, 1.2, 1.4) * smoothstep(.30, .62, h) * smoothstep(.935, 1., sv)
-           * (1. - smoothstep(.01, .11, sd)) * .68;
-      }
-
-      // Layered drifting storm clouds: moonlit silver upper rims + vivid neon urban underbellies.
-      vec2 cq = vec2(p.x * 3.8 + clock * .009, h * 18. + p.x * .32);
-      cq.y += .54 * soft(cq * .46 + 2.1);
-      float cl = .58 * soft(cq) + .29 * soft(cq * 2.3 + 4.7) + .13 * soft(cq * 5.2);
-      float clUp = .58 * soft(cq + vec2(0., .38)) + .29 * soft((cq + vec2(0., .38)) * 2.3 + 4.7);
+      // Moonlit, wind-sheared clouds. The blue rim on the left separates
+      // the fins from the dark rooftops even on narrow portrait screens.
+      vec2 uv = vec2(p.x*5.+clock*.029,h*34.+p.x*.97);
+      uv.y += soft(uv*.54)*1.6;
+      float cl = .55*soft(uv)+.30*soft(uv*2.5)+.15*soft(uv*5.);
       #ifndef COMPACT
-        cl += .06 * (soft(cq * 10.5 - clock * .02) - .5);
+        cl += .065*(soft(uv*11.-clock*.045)-.5);
       #endif
-      float cloudMask = smoothstep(.41, .73, cl) * smoothstep(.03, .14, h) * (1. - smoothstep(.34, .76, h));
-      float underBelly = clamp((cl - clUp) * 2.4 + .45, 0., 1.);
-      vec3 cloudDark = vec3(.038, .028, .095);
-      vec3 cloudLit = mix(vec3(.72, .18, .48), vec3(.22, .42, .74), 1. - smoothstep(-.35, .18, p.x));
-      vec3 cloudCol = mix(cloudDark, cloudLit, smoothstep(.22, .85, underBelly) * (1. - smoothstep(.46, .76, cl)));
-      // Silver forward-scattered rim where clouds pass near the moon.
-      cloudCol += vec3(.78, .88, 1.25) * exp(-mr * 10.5) * smoothstep(.38, .66, cl) * .62;
-      c = mix(c, cloudCol, cloudMask * .70);
+      float veil = smoothstep(.51,.76,cl)*smoothstep(.08,.2,h)*(1.-smoothstep(.48,.83,h));
+      vec3 vapour = mix(vec3(.28,.038,.175),vec3(.016,.19,.38),blue);
+      vapour += vec3(1.2,.24,.19)*exp(-rim*1.62);
+      c = mix(c,vapour,veil*(.25+.64*smoothstep(.81,1.35,r)));
+      c += vec3(.54,.27,.38)*exp(-abs(cl-.6)*27.)*veil*exp(-rim*1.1);
+      // Small gold embers drifting above the water and behind the koi.
+      vec2 cell = vec2(p.x*21.+clock*.15,h*19.-clock*.31);
+      float seed = hash(floor(cell));
+      vec2 mote = fract(cell)-.5+.25*sin(seed*53.+clock*.64);
+      c += vec3(1.65,.44,.08)*exp(-length(mote)*18.)*smoothstep(.78,.99,seed)*smoothstep(.15,.35,h);
 
-      // Distant Mount Fuji with moonlit snow gullies & atmospheric violet-rose scattering.
-      float fx = abs(p.x - FUJI.x);
-      if (fx < .30 && h < .20) {
-        float slope = .166 * exp(-pow(max(.0001, fx / .116), 1.36));
-        float peak = min(slope, .148 - .0035 * cos(fx * 115.));
-        float ridgeNoise = (soft(vec2(p.x * 36., 2.)) - .5) * .004 * smoothstep(.012, .05, fx);
-        float fujiTop = peak + ridgeNoise;
-        float fujiMask = 1. - smoothstep(fujiTop - .002, fujiTop + .002, h);
-        float gullies = .013 * soft(vec2(p.x * 54., 5.)) + .007 * soft(vec2(p.x * 118., 9.));
-        float snowLine = fujiTop - .026 - gullies;
-        float snow = smoothstep(snowLine - .007, snowLine + .009, h) * smoothstep(.075, .115, h);
-        float sideShade = smoothstep(-.06, .08, p.x - FUJI.x);
-        vec3 mountain = mix(vec3(.20, .12, .32), vec3(.10, .055, .19), sideShade);
-        vec3 snowCol = mix(vec3(1.02, .98, 1.22), vec3(.62, .48, .76), sideShade * .62);
-        mountain = mix(mountain, snowCol, snow * .72);
-        mountain += vec3(.28, .22, .46) * exp(-abs(h - fujiTop) * 185.) * (1. - sideShade * .55);
-        mountain = mix(vec3(.48, .17, .40), mountain, smoothstep(.018, .105, h));
-        c = mix(c, mountain, fujiMask * .90);
+      // A diffuse reflection of the koi in the rain haze, following its spine.
+      vec2 fish = (p-vec2(.0183,.362))/.219;
+      float along = drift(clock)-fish.x;
+      float spine = sway(along,clock);
+      float halo = exp(-abs(fish.y-spine)*6.) * smoothstep(-.26,.19,along)
+                 * (1.-smoothstep(1.24,1.89,along));
+      c += vec3(1.,.205,.045)*halo*.68;
+      // A few pinpoint highlights in the wake, with a soft falloff between them.
+      if (along > .6 && along < 2.55) {
+        vec2 trail = vec2(along*12.-clock*1.74, (fish.y-spine)*9.);
+        vec2 centre = fract(trail)-.5;
+        float flicker = hash(floor(trail));
+        float light = exp(-abs(fish.y-spine)*3.)*smoothstep(.6,1.2,along)
+                    * (1.-smoothstep(1.6,2.55,along));
+        c += vec3(1.8,.69,.11)*light*smoothstep(.53,.89,flicker)*exp(-length(centre)*7.);
+      }
+      // Snow runs down radial gullies. A second, closer ridge masks the
+      // base so the mountain stays distinct from the lower city silhouettes.
+      float x = p.x-FUJI.x;
+      if (abs(x)<.34 && h<.21) {
+        float rise = .19*exp(-pow(max(.0001,abs(x)/.139),1.24));
+        float top = min(rise,.172+.0025*sin(x*187.)+.0016*sin(x*320.));
+        top += (soft(vec2(x*139.,2.))-.5)*.004;
+        float ravine = x / max(.033,.202-h);
+        float gullies = soft(vec2(ravine*5.5,h*13.))*.57 + soft(vec2(ravine*17.,h*43.))*.43;
+        float shade = smoothstep(-.085,.066,x+.049*(gullies-.5));
+        vec3 stone = mix(vec3(.12,.13,.35),vec3(.018,.021,.11),shade)*(.6+gullies);
+        vec3 snow = mix(vec3(1.3,.66,.70),vec3(.17,.19,.47),shade);
+        float cap = smoothstep(.133,.154,h+.06*(gullies-.5));
+        stone = mix(stone,snow*(.25+gullies),cap);
+        stone += vec3(.88,.32,.28)*exp(-abs(h-top)*486.);
+        stone = mix(vec3(.59,.12,.34),stone,smoothstep(.018,.115,h));
+        c = mix(c,stone,1.-smoothstep(top-.001,top+.001,h));
+        float foot = .044+.03*soft(vec2(p.x*20.,4.))+.014*soft(vec2(p.x*61.,9.));
+        c = mix(c,vec3(.165,.062,.244),1.-smoothstep(foot-.002,foot,h));
       }
 
       // Distant Tokyo Skytree needle on the far left horizon (wide landscape accent).
@@ -486,7 +494,7 @@
         c += vec3(1.5, .28, .22) * exp(-sTip * 210.) * (.55 + .45 * sin(clock * 2.4 + 1.8));
       }
 
-      // Iconic Tokyo Tower proudly framed on the right horizon.
+      // Tokyo Tower on the right bank.
       c = tokyoTower(c, p);
 
       // Three distant Tokyo skyline layers with tiny illuminated windows, aviation dots & far monorail.
@@ -553,7 +561,7 @@
       // Fresnel grazing reflectance on dark midnight water.
       float fresnel = .18 + .82 * pow(max(.0001, 1. - clamp(h * 1.35, 0., 1.)), 3.2);
       vec3 deepWater = mix(vec3(.028, .042, .12), vec3(.009, .012, .038), smoothstep(.10, .62, h));
-      vec3 skyRef = mix(vec3(.44, .16, .38), vec3(.07, .06, .18), smoothstep(.0, .28, h + ripple * .05));
+      vec3 skyRef = mix(vec3(.22, .11, .34), vec3(.032, .048, .17), smoothstep(.0, .28, h + ripple * .05));
       vec3 c = mix(deepWater, skyRef, fresnel * .85);
       c *= 1. + ripple * .42 + chop * .18;
       // Raindrop ring specular highlights catching moonlight & neon sky!
@@ -565,24 +573,24 @@
       float towerPath = exp(-towerRef / towerW) * (1. - smoothstep(.10, .48, h));
       c += vec3(1.55, .44, .20) * towerPath * (.42 + .65 * max(0., ripple + .25));
 
-      // Pale silver moonlight reflection ribbon on the left side of the canal.
+      // Moonlight glints near the centre of the canal.
       float moonRef = abs(p.x - MOON.x + slopeX * 1.15);
       float moonPath = exp(-moonRef / (.022 + h * .082)) * (1. - smoothstep(.14, .54, h));
-      c += vec3(.65, .78, 1.25) * moonPath * (.26 + .52 * max(0., ripple + .2));
+      c += vec3(1.42, .32, .24) * moonPath * (.26 + .52 * max(0., ripple + .2));
 
       // Phase-locked neon waterfront reflections streaking from both embankments into the canal.
       float side = abs(uv.x);
       float quay = along + (p.x < 0. ? 7. : 0.) + 1.8 * ripple + dropGrad.y * .9;
       float blockPhase = fract(quay / 14.);
       float bankGlow = smoothstep(2.2, 9.5, side + 2.8 * ripple) * smoothstep(.022, .14, h);
-      float colourPick = hash(vec2(floor(quay / 14.), p.x < 0. ? 3. : 9.));
+      float colourPick = hash(vec2(mod(floor(quay / 14.), 12.), p.x < 0. ? 3. : 9.));
       vec3 neonCol = mix(vec3(1.45, .28, .74), vec3(.16, 1.18, 1.45), step(.40, colourPick));
       neonCol = mix(neonCol, vec3(1.45, .82, .22), step(.74, colourPick));
       c += neonCol * bankGlow * (.16 + .82 * smoothstep(.12, .52, ripple + .22 * chop)
           + .38 * exp(-22. * abs(blockPhase - .35)));
 
       // Soft humid neon canal mist hugging the far horizon waterline.
-      c += vec3(.52, .18, .42) * exp(-h * 20.) * .48;
+      c += vec3(.30, .089, .29) * exp(-h * 20.) * .48;
 
       // Subtle darker center trough directly beneath the rail for crisp obstacle readability.
       c *= .66 + .34 * smoothstep(0., 5.2, side);
@@ -625,6 +633,7 @@
     }`;
 
   const cityFragment = `
+    uniform sampler2D petals;
     varying vec3 colour, place, norm, eyeVec;
     varying vec2 st;
     varying float kind, depth, distanceToWrap;
@@ -669,7 +678,7 @@
 
       // Rain-slicked dark architectural glass with crisp Fresnel sky reflection.
       float fres = pow(max(.0001, 1. - abs(dot(n, V))), 3.2);
-      vec3 skyTint = mix(vec3(.04, .05, .14), vec3(.32, .15, .36), smoothstep(.0, 1., pane.y));
+      vec3 skyTint = mix(vec3(.04, .05, .14), vec3(.099, .076, .256), smoothstep(.0, 1., pane.y));
       vec3 darkGlass = skyTint * (.7 + .9 * fres);
 
       // Authentic HDR Tokyo interiors: warm tungsten, soft office daylight & occasional neon lounge.
@@ -742,10 +751,12 @@
     vec3 lantern(vec3 base) {
       float y = st.y;
       float cap = step(.84, y) + step(y, .16);
-      float ribs = .84 + .16 * cos(y * 38.);
+      float width = .48-.44*pow(abs(2.*y-1.),4.);
+      if (abs(st.x-.5)>max(.32,width)) discard;
+      float ribs = .83 + .17 * cos(y * 38.);
       float dy = (y - .5) * 3.0;
       float center = exp(-dy * dy);
-      vec3 glow = base * ribs * (1.42 + .78 * center) + vec3(1.6, 1.45, 1.1) * center * .65;
+      vec3 glow = base * ribs * (1.42 + .78 * center) + vec3(1.48, .71, .16) * center * .53;
       return mix(glow, vec3(.07, .04, .09), clamp(cap, 0., 1.));
     }
 
@@ -754,12 +765,20 @@
       float border = step(.04, q.x) * step(q.x, .96) * step(.06, q.y) * step(q.y, .94);
       float led = (.86 + .14 * sin(q.y * 96. - clock * 8.)) * (.92 + .08 * sin(q.x * 120.));
       vec2 p = (q - .5) * vec2(1.8, 1.);
-      float ring = exp(-abs(length(p) - .30) * 26.);
+      // A neon cat on alternating arcade screens.
+      vec2 cat = vec2(abs(p.x),p.y+.06);
+      float ear = max(abs(cat.x-.213+.11*cat.y)-.119+.36*cat.y,-cat.y+.11);
+      float face = min(length(cat*vec2(.83,1.))-.234,ear);
+      float ring = exp(-abs(face)*52.);
+      float smile = exp(-abs(length(cat-vec2(.045,-.05))-.048)*62.)*step(cat.y,-.05);
+      float wink = exp(-abs(length(cat-vec2(.115,.006))-.046)*52.)*step(.005,cat.y);
+      ring += wink+smile;
+      if (base.g>.65) ring = exp(-abs(length(p)-.3)*29.);
       float stripe = step(.5, fract(q.x * 6. - clock * .45)) * smoothstep(.18, .22, q.y) * (1. - smoothstep(.32, .36, q.y));
       float eq = step(q.y, .24 + .52 * hash(vec2(floor(q.x * 14. + floor(clock * 1.4)), 2.)));
       vec3 alt = mix(vec3(.20, 1.25, 1.55), vec3(1.55, .32, .82), step(.5, base.b));
       vec3 bg = mix(vec3(.05, .035, .14), base * .48, smoothstep(.0, 1., q.y));
-      vec3 screen = bg + base * eq * .72 + alt * (ring * 1.45 + stripe * .75);
+      vec3 screen = bg*.42 + base * eq * .73*smoothstep(.32,.51,cat.x) + alt * (ring * 1.45 + stripe * .26);
       screen += vec3(1.4, 1.32, 1.4) * ring * .55;
       screen *= led;
       return mix(vec3(.05, .04, .11), screen, border);
@@ -808,7 +827,12 @@
       vec3 n = normalize(norm);
       vec3 V = normalize(eyeVec);
       vec3 c = colour;
-      if (kind > 8.5) {
+      if (kind > 9.5) {
+        vec4 flower = texture2D(petals,st);
+        if (flower.a < .46) discard;
+        c = flower.rgb * flower.rgb * (1.1 + .57*st.y) * colour.r;
+        c += vec3(.12,.037,.18)*st.y;
+      } else if (kind > 8.5) {
         // True HDR self-luminous neon tubes, kerbs, lantern cores & finials!
         c = colour * 1.72;
       } else if (kind > 7.5) {
@@ -842,7 +866,7 @@
     uniform float clock;
     ${sharedGLSL}
     void main() {
-      if (kind > 7.5 && kind < 8.5) discard;
+      if (kind > 9.5 || (kind > 7.5 && kind < 8.5)) discard;
       float h = max(0., place.y - (${GROUND.toFixed(1)}));
       float fade = exp(-h * .19) * smoothstep(0., 18., distanceToWrap) * (1. - smoothstep(24., 118., depth));
       if (fade < .01) discard;
@@ -853,6 +877,193 @@
       vec3 tint = filmic(mix(vec3(.04, .035, .11), colour * 1.35, boost));
       gl_FragColor = vec4(tint, strength * fade * .78);
     }`;
+
+  // Paint one small, deterministic spray of sakura. Transparent gaps remain
+  // between the flower clusters so the neon signs show through the branches.
+  function blossomMap(THREE, document, compact) {
+    const canvas = document.createElement("canvas");
+    const size = compact ? 128 : 256;
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(size, size);
+    let seed = 9247;
+    function rand() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    const palette = ["#451448","#832255","#c6316a","#ef5295","#ff87b7","#ffbed3","#fff3dd"];
+    function dab(x, y, r, tint) {
+      ctx.fillStyle = palette[tint];
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 2*Math.PI);
+      ctx.fill();
+    }
+    for (let i = 0; i < 94; i++) {
+      const a = i * 2.4, r = .39*Math.sqrt(rand());
+      const x = .5+r*Math.cos(a), y = .5+r*.86*Math.sin(a);
+      const tone = Math.floor(3.1*(1-y) + rand());
+      dab(x, y, .068, tone);
+      for (let j = 0; j < 32; j++) {
+        const b = j * 2.4, d = .095*Math.sqrt(rand());
+        const dx = d*Math.cos(b), dy = d*Math.sin(b);
+        const color = Math.min(6, Math.max(0, tone + Math.floor(1.4 + rand()*1.7 - dy*19)));
+        dab(x+dx, y+dy, .008+.016*rand(), color);
+      }
+    }
+    return new THREE.CanvasTexture(canvas);
+  }
+
+  // Butterfly koi. Longitudinal distance runs from the nose (0) to the
+  // tail stock (1). The fins and whiskers use the same swimming spine.
+  function skyKoi(THREE, clock, compact) {
+    const points = [], uv = [], kinds = [], indices = [];
+    function patch(rows, cols, kind, sample) {
+      const first = points.length / 3;
+      for (let i = 0; i <= rows; i++) {
+        for (let j = 0; j <= cols; j++) {
+          const u = i / rows, v = j / cols;
+          points.push(...sample(u, v, i));
+          uv.push(u, v);
+          kinds.push(kind);
+          if (!i || !j) continue;
+          const n = first + i * (cols + 1) + j;
+          indices.push(n-cols-2, n-cols-1, n, n-cols-2, n, n-1);
+        }
+      }
+    }
+    // Length, height radius, width radius, and centre offset.
+    const body = [
+      [0,0,0,-.025],[.016,.043,.045,-.018],[.047,.074,.069,-.006],
+      [.102,.103,.092,.002],[.19,.132,.103,.013],[.29,.143,.11,.017],
+      [.39,.147,.108,.021],[.51,.132,.094,.02],[.67,.10,.068,.013],
+      [.78,.073,.054,.006],[.90,.046,.037,.002],[.99,.035,.026,0],[1.03,0,0,0],
+    ];
+    const pi = Math.PI;
+    patch(body.length-1, compact ? 10 : 18, 0, (_, v, i) => {
+      const [x, height, width, lift] = body[i];
+      return [x, lift + height * Math.cos(v*2*pi), width * Math.sin(v*2*pi)];
+    });
+    const steps = compact ? 8 : 16;
+    for (const s of [-1,1]) {
+      // Flowing forked caudal lobes with a scalloped trailing edge.
+      patch(steps, 6, 1, (t,v) => {
+        const reach = t*(.31+.37*Math.sin(v*1.93)+.028*Math.sin(v*6.28));
+        const wave = Math.sin(pi*t);
+        return [.91+reach, s*(.026*v+(.25*v-.024)*t+.044*wave*v),
+          s*(.04*wave+.044*t*v)];
+      });
+      // Pectorals and smaller pelvic fins sweep back from the belly.
+      for (const [start, span, width] of [[.24,.31,.21],[.61,.205,.135]]) {
+        patch(steps, 5, 2, (t,v) => {
+          const curve = t*(1-.43*v*v);
+          return [start+span*curve+.073*v, -.012-.059*v-width*curve*(.71+.49*v)-.023*Math.sin(t*pi),
+            s*((.086-.065*start)+width*t*(1-.72*v))];
+        });
+      }
+      // A thin, curved pair of golden barbels.
+      patch(steps, 1, 3, (t,v) => [
+        .015+.105*t*t-.10*Math.sin(t*pi), -.036-.196*t+.091*t*t+(v-.5)*.011,
+        s*(.022+t*.117),
+      ]);
+    }
+    patch(steps, 5, 2, (t,v) => [
+      .235+t*.53+v*.14, .124-.071*t+v*(.102*Math.sin(pi*t)+.02), .022*v*Math.sin(pi*t),
+    ]);
+    // Silk threads extend the tips of the two caudal lobes.
+    for (const sign of [-1,1]) {
+      patch(steps, 1, 4, (t,v) => [
+        1.32+.52*t, sign*(.10+.109*Math.sin(t*3.5)+.058*t) + (v-.5)*.014*(1-.86*t), .04*sign,
+      ]);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(points,3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv,2));
+    geometry.setAttribute("part", new THREE.Float32BufferAttribute(kinds,1));
+    geometry.setIndex(indices);
+    const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      uniforms: { clock },
+      vertexShader: `
+        uniform float clock;
+        ${swim}
+        attribute float part;
+        varying vec3 local;
+        varying vec2 sail;
+        varying float kind;
+        void main() {
+          kind = part;
+          sail = uv;
+          local = position;
+          float t = position.x;
+          float phase = clock*1.18-t*5.7;
+          float flex = smoothstep(.04,1.55,t);
+          vec3 p = position;
+          p.z += (.018+.24*flex)*sin(phase);
+          p.y += sway(t,clock);
+          if ((part>.5 && part<2.5) || part>3.5) {
+            float fin = part>3.5 ? .65+uv.x : uv.x;
+            p.z += .068*fin*sin(phase+fin*2.);
+            p.y += .038*fin*cos(phase+fin);
+          }
+          p.x = -t + drift(clock);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+        }`,
+      fragmentShader: `
+        varying vec3 local;
+        varying vec2 sail;
+        varying float kind;
+        ${sharedGLSL}
+        void main() {
+          vec2 p = local.xy;
+          vec3 ivory = vec3(2.24,1.58,.86);
+          vec3 gold = vec3(2.42,.72,.083);
+          vec3 red = vec3(1.87,.044,.021);
+          vec3 ink = vec3(.024,.009,.071);
+          vec3 c = gold;
+          if (kind < .5) {
+            float y = cos(sail.y*6.283185);
+            float rim = pow(abs(y),6.);
+            float patchiness = .60*soft(p*10.4)+.30*soft(p*23.7)+.10*soft(p*57.);
+            float spots = smoothstep(.46,.51,patchiness+.118*y);
+            float crown = 1.-smoothstep(.082,.094,length((p-vec2(.155,.102))*vec2(1.,1.1)));
+            c = mix(ivory,red,max(spots,crown));
+            c = mix(c,ink,smoothstep(.66,.73,patchiness)*smoothstep(.23,.32,p.x));
+            // Staggered arcs shed little glints of gold along the flanks.
+            vec2 grid = vec2(p.x*25.,sail.y*24.);
+            grid.x += .5*mod(floor(grid.y),2.);
+            float arc = abs(fract(grid.x)-.76+pow(abs(fract(grid.y)-.5),2.));
+            float scales = (1.-smoothstep(.018,.14,arc))*smoothstep(.19,.30,p.x);
+            c *= .53+.20*y+.22*abs(sin(sail.y*6.283185));
+            c += gold*(.26*scales+1.15*rim);
+            c += vec3(.068,.026,.05);
+            c += ivory*.28*exp(-abs(y-.63)*8.);
+            float cheek = abs(length((p-vec2(.116,.032))*vec2(1.,.76))-.106);
+            c = mix(c,vec3(.4,.062,.054),.72*smoothstep(.16,.21,p.x)*(1.-smoothstep(.002,.009,cheek)));
+            float mouth = abs(p.y+.03+.22*p.x);
+            c = mix(c,ink,(1.-smoothstep(.002,.009,mouth))*(1.-smoothstep(.035,.068,p.x)));
+            vec2 eye = p-vec2(.096,.017);
+            c = mix(c,ink,1.-smoothstep(.026,.034,length(eye)));
+            c = mix(c,gold,1.-smoothstep(.019,.025,length(eye)));
+            c = mix(c,ink,1.-smoothstep(.012,.019,length(eye)));
+            c += ivory*(1.-smoothstep(.001,.008,length(eye-vec2(-.006,.008))));
+          } else if (kind < 2.5) {
+            float t = sail.x;
+            float v = sail.y;
+            float rib = pow(abs(cos(v*22.)),8.);
+            float edge = min(min(v,1.-v),1.-t);
+            c = mix(vec3(.53,.009,.087),red,smoothstep(.0,.68,t));
+            c += gold*(.46*rib+.93*exp(-edge*25.));
+            c += ivory*smoothstep(.74,1.,t)*(.44+.48*rib);
+          }
+          gl_FragColor = vec4(filmic(c),1.);
+        }`,
+    }));
+    mesh.name = "Sky koi";
+    mesh.position.set(.58,13.1,-29);
+    mesh.scale.setScalar(6.94);
+    mesh.frustumCulled = false;
+    return mesh;
+  }
 
   function make(THREE, { lowMemory, document }) {
     const group = new THREE.Group(); // turns with the horizon
@@ -1097,6 +1308,49 @@
       amber = 0xffb347,
       vermilion = 0xff4638;
     const frontRows = [];
+
+    // Lean the trunk over the promenade and split it into staggered sprays.
+    // The roots, lanterns and foliage all travel with the same quay segment.
+    function cherry(side, z, scale) {
+      function point(x, y, d) {
+        return [side*(11.74 + x*scale), GROUND+.72+y*scale, z+d*scale];
+      }
+      function limb(a, b, r, tip) {
+        const ring = ([x,y,z], w) => [[x-w,y,z],[x,y,z+w],[x+w,y,z],[x,y,z-w]];
+        const low = ring(a,r*scale), high = ring(b,tip*scale);
+        for (let i = 0; i < 4; i++) {
+          const j = (i+1)%4;
+          quad(low[i], low[j], high[j], high[i], 0x441839);
+        }
+      }
+      const elbow = point(-.38,1.95,.22);
+      const fork = point(-.17,3.38,.08);
+      limb(point(0,0,0), elbow, .36,.21);
+      limb(elbow, fork, .21,.15);
+      const boughs = [
+        [-1.92,3.86,.75,1.58], [.95,4.2,1.33,1.7], [-.77,5.46,.16,2.12],
+        [-1.8,4.8,-1.2,1.65], [.5,5.26,-1.1,1.86], [-.5,4.24,1.96,1.47],
+      ];
+      for (let i = 0; i < (lowMemory ? 3 : boughs.length); i++) {
+        const [x,y,d,r] = boughs[i];
+        const tip = point(x,y,d);
+        limb(i===0 ? elbow : fork, tip, .112,.035);
+        const [cx,cy,tipZ] = tip;
+        const cz = tipZ+.34;
+        const w = r*scale, h = w*(.66+.12*Math.sin(z+i));
+        const tilt = side*(.18+.24*Math.sin(i*5.));
+        quad([cx-w,cy-h,cz-tilt],[cx+w,cy-h,cz+tilt],
+          [cx+w,cy+h,cz+tilt],[cx-w,cy+h,cz-tilt],
+          0xff92bd, .85+.15*Math.sin(i+z), 10, i%2, 1-i%2);
+      }
+      // A pair of festival lights on the low, canal-facing branch.
+      for (const dx of lowMemory ? [-1.57] : [-1.75,-1.19]) {
+        const k = (dx+.38)/(-1.92+.38);
+        const [x,y,d] = point(dx,1.95+1.91*k,.22+.53*k);
+        block(x,y-.87,d,.035,.87,.035,0x36112a);
+        lantern(x,y-.87,d,dx < -1.65 ? amber : vermilion);
+      }
+    }
 
     function building(side, z, index, height, far) {
       origin = z;
@@ -1343,6 +1597,8 @@
           yakatabune(side, z, 0.92 + random() * 0.18);
         }
 
+        if (i % 2 === (side < 0 ? 0 : 1))
+          cherry(side, z - 1.48, .94 + .13 * Math.sin(i*7.3));
         if (heights[i]) building(side, z, n, heights[i], false);
         if (i % (lowMemory ? 4 : 2) === 0)
           building(side, z - 5, n + 1, 27 + 16 * random(), true);
@@ -1375,7 +1631,7 @@
     const cityMesh = new THREE.Mesh(
       cityGeo,
       new THREE.ShaderMaterial({
-        uniforms: { travel, clock },
+        uniforms: { travel, clock, petals: { value: blossomMap(THREE, document, lowMemory) } },
         defines: lowMemory ? { COMPACT: 1 } : {},
         vertexShader: cityVertex,
         fragmentShader: cityFragment,
@@ -1555,6 +1811,8 @@
       group.add(signMirror);
     }
 
+    group.add(skyKoi(THREE, clock, lowMemory));
+
     // 4. Weather group: coupled wind-angled parallax rain + wet rail splashes.
     const uniforms = { clock, pace, moved, travel };
     let rSeed = 7;
@@ -1591,6 +1849,40 @@
       weather.add(mesh);
       return mesh;
     }
+
+    // Short-lived petals tumble down around the banks. Suppress them at
+    // the vanishing point and in front of the player's ship.
+    flakes(
+      lowMemory ? 72 : 176,
+      `
+      attribute vec2 corner;
+      uniform float clock, moved;
+      varying vec2 leaf;
+      varying float light;
+      void main() {
+        float phase = clock*(.82+position.y)+position.z*43.;
+        float fall = fract(position.x+clock*.096);
+        float side = position.y>.5 ? 1. : -1.;
+        vec3 p = vec3(side*(10.-fall*8.2+sin(phase)*1.52),
+          4.-fall*8.+.51*sin(phase),mod(position.z*46.+moved,46.)-43.);
+        vec4 a = modelViewMatrix*vec4(p,1.);
+        leaf = vec2(corner.x,corner.y*2.-1.);
+        float angle = phase*1.7;
+        vec2 blade = leaf*vec2(.36+.36*abs(sin(phase)),1.);
+        a.xy += mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*blade*.094;
+        light = smoothstep(.02,.15,fall)*(1.-smoothstep(.68,.96,fall))
+              * smoothstep(2.,5.,-a.z)*(1.-smoothstep(19.,41.,-a.z))
+              * smoothstep(.12,.31,abs(a.x)/max(.1,-a.z));
+        gl_Position = projectionMatrix*a;
+      }`,
+      `
+      varying vec2 leaf;
+      varying float light;
+      void main() {
+        float edge = length(vec2(leaf.x,leaf.y+.14*leaf.x*leaf.x));
+        gl_FragColor = vec4(1.,.45+.24*leaf.y,.65,light*(1.-smoothstep(.65,1.,edge))*.87);
+      }`,
+    );
 
     // Neon-lit falling rain sharing the canal's wind vector, calmer in center sightline.
     flakes(

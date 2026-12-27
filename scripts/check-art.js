@@ -269,8 +269,16 @@ let tokyoFullTriangles;
 for (const lowMemory of [false, true]) {
   const effect = tokyo.make(THREE, { lowMemory, document: fakeDocument });
   assert(!effect.group.visible && !effect.weather.visible, "Tokyo must start hidden");
-  assert.equal(effect.group.children.length, lowMemory ? 4 : 6);
-  assert.equal(effect.weather.children.length, 2);
+  assert.equal(effect.group.children.length, lowMemory ? 5 : 7);
+  assert.equal(effect.weather.children.length, 3);
+  const koi = effect.group.getObjectByName("Sky koi");
+  assert(koi && koi.material.uniforms.clock === effect.uniforms.clock);
+  assert(koi.geometry.index.count / 3 <= (lowMemory ? 900 : 1750));
+  const city = effect.group.children[1];
+  assert(city.material.uniforms.petals.value.isCanvasTexture);
+  assert(city.geometry.attributes.tag.array.some((v, i) => i % 2 === 1 && v === 10),
+    "flower sprays share the existing city batch");
+  assert.equal(effect.weather.children[0].material.uniforms.clock, effect.uniforms.clock);
   const meshes = [...effect.group.children, ...effect.weather.children];
   assert(meshes.every((m) => m.isMesh && !m.children.length && !Array.isArray(m.material)));
   assert(effect.triangles <= (lowMemory ? 3200 : 8500), "Tokyo geometry budget");
@@ -282,8 +290,15 @@ for (const lowMemory of [false, true]) {
   }
   for (const mesh of effect.group.children.slice(1)) {
     const pos = mesh.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++)
-      assert(Math.abs(pos.getX(i)) > 6, "Tokyo scenery enters the flight corridor");
+    if (mesh === koi) {
+      // The koi passes above the rail. Allow for the full downward bend
+      // of its swimming spine, bob, and the trailing fin tips.
+      for (let i = 0; i < pos.count; i++)
+        assert(koi.position.y + (pos.getY(i) - .53) * koi.scale.y > 6, "koi enters the flight corridor");
+    } else {
+      for (let i = 0; i < pos.count; i++)
+        assert(Math.abs(pos.getX(i)) > 6, "Tokyo scenery enters the flight corridor");
+    }
   }
   for (const { material, geometry: shape } of meshes) {
     assert(!/pow\(\s*\(/.test(material.fragmentShader), "avoid unsafe pow() in Tokyo fragment shader");
