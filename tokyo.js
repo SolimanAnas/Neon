@@ -606,6 +606,108 @@
       gl_FragColor = vec4(c + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
     }`;
 
+  // The compact tier is fill-rate bound, not just triangle bound. Retain the
+  // moon, Fuji, tower, city silhouette and reflected neon with fewer per-pixel
+  // noise samples and no detailed ripple normals or moving sky embellishments.
+  const compactBackdrop = `
+    varying vec3 ray, eye;
+    uniform float clock, travel;
+    ${sharedGLSL}
+    const vec2 TOWER = vec2(.108, .0);
+    const vec2 MOON = vec2(-.031, .204);
+    const vec2 FUJI = vec2(-.036, .0);
+    // Same horizon coordinates and tapered tower silhouette as the full scene.
+    vec3 skyline(vec3 c, vec2 p) {
+      float h = p.y, dx = p.x - TOWER.x;
+      float bodyH = clamp(h / .362, 0., 1.);
+      float halfW = .0033 + .066 * (1.-bodyH)*(1.-bodyH);
+      float ax = abs(dx);
+      float aura = 1.-smoothstep(.0,.22,length(vec2(dx,h-.195)));
+      c += vec3(.43,.065,.045)*aura*aura;
+      if (h >= .0 && h < .363 && ax < halfW + .004) {
+        float arch = 1.-smoothstep(.031,.035,length(vec2(dx*1.18,h*1.12)));
+        float inside = (1.-smoothstep(max(.0,halfW-.002),halfW+.002,ax))*(1.-arch);
+        float leg = 1.-smoothstep(.0014,.0038,abs(ax-halfW*.88));
+        float u = dx / max(.004,halfW), tier = h*25.;
+        float crossbar = 1.-smoothstep(.045,.16, min(abs(fract(u*.68+tier)-.5),abs(fract(u*.68-tier)-.5)));
+        vec3 steel = mix(vec3(1.5,.18,.035),vec3(1.65,.72,.32),step(.5,mod(floor(h*19.5),2.)));
+        c = mix(c,vec3(.032,.014,.064),inside*.77);
+        c = mix(c,steel,max(leg,crossbar*.70)*inside);
+      }
+      if (h >= .358 && h <= .445) {
+        float mastW = mix(.0032,.0009,clamp((h-.358)/.087,0.,1.));
+        c = mix(c,vec3(1.55,.56,.24),1.-smoothstep(mastW*.6,mastW*1.5,ax));
+      }
+      float deckA = (1.-smoothstep(.022,.025,ax))*(1.-smoothstep(.006,.01,abs(h-.154)));
+      float deckB = (1.-smoothstep(.009,.012,ax))*(1.-smoothstep(.004,.007,abs(h-.288)));
+      c = mix(c,vec3(1.72,.87,.42),max(deckA,deckB));
+      return c;
+    }
+    void main() {
+      vec2 p = ray.xy / max(.01,-ray.z);
+      float h = p.y;
+      vec3 c;
+      if (h >= 0.) {
+        c = mix(vec3(.94,.16,.34),vec3(.115,.048,.265),smoothstep(.055,.28,h));
+        c = mix(c,vec3(.012,.053,.18),smoothstep(.22,.38,h));
+        c = mix(c,vec3(.006,.008,.052),smoothstep(.35,.68,h));
+        float blue = 1.-smoothstep(-.34,.10,p.x);
+        c += vec3(.018,.23,.46)*blue*(1.-smoothstep(.0,.40,abs(h-.24)));
+        vec2 q = (p-MOON)/.108;
+        float r = length(q), rim = abs(r-1.);
+        float glow = 1.-smoothstep(.0,.65,rim);
+        c += vec3(.92,.22,.14)*glow*glow*.70;
+        if (r < 1.015) {
+          vec3 disc = mix(vec3(1.37,.17,.14),vec3(2.45,1.57,.95),smoothstep(-.63,.96,q.y));
+          c = mix(c,disc*(.86+.22*soft(q*4.5+5.1)),1.-smoothstep(.987,1.008,r));
+        }
+        vec2 uv = vec2(p.x*5.+clock*.015,h*29.+p.x*.97);
+        float cloud = soft(uv);
+        float veil = smoothstep(.54,.80,cloud)*smoothstep(.08,.2,h)*(1.-smoothstep(.48,.83,h));
+        c = mix(c,mix(vec3(.42,.065,.22),vec3(.026,.19,.38),blue),veil*.58);
+        float x = p.x-FUJI.x;
+        if (abs(x)<.34 && h<.21) {
+          float slope = abs(x)/.139;
+          float top = min(.19/(1.+slope*slope*2.1),.173);
+          vec3 stone = mix(vec3(.18,.13,.32),vec3(.035,.025,.11),smoothstep(-.095,.065,x));
+          vec3 snow = mix(vec3(.87,.44,.54),vec3(.17,.19,.47),smoothstep(-.05,.065,x));
+          stone = mix(stone,snow,smoothstep(.118,.151,h));
+          c = mix(c,stone,1.-smoothstep(top-.002,top+.0015,h));
+        }
+        if (h < .145) {
+          // One broad dark skyline layer with lit windows, rather than three.
+          float valley = smoothstep(.045,.26,abs(p.x));
+          vec2 blk = vec2(p.x*58.,0.);
+          float k = hash(floor(blk));
+          float roof = .012+(.030+.065*valley)*k;
+          vec2 wgrid = vec2(p.x*290.,h*260.);
+          float wlit = step(.76,hash(floor(wgrid)))*step(.25,fract(wgrid.x))*step(.3,fract(wgrid.y));
+          vec3 buildings = vec3(.067,.029,.13)+vec3(.9,.51,.4)*wlit*.32;
+          c = mix(c,buildings,1.-smoothstep(roof-.0012,roof+.0012,h));
+        }
+        c = skyline(c,p);
+      } else {
+        h = -h;
+        float range = (eye.y - (${GROUND.toFixed(1)}))/max(.022,h);
+        float waterX = eye.x+p.x*range;
+        float along = range-eye.z+travel;
+        float wave = sin(along*2.2-clock*1.7+waterX*.64);
+        float cut = smoothstep(.024,.17,h);
+        float ripple = wave*cut*.038;
+        float fade = 1.-smoothstep(.14,.54,h);
+        c = mix(vec3(.22,.11,.34),vec3(.009,.012,.038),smoothstep(.0,.48,h));
+        float towerPath = 1.-smoothstep(.008,.041+h*.10,abs(p.x-TOWER.x+ripple));
+        float moonPath = 1.-smoothstep(.008,.055+h*.09,abs(p.x-MOON.x+ripple));
+        c += (vec3(1.10,.31,.14)*towerPath+vec3(.81,.20,.16)*moonPath)*fade*(.48+.30*wave);
+        float bank = smoothstep(2.2,9.5,abs(waterX))*smoothstep(.022,.14,h);
+        vec3 neon = mix(vec3(.96,.18,.54),vec3(.12,.84,1.12),step(.5,fract((along+(p.x<0.?7.:0.))/28.)));
+        c += neon*bank*(.12+.29*wave*wave);
+        c *= .66+.34*smoothstep(0.,5.2,abs(waterX));
+      }
+      c *= 1.-.18*smoothstep(.48,.96,length(p));
+      gl_FragColor = vec4(filmic(c),1.);
+    }`;
+
   // Shared vertex transform with real surface normals for the Tokyo canyon & mirror.
   const cityVertex = `
     attribute vec3 tint;
@@ -859,6 +961,71 @@
       gl_FragColor = vec4(c, fade);
     }`;
 
+  // A compact facade keeps the window grid, lanterns, neon cornices and pink
+  // blossom texture but uses inexpensive directional shading and one room hash.
+  const compactCity = `
+    uniform sampler2D petals;
+    varying vec3 colour, place, norm, eyeVec;
+    varying vec2 st;
+    varying float kind, depth, distanceToWrap;
+    uniform float clock;
+    ${sharedGLSL}
+    void main() {
+      float fade = smoothstep(0.,18.,distanceToWrap);
+      if (fade <= 0.) discard;
+      vec3 c = colour;
+      float light = .48+.35*max(0.,dot(norm,MOON_DIR))+.20*max(0.,dot(norm,TOWER_DIR));
+      if (kind > 9.5) {
+        vec4 flower = texture2D(petals,st);
+        if (flower.a < .46) discard;
+        c = flower.rgb*flower.rgb*(1.1+.57*st.y)*colour.r+vec3(.12,.037,.18)*st.y;
+      } else if (kind > 8.5) {
+        c *= 1.72;
+      } else if (kind > 7.5) {
+        vec2 tile = fract(st*vec2(1.6,1.4));
+        float seam = max(step(.94,tile.x),step(.94,tile.y));
+        float bank = smoothstep(1.4,5.2,st.x);
+        vec3 neon = mix(vec3(.96,.18,.54),vec3(.12,.84,1.12),step(.5,fract(st.y/14.)));
+        float lamp = 1.-smoothstep(.0,3.5,abs(fract(st.y/7.+.25)-.5)*7.);
+        c = c*(.52-.15*seam)+neon*(.08+.22*bank)+vec3(.83,.44,.16)*lamp*.35;
+      } else if (kind > 5.5) {
+        // Small arcade screens still glow but do not animate per-pixel icons.
+        vec2 q = st-.5;
+        float border = (1.-step(.46,abs(q.x)))*(1.-step(.44,abs(q.y)));
+        float ring = 1.-smoothstep(.018,.045,abs(length(q*vec2(1.7,1.))-.24));
+        c = mix(vec3(.05,.04,.11),colour*.52+vec3(1.3,.69,.8)*ring,border);
+      } else if (kind > 4.5) {
+        float y = abs(st.y-.5);
+        if (abs(st.x-.5) > .48-.31*y*y*4.) discard;
+        c *= (1.2+.64*(1.-smoothstep(.0,.5,y)))*(.87+.13*cos(st.y*38.));
+        c = mix(c,vec3(.07,.04,.09),step(.34,y));
+      } else if (kind > 3.5) {
+        c *= 1.15-.26*step(.56,st.y);
+        c *= 1.-.55*step(.45,abs(fract(st.x*4.)-.5));
+      } else if (kind > 2.5) {
+        vec2 box = abs(fract(st*vec2(1.4,1.35))-.5);
+        c = c*light*1.45*(1.-.48*max(step(.41,box.x),step(.40,box.y)));
+        if (colour.r>.65) c += vec3(.45,.23,.06);
+      } else if (kind > .5) {
+        vec2 box = abs(fract(st)-.5);
+        float aa = clamp(depth*.0022,.012,.16);
+        float win = (1.-smoothstep(.33-aa,.37+aa,box.x))*(1.-smoothstep(.24-aa,.28+aa,box.y));
+        float room = hash(floor(st)+floor(colour.r*97.+colour.b*41.));
+        vec3 roomCol = mix(vec3(1.42,.80,.38),vec3(.24,1.15,1.35),step(.87,room));
+        c = mix(c*light*1.45,mix(vec3(.045,.052,.14),roomCol,step(.66,room)),win);
+        float band = abs(fract(st.y/6.)-.03);
+        vec3 neon = kind<1.5 ? vec3(1.55,.32,.82) : vec3(.16,1.28,1.55);
+        c += neon*(1.-smoothstep(.005,.09,band))*.46;
+      } else {
+        c *= light*1.35;
+      }
+      // Cheap azimuth and height fog avoids transcendental aerial extinction.
+      float mist = smoothstep(18.,128.,depth)*(1.-.66*smoothstep(0.,24.,place.y-(${GROUND.toFixed(1)})));
+      vec3 tint = mix(vec3(.058,.20,.47),vec3(.41,.092,.32),smoothstep(-16.,18.,place.x));
+      c = mix(c,tint,mist*.72);
+      gl_FragColor = vec4(filmic(c),fade);
+    }`;
+
   // Wet-puddle reflection reusing the exact same city buffers below GROUND.
   const cityReflection = `
     varying vec3 colour, place;
@@ -898,12 +1065,12 @@
       ctx.arc(x, y, r, 0, 2*Math.PI);
       ctx.fill();
     }
-    for (let i = 0; i < 94; i++) {
+    for (let i = 0; i < (compact ? 48 : 94); i++) {
       const a = i * 2.4, r = .39*Math.sqrt(rand());
       const x = .5+r*Math.cos(a), y = .5+r*.86*Math.sin(a);
       const tone = Math.floor(3.1*(1-y) + rand());
       dab(x, y, .068, tone);
-      for (let j = 0; j < 32; j++) {
+      for (let j = 0; j < (compact ? 12 : 32); j++) {
         const b = j * 2.4, d = .095*Math.sqrt(rand());
         const dx = d*Math.cos(b), dy = d*Math.sin(b);
         const color = Math.min(6, Math.max(0, tone + Math.floor(1.4 + rand()*1.7 - dy*19)));
@@ -939,11 +1106,11 @@
       [.78,.073,.054,.006],[.90,.046,.037,.002],[.99,.035,.026,0],[1.03,0,0,0],
     ];
     const pi = Math.PI;
-    patch(body.length-1, compact ? 10 : 18, 0, (_, v, i) => {
+    patch(body.length-1, compact ? 8 : 18, 0, (_, v, i) => {
       const [x, height, width, lift] = body[i];
       return [x, lift + height * Math.cos(v*2*pi), width * Math.sin(v*2*pi)];
     });
-    const steps = compact ? 8 : 16;
+    const steps = compact ? 5 : 16;
     for (const s of [-1,1]) {
       // Flowing forked caudal lobes with a scalloped trailing edge.
       patch(steps, 6, 1, (t,v) => {
@@ -1008,7 +1175,28 @@
           p.x = -t + drift(clock);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
         }`,
-      fragmentShader: `
+      fragmentShader: compact ? `
+        varying vec3 local;
+        varying vec2 sail;
+        varying float kind;
+        ${sharedGLSL}
+        void main() {
+          vec3 ivory = vec3(2.24,1.58,.86), gold = vec3(2.42,.72,.083), red = vec3(1.87,.044,.021);
+          vec3 c = gold;
+          if (kind < .5) {
+            float y = cos(sail.y*6.283185);
+            float patchiness = soft(local.xy*12.);
+            c = mix(ivory,red,smoothstep(.46,.53,patchiness+.12*y));
+            c *= .68+.22*y;
+            c += gold*.38*abs(y);
+            vec2 eye = local.xy-vec2(.096,.017);
+            c = mix(c,vec3(.025,.009,.071),1.-smoothstep(.012,.025,length(eye)));
+          } else if (kind < 2.5) {
+            float rib = abs(cos(sail.y*22.));
+            c = mix(vec3(.53,.009,.087),red,sail.x)+gold*.42*rib;
+          }
+          gl_FragColor = vec4(filmic(c),1.);
+        }` : `
         varying vec3 local;
         varying vec2 sail;
         varying float kind;
@@ -1091,7 +1279,7 @@
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
             gl_Position.z = gl_Position.w;
           }`,
-        fragmentShader: backdrop,
+        fragmentShader: lowMemory ? compactBackdrop : backdrop,
       }),
     );
     sky.renderOrder = 2;
@@ -1634,7 +1822,7 @@
         uniforms: { travel, clock, petals: { value: blossomMap(THREE, document, lowMemory) } },
         defines: lowMemory ? { COMPACT: 1 } : {},
         vertexShader: cityVertex,
-        fragmentShader: cityFragment,
+        fragmentShader: lowMemory ? compactCity : cityFragment,
         side: THREE.DoubleSide,
         transparent: true,
       }),
@@ -1853,7 +2041,7 @@
     // Short-lived petals tumble down around the banks. Suppress them at
     // the vanishing point and in front of the player's ship.
     flakes(
-      lowMemory ? 72 : 176,
+      lowMemory ? 24 : 176,
       `
       attribute vec2 corner;
       uniform float clock, moved;
@@ -1886,7 +2074,7 @@
 
     // Neon-lit falling rain sharing the canal's wind vector, calmer in center sightline.
     flakes(
-      lowMemory ? 440 : 1180,
+      lowMemory ? 120 : 1180,
       `
       attribute vec2 corner;
       uniform float clock, pace, moved;
@@ -1919,8 +2107,8 @@
     );
 
     // Expanding concentric wet rings + glistening micro-droplet bead on top of the neon rail.
-    flakes(
-      lowMemory ? 55 : 140,
+    if (!lowMemory) flakes(
+      140,
       `
       attribute vec2 corner;
       uniform float clock, pace;
