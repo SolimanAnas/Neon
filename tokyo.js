@@ -305,7 +305,8 @@
     float sway(float t, float clock) {
       float flex = smoothstep(.04,1.55,t);
       return .106*sin(t*3.95+.1)-.074*t+.064*sin(clock*.53)
-           + (.027+.095*flex)*cos(clock*1.18-t*5.7);
+           + (.027+.095*flex)*cos(clock*1.18-t*5.7)
+           + .022*flex*flex*sin(clock*2.36-t*8.);
     }
     float drift(float clock) {
       return .095*sin(clock*.36);
@@ -476,6 +477,8 @@
         stone = mix(stone,snow*(.25+gullies),cap);
         stone += vec3(.88,.32,.28)*exp(-abs(h-top)*486.);
         stone = mix(vec3(.59,.12,.34),stone,smoothstep(.018,.115,h));
+        float scarf=soft(vec2(x*14.+clock*.052,h*95.));
+        stone=mix(stone,vec3(.67,.27,.52),.44*scarf*exp(-abs(h-.105)*76.));
         c = mix(c,stone,1.-smoothstep(top-.001,top+.001,h));
         float foot = .044+.03*soft(vec2(p.x*20.,4.))+.014*soft(vec2(p.x*61.,9.));
         c = mix(c,vec3(.165,.062,.244),1.-smoothstep(foot-.002,foot,h));
@@ -671,7 +674,9 @@
           float top = min(.19/(1.+slope*slope*2.1),.173);
           vec3 stone = mix(vec3(.18,.13,.32),vec3(.035,.025,.11),smoothstep(-.095,.065,x));
           vec3 snow = mix(vec3(.87,.44,.54),vec3(.17,.19,.47),smoothstep(-.05,.065,x));
-          stone = mix(stone,snow,smoothstep(.118,.151,h));
+          float ridge=soft(vec2(x*7./max(.03,.21-h),h*12.));
+          stone = mix(stone,snow,smoothstep(.12,.154,h+.052*(ridge-.5)))*(.66+.69*ridge);
+          stone += vec3(.28,.11,.17)*exp(-abs(h-.086)*42.);
           c = mix(c,stone,1.-smoothstep(top-.002,top+.0015,h));
         }
         if (h < .145) {
@@ -691,7 +696,8 @@
         float range = (eye.y - (${GROUND.toFixed(1)}))/max(.022,h);
         float waterX = eye.x+p.x*range;
         float along = range-eye.z+travel;
-        float wave = sin(along*2.2-clock*1.7+waterX*.64);
+        float raindrop=soft(vec2(waterX*1.2,along*3.-clock*.62));
+        float wave = .62*sin(along*2.2-clock*1.7+waterX*.64)+.76*(raindrop-.5);
         float cut = smoothstep(.024,.17,h);
         float ripple = wave*cut*.038;
         float fade = 1.-smoothstep(.14,.54,h);
@@ -701,7 +707,7 @@
         c += (vec3(1.10,.31,.14)*towerPath+vec3(.81,.20,.16)*moonPath)*fade*(.48+.30*wave);
         float bank = smoothstep(2.2,9.5,abs(waterX))*smoothstep(.022,.14,h);
         vec3 neon = mix(vec3(.96,.18,.54),vec3(.12,.84,1.12),step(.5,fract((along+(p.x<0.?7.:0.))/28.)));
-        c += neon*bank*(.12+.29*wave*wave);
+        c += neon*bank*(.08+.5*wave*wave+.27*smoothstep(.58,.8,raindrop));
         c *= .66+.34*smoothstep(0.,5.2,abs(waterX));
       }
       c *= 1.-.18*smoothstep(.48,.96,length(p));
@@ -859,6 +865,9 @@
       float dy = (y - .5) * 3.0;
       float center = exp(-dy * dy);
       vec3 glow = base * ribs * (1.42 + .78 * center) + vec3(1.48, .71, .16) * center * .53;
+      // Gold filigree circles around the paper lanterns.
+      float seal=abs(length((st-.5)*vec2(1.,1.5))-.226);
+      glow=mix(glow,vec3(1.48,.82,.24),1.-smoothstep(.012,.044,seal));
       return mix(glow, vec3(.07, .04, .09), clamp(cap, 0., 1.));
     }
 
@@ -1038,7 +1047,8 @@
       float fade = exp(-h * .19) * smoothstep(0., 18., distanceToWrap) * (1. - smoothstep(24., 118., depth));
       if (fade < .01) discard;
       float wave = soft(vec2(place.x * 1.5, h * 7.5 - place.z * .72 + clock * .95));
-      float ripple = smoothstep(.18, .74, wave);
+      float rain = soft(vec2(place.x*5.1+clock*.32,h*18.-place.z*2.));
+      float ripple = smoothstep(.19, .78, wave+.39*(rain-.5));
       float strength = mix(.72, .52 * ripple, smoothstep(.08, .85, h));
       float boost = kind > 8.5 ? 1.45 : kind > 3.5 ? 1.05 : kind > .5 ? .32 : .42;
       vec3 tint = filmic(mix(vec3(.04, .035, .11), colour * 1.35, boost));
@@ -2067,7 +2077,8 @@
       varying vec2 leaf;
       varying float light;
       void main() {
-        float edge = length(vec2(leaf.x,leaf.y+.14*leaf.x*leaf.x));
+        float notch=.29*exp(-abs(leaf.x)*7.)*smoothstep(.12,.55,leaf.y);
+        float edge = length(vec2(leaf.x,leaf.y+.14*leaf.x*leaf.x+notch));
         gl_FragColor = vec4(1.,.45+.24*leaf.y,.65,light*(1.-smoothstep(.65,1.,edge))*.87);
       }`,
     );
