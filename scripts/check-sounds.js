@@ -92,6 +92,13 @@ async function test() {
     sounds.play(context, "gem");
   }
   assert.equal(started.filter((s) => s.started > 0 && s.stopped === undefined).length, 10, "Bursts must not pile up");
+  const offlineVoice = started[1];
+  const liveVoices = started.filter((v) => v !== offlineVoice);
+  sounds.stop(context);
+  assert(liveVoices.every((v) => v.stopped === context.currentTime), "Mute cuts all live samples, including fading cap tails");
+  assert.equal(offlineVoice.stopped, undefined, "Mute cannot stop a separate replay context");
+  assert(sounds.play(context, "gem"), "Rapid unmute can play a fresh cue");
+  assert.equal(started.at(-1).started, context.currentTime);
 
   started.length = 0;
   const engine = sounds.createEngine(context);
@@ -102,6 +109,11 @@ async function test() {
   assert(started[0].loop && started[0].playbackRate.value > 1);
   engine(false);
   assert(started[0].stopped > context.currentTime);
+  engine(false, 0, true);
+  assert.equal(started[0].stopped, context.currentTime, "Mute kills a fading engine tail");
+  engine(true, 20);
+  engine(false, 0, true);
+  assert.equal(started[1].stopped, context.currentTime, "Mute kills an active engine");
 
   started.length = 0;
   const jet = createJet(context, sounds);
@@ -114,7 +126,37 @@ async function test() {
   assert(started.every((s) => s.stopped > context.currentTime));
   jet(false, true);
   assert(started.every((s) => s.stopped === context.currentTime), "Mute and pause stop Boost at once");
-  console.log("Sound effects: coverage, offline copy, timing, fallback, engine and Boost passed.");
+  // A truncated sprite must not leave half a kit active.
+  const goodDecoder = global.OfflineAudioContext;
+  global.OfflineAudioContext = function () {
+    const data = new Float32Array(places.gem[0] + LATE + 100);
+    data[4410 + LATE] = .8;
+    return { ...makeContext(), decodeAudioData: async () => ({
+      sampleRate: 44100, getChannelData: () => data,
+    }) };
+  };
+  console.warn = () => {};
+  const truncated = createSounds();
+  assert.equal(await truncated.ready, false);
+  assert.equal(truncated.play(context, "engine"), false, "Reject partial kit atomically");
+  console.warn = warn;
+  global.OfflineAudioContext = goodDecoder;
+  // Fast-forward the deadline instead of delaying CI by eight seconds.
+  const realTimer = global.setTimeout;
+  global.fetch = () => new Promise(() => {});
+  global.setTimeout = (fn) => realTimer(fn, 1);
+  try {
+    assert.equal(await createSounds().ready, false, "Stalled preload must resolve to fallback");
+  } finally {
+    global.setTimeout = realTimer;
+  }
+  // The live master gate, fallback cleanup and boost cutoff are all wired
+  // together in the actual entry point rather than in an unused helper.
+  assert(page.includes("ac.out.gain.setValueAtTime(0, ac.currentTime)"));
+  assert(page.includes("ac.out.gain.setValueAtTime(1, ac.currentTime)"));
+  assert(page.includes("sounds.stop(ac);") && page.includes("renderEngine(false, 0, true);"));
+  assert(page.includes("trackFallback(context, o, g);") && page.includes("fallbackVoices.clear();"));
+  console.log("Sound effects: coverage, offline copy, timing, fallback, engine, Boost, mute and preload deadline passed.");
 }
 test().catch((error) => {
   console.error(error);

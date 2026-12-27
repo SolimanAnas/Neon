@@ -72,41 +72,56 @@
         if (Math.abs(data[i]) > Math.abs(data[click])) click = i;
       if (Math.abs(data[click]) < 0.4) throw new Error("Sound file has no start mark");
       const shift = click - from;
+      const parts = {};
       for (const [name, [start, length]] of Object.entries(places)) {
         const first = Math.round(start * scaleBy) + shift;
-        const part = data.slice(first, first + Math.round(length * scaleBy));
+        const count = Math.round(length * scaleBy);
+        if (first < 0 || first + count > data.length) throw new Error("Incomplete sound file");
+        const part = data.slice(first, first + count);
         const edge = Math.min(Math.round(0.004 * all.sampleRate), part.length);
         if (!loops.includes(name))
           for (let i = 0; i < edge; i++) part[part.length - 1 - i] *= i / edge;
         const buffer = context.createBuffer(1, part.length, all.sampleRate);
         buffer.getChannelData(0).set(part);
-        buffers[name] = buffer;
+        parts[name] = buffer;
       }
+      Object.assign(buffers, parts);
       loaded = true;
     }
 
-    const ready = (async () => {
+    // A stalled fetch or decoder must not hold replay export indefinitely.
+    let expired = false, timer;
+    const abort = typeof root.AbortController === "function" ? new root.AbortController() : null;
+    const limit = new Promise((resolve) => {
+      timer = setTimeout(() => {
+        expired = true;
+        abort?.abort();
+        resolve(false);
+      }, 8000);
+    });
+    const loading = (async () => {
       try {
-        // An offline context may decode before the player's first tap.
         const context = new root.OfflineAudioContext(1, 1, RATE);
-        const response = await root.fetch(url);
+        const response = await root.fetch(url, abort ? { signal: abort.signal } : undefined);
         if (!response.ok) throw new Error("Sound file unavailable");
-        cut(context, await context.decodeAudioData(await response.arrayBuffer()));
+        const data = await context.decodeAudioData(await response.arrayBuffer());
+        if (!expired) cut(context, data);
       } catch (error) {
-        console.warn("Neon Rail sounds:", error);
+        if (!expired) console.warn("Neon Rail sounds:", error);
       }
       return loaded;
     })();
+    const ready = Promise.race([loading, limit]).finally(() => clearTimeout(timer));
 
     function desk(context) {
-      if (!desks.has(context)) desks.set(context, { last: {}, playing: [] });
+      if (!desks.has(context)) desks.set(context, { last: {}, playing: [], voices: new Set() });
       return desks.get(context);
     }
 
     function play(context, name, rate = 1, volume = 1) {
       const buffer = buffers[name];
       if (!buffer) return false;
-      const { last, playing } = desk(context), now = context.currentTime;
+      const { last, playing, voices } = desk(context), now = context.currentTime;
       // Two of the same in one moment would only be louder.
       if (now - last[name] < 0.03) return true;
       last[name] = now;
@@ -117,7 +132,9 @@
       source.connect(gain).connect(context.out ?? context.destination);
       const voice = { source, gain };
       playing.push(voice);
+      voices.add(voice);
       source.onended = () => {
+        voices.delete(voice);
         const at = playing.indexOf(voice);
         if (at >= 0) playing.splice(at, 1);
         gain.disconnect();
@@ -132,30 +149,62 @@
       return true;
     }
 
+    // Stop active and fading one-shots, including voices dropped by the cap.
+    // Context-specific so muting the live game cannot disturb an offline mix.
+    function cutVoice(current, now) {
+      if (!current) return;
+      current.source.onended = null;
+      try { current.source.stop(now); } catch {}
+      try { current.gain.disconnect(); } catch {}
+    }
+    function stop(context) {
+      const d = desks.get(context);
+      if (!d) return;
+      for (const voice of d.voices) cutVoice(voice, context.currentTime);
+      d.voices.clear();
+      d.playing.length = 0;
+      d.last = {};
+    }
+
     // The ship's own hum, quiet under the music. It rises with speed.
     function createEngine(context) {
-      let voice;
-      return (on, speed = 13) => {
+      let voice, tail;
+      return (on, speed = 13, immediate = false) => {
         const now = context.currentTime;
         if (!on) {
+          if (immediate) {
+            cutVoice(voice, now);
+            cutVoice(tail, now);
+            voice = tail = null;
+            return;
+          }
           if (!voice) return;
-          voice.gain.gain.cancelScheduledValues(now);
-          voice.gain.gain.setTargetAtTime(0, now, 0.05);
-          voice.source.stop(now + 0.3);
+          cutVoice(tail, now);
+          tail = voice;
           voice = null;
+          tail.gain.gain.cancelScheduledValues(now);
+          tail.gain.gain.setTargetAtTime(0, now, 0.05);
+          tail.source.stop(now + 0.3);
           return;
         }
         if (!voice) {
           if (!buffers.engine) return;
+          cutVoice(tail, now);
+          tail = null;
           const source = context.createBufferSource(), gain = context.createGain();
           source.buffer = buffers.engine;
           source.loop = true;
           gain.gain.setValueAtTime(0, now);
           gain.gain.setTargetAtTime(1, now, 0.25);
           source.connect(gain).connect(context.out ?? context.destination);
-          source.onended = () => gain.disconnect();
+          const current = { source, gain };
+          source.onended = () => {
+            if (tail === current) tail = null;
+            if (voice === current) voice = null;
+            gain.disconnect();
+          };
           source.start(now);
-          voice = { source, gain };
+          voice = current;
         }
         const pitch = Math.max(0.6, Math.min(1.4, 0.85 + (speed - 13) / 60));
         if (Math.abs(pitch - (voice.pitch ?? 0)) < 0.01) return;
@@ -167,6 +216,7 @@
     return {
       ready,
       play,
+      stop,
       createEngine,
       // Boost builds its own voice from these two.
       jet: () => (loaded ? { ignite: buffers.ignite, thrust: buffers.thrust } : null),

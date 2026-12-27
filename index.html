@@ -3911,6 +3911,35 @@
           $("soundOff").toggleAttribute("hidden", soundOn);
         }
         syncSound();
+        // Legacy synth voices may still be playing while the sprite loads.
+        const fallbackVoices = new Set();
+        function trackFallback(context, source, gain) {
+          if (context !== ac) return;
+          const voice = { source, gain };
+          fallbackVoices.add(voice);
+          source.onended = () => {
+            fallbackVoices.delete(voice);
+            gain.disconnect();
+          };
+        }
+        function stopLiveSounds() {
+          if (!ac) return;
+          sounds.stop(ac);
+          renderEngine(false, 0, true);
+          for (const { source, gain } of fallbackVoices) {
+            source.onended = null;
+            try { source.stop(ac.currentTime); } catch {}
+            try { gain.disconnect(); } catch {}
+          }
+          fallbackVoices.clear();
+        }
+        function silenceGame() {
+          if (!ac) return;
+          // Gate the entire live output before stopping sources, and never
+          // reopen it with an old crash, pickup or engine tail still attached.
+          if (ac.out) ac.out.gain.setValueAtTime(0, ac.currentTime);
+          stopLiveSounds();
+        }
         function toggleSound() {
           soundOn = !soundOn;
           syncSound();
@@ -3921,8 +3950,10 @@
           } catch {}
           if (soundOn) {
             au();
+            if (ac?.out) ac.out.gain.setValueAtTime(1, ac.currentTime);
             ui("on");
           } else {
+            silenceGame();
             music?.pause();
             bonusMusic?.pause();
           }
@@ -3959,6 +3990,7 @@
             g.gain.setValueAtTime(v, now);
             g.gain.exponentialRampToValueAtTime(0.0001, now + d);
             o.connect(g).connect(context.out ?? context.destination);
+            trackFallback(context, o, g);
             o.start(now);
             o.stop(now + d + 0.02);
           } catch (e) {}
@@ -3988,11 +4020,11 @@
         }
         // The hum follows the ship every frame, and stops with the run.
         let engineSound;
-        function renderEngine(on, pace) {
+        function renderEngine(on, pace, immediate = false) {
           try {
             const audible = on && soundOn && !!ac;
             if (audible) engineSound ??= sounds.createEngine(ac);
-            engineSound?.(audible, pace);
+            engineSound?.(audible, pace, immediate);
           } catch {}
         }
 
@@ -4028,7 +4060,9 @@
         function purchaseSound() {
           // A short metallic coin impact: one bright ring and two fast overtones.
           if (!soundOn || !ac) return;
-          if (sounds.play(ac, "purchase")) return;
+          try {
+            if (sounds.play(ac, "purchase")) return;
+          } catch {}
           tone(1570, 0.19, "sine", 0.075, 1450);
           tone(2930, 0.065, "triangle", 0.032, 2240);
           tone(685, 0.045, "sine", 0.025, 510);
@@ -4069,6 +4103,7 @@
               .connect(filter)
               .connect(gain)
               .connect(context.out ?? context.destination);
+            trackFallback(context, noise, gain);
             noise.start(now);
           } catch {}
         }
@@ -4638,6 +4673,7 @@
         function pauseRun() {
           if (state !== "play") return;
           state = "pause";
+          renderEngine(false, 0, true);
           (finds.bonus ? bonusMusic : music)?.pause();
           if (!document.hidden) ui("pause");
           resetInput();
@@ -4660,6 +4696,7 @@
         document.addEventListener("visibilitychange", () => {
           if (document.hidden) {
             pauseRun();
+            stopLiveSounds();
             // A silent audio engine still uses battery in the background.
             ac?.suspend().catch(() => {});
           } else if (ac) au();
@@ -6049,7 +6086,7 @@
             pickups.update(finds.offer, t, 0, 0, true);
             try {
               jetSound?.(false, true);
-              renderEngine(false);
+              renderEngine(false, 0, true);
               music?.pause();
               music?.seek(old.song);
               if (old.ear) ac.out.disconnect(old.ear);
