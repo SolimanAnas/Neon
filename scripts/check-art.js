@@ -10,6 +10,7 @@ const files = [
   "city.js",
   "frost.js",
   "midnight.js",
+  "aurora.js",
   "vice.js",
   "assets/models/ship-arrow.glb",
   "assets/models/ship-interceptor.glb",
@@ -478,6 +479,40 @@ for (const lowMemory of [false, true]) {
   console.log("Midnight: " + triangles + " triangles, clear corridor, lunar map and motion settings passed.");
 }
 
+// Aurora reflects the shore with shared buffers and one travel uniform.
+const aurora = require("../aurora.js");
+assert(shell.includes('src="aurora.js"') && worker.includes('"aurora.js"'));
+for (const lowMemory of [false, true]) {
+  const fjord = aurora.make(THREE, { lowMemory });
+  const [sky, land, mirror, lamps] = fjord.group.children;
+  assert.equal(fjord.group.children.length, 4);
+  assert.equal(land.geometry, mirror.geometry);
+  assert.equal(mirror.material.defines.MIRROR, 1);
+  const { clock, travel } = sky.material.uniforms;
+  for (const mesh of [sky, land, mirror, lamps]) {
+    assert.equal(mesh.material.uniforms.clock, clock);
+    assert.equal(mesh.material.uniforms.travel, travel);
+    for (const attr of Object.values(mesh.geometry.attributes))
+      assert(attr.array.every(Number.isFinite));
+  }
+  const { position, home } = land.geometry.attributes;
+  assert.equal(home.count, position.count);
+  const triangles = position.count / 3;
+  assert(triangles < (lowMemory ? 2700 : 6100));
+  assert.deepEqual(position.array,
+    aurora.make(THREE, { lowMemory }).group.children[1].geometry.attributes.position.array);
+  for (let i = 0; i < position.count; i++) {
+    if (home.getX(i) === 0) assert(position.getZ(i) < -75, "distant ridge in the course");
+    else assert(Math.abs(position.getX(i)) > 7, "island inside the flight corridor");
+  }
+  fjord.update(.25, aurora.LOOP + 2, false);
+  assert.equal(travel.value, 2);
+  fjord.update(.4, 3, true);
+  assert.equal(travel.value, 5, "the shore still follows the course with reduced motion");
+  assert.equal(clock.value, .25, "reduced motion freezes the water and curtains");
+  console.log("Aurora: " + triangles + " shore triangles, shared reflections and motion settings passed.");
+}
+
 // Deliberately fail the legacy sky texture; the actual visibility logic must
 // keep the procedural worlds visible, disable the legacy grid, and restore Frost.
 {
@@ -493,7 +528,7 @@ for (const lowMemory of [false, true]) {
     const classes = new Set(["art-wait"]);
     const context = vm.createContext({
       parts, scene, THREE, lowMemory: true, frozen: {}, iceMap: {},
-      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost, NeonMidnight: midnight },
+      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost, NeonMidnight: midnight, NeonAurora: aurora },
       gridGroup, T: { grid: true }, themeKey: "frost", status: { sky: skyStatus },
       reduceMotion: { matches: false },
       document: {
@@ -516,9 +551,16 @@ for (const lowMemory of [false, true]) {
     assert(night.group.visible && night.group.parent === parts.scenery);
     assert(!context.frozen.value && !alpine.group.visible);
     assert.equal(parts.scenery.visible, skyStatus === "ok");
+    assert.equal(parts.aurora, undefined, "Aurora loads only when selected");
+    context.themeKey = "aurora";
+    vm.runInContext(code, context);
+    const fjord = parts.aurora;
+    assert(fjord.group.visible && fjord.group.parent === parts.scenery);
+    assert(parts.scenery.visible && !parts.sky.visible && !parts.city.visible);
+    assert(!gridGroup.visible && !night.group.visible && !classes.has("art-wait"));
     context.themeKey = "tokyo";
     vm.runInContext(code, context);
-    assert(!night.group.visible);
+    assert(!night.group.visible && !fjord.group.visible);
     const tokyoWorld = parts.tokyo;
     assert.equal(tokyoWorld.group.parent, parts.scenery);
     assert.equal(tokyoWorld.weather.parent, scene);
@@ -542,7 +584,7 @@ for (const lowMemory of [false, true]) {
     assert(parts.vice.group.visible && parts.scenery.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     vm.runInContext(code, context);
-    assert.equal(parts.scenery.children.length, 5, "reuse one group per world");
+    assert.equal(parts.scenery.children.length, 6, "reuse one group per world");
     context.themeKey = "mars";
     vm.runInContext(code, context);
     assert.equal(parts.mars, marsWorld);
@@ -560,6 +602,9 @@ for (const lowMemory of [false, true]) {
     context.themeKey = "mid";
     vm.runInContext(code, context);
     assert(parts.midnight === night && night.group.visible && !alpine.group.visible);
+    context.themeKey = "aurora";
+    vm.runInContext(code, context);
+    assert(parts.aurora === fjord && fjord.group.visible && !night.group.visible);
     context.window = {};
     parts.vice = undefined;
     context.themeKey = "vice";
@@ -572,5 +617,5 @@ for (const lowMemory of [false, true]) {
   const gridGroup = {visible:false};
   vm.runInNewContext(code,{parts,gridGroup,frozen:{},window:{},T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
   assert(!parts.scenery.visible && gridGroup.visible);
-  console.log("Tokyo, Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
+  console.log("Aurora, Tokyo, Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
 }

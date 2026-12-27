@@ -1,7 +1,7 @@
 {
-  "version": 57,
+  "version": 58,
   "minApp": 3,
-  "id": "3a79a582",
+  "id": "4bb1b42d",
   "files": {
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
     "art.js": ["acd47b33b4e3458ed0c4eee82af179f24f95915d19d0509f49a6e76a3c8171f7",8815],
@@ -57,6 +57,7 @@
     "assets/ui/ui-icons.svg": ["1c5d356857d6d99b345b0acd0ddf2cf001982fde8b7bc245585ea33bf911532d",2317],
     "assets/ui/ui-logo-neon-rail.png": ["aa318661aafa77f509d943d8ab850df4b8d7c85aca3c2e7338d7f04626070209",19551],
     "assets/ui/wordmark.svg": ["a9805054de7a8609616ef5fe3904dcd31b2eb98b0225e19b0057c161fadff654",1249],
+    "aurora.js": ["85de6774099bc4154a674745c80dace6cba4791e8b190faf4863a4dccc503dcc",16039],
     "badges.js": ["c5fa2f5e714e1205d9dcf2004d2d99af7e25ca327b530fe85530f66323fa1180",3168],
     "boost.js": ["735e4efbaa9cf85c5be1d6dcaf7482a690f331c0b4eeec037d86758765d2b065",8310],
     "challenge.js": ["5bffdb4b8ae6a79bba230293913c1fe55e97c5480dc4e0a8ff577b15d46eba51",7063],
@@ -75,7 +76,7 @@
     "icons/icon-192.png": ["6414a621c501ca695762a9d8836dcabbc2b0f2e7141867f0277715ab5ca35d94",54585],
     "icons/icon-512.png": ["5128ea1b026d43fe0816ba169e95175e36a2d2824db7de7214e9c33e6fd90167",310587],
     "icons/icon-maskable-512.png": ["c4d45cbba81f26d9141ce5e5dff7b4a64dac0a6da0bfd5e3cae49e9c50a63a0b",176402],
-    "index.html": ["d7fa42dd38cf9e2d13c54ed340db4502df988936e1793b57937a3c72da72aab9",229452],
+    "index.html": ["6175791e1c3c9373d092d6b78bfc76bdc2f286b8b85f223310c1e99aaeaabf5b",230831],
     "info.css": ["89f0629bb206df1f544fe03a505b5e76037ed0868b366a8045d00bbe49952abc",4052],
     "lang.js": ["5503dc7c04767c4e77212c8109d24a9b99da44a97a41ad6c0ce01e3703a6b782",33284],
     "levels.js": ["25fab49a3b1f763c3d2ddaef1aae8d4535bb0cc0c40fbf7abc95b688564b7e9d",5580],
