@@ -339,7 +339,8 @@
             c *= .82 + .34 * h0 + crater(p * .025);
 
             #ifndef COMPACT
-              float grain = soft(p * 3.4, 512.);
+              // Keep grain continuous across the 160-unit travel loop (160 * 3.4 = 544).
+              float grain = soft(p * 3.4, 544.);
               c *= 1. + (.08 * ripple + .38 * (grain - .5)) * detail;
             #endif
 
