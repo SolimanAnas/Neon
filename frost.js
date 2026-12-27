@@ -111,11 +111,11 @@
       c+=vec3(.89,.97,1.)*smoothstep(.86,1.,power)*exp(-length(d)*11.)*1.8;
       vec2 q=(p-vec2(.166,.337))/.101;
       float r=length(q);
-      c+=vec3(.33,.83,1.)*(.58*exp(-abs(r-1.)*2.3)+.12*exp(-abs(r-1.57)*64.));
+      c+=vec3(.33,.83,1.)*(.34*exp(-abs(r-1.)*2.8)+.045*exp(-abs(r-1.57)*64.));
       if(r<1.02) {
         float z=sqrt(max(0.,1.-r*r));
         float maria=clouds(q*3.+clouds(q*7.));
-        vec3 moon=mix(vec3(.39,.61,1.),vec3(1.,1.,.99),smoothstep(.27,.68,maria+.14*z-.12*q.x));
+        vec3 moon=mix(vec3(.29,.49,.83),vec3(.89,.97,1.),smoothstep(.27,.68,maria+.14*z-.12*q.x));
         moon+=vec3(.25,.39,.65)*pow(1.-z,3.);
         c=mix(c,moon,1.-smoothstep(.99,1.02,r));
       }
@@ -133,7 +133,9 @@
         float crack=ice.g+.36*texture2D(field,uv*2.0).g;
         c=mix(vec3(.027,.065,.23),vec3(.042,.42,.62),.17+ice.b*.67+.28*clouds(uv*6.));
         c+=vec3(.19,.62,.86)*crack*.59;
-        c+=vec3(.11,.28,.45)*exp(-abs(p.x-.17)*6.);
+        float sheen=exp(-abs(p.x-.17+(ice.b-.5)*.09)*12.);
+        c+=vec3(.19,.36,.5)*sheen*(.5+ice.g);
+        c+=vec3(.22,.32,.48)*clouds(hit*.085+time*.028)*exp(-abs(p.y)*9.);
         c=mix(vec3(.49,.56,.94),c,smoothstep(.01,.22,-p.y));
       }
       gl_FragColor=vec4(c,1.);
@@ -177,13 +179,19 @@
         [0,r*1.3],[base*.33,r,blue],[base*.36,r,gold,LIT],
         [base*.84,r,0x4d6cc0,GLASS],[base*.89,r*1.18,snow],
         [base,r*1.18,deep,GLASS],[base+.33,r*1.36,0x61faff,LIT],
-        [base+.75,r*1.41,snow],[h-1,.23,0x385fd5,ROOF],
+        [base+.75,r*1.41,snow],[h-1,.23,0x20418e,ROOF],
         [h,.13,gold,LIT],[h+.83,.01,0xfff6ab,LIT],
       ]);
     }
     stack(0,LAKE,-88,18,[[0,19],[6,17,deep,WALL],[6.35,17.3,0x44ebff,LIT],[6.8,17.5,snow],[8,15,blue,GLASS],[8.35,15.4,gold,LIT],[9,14,snow]]);
     turret(0,-88,36,3.95);
     for (const side of [-1,1]) {
+      // Lit arched galleries connect the keep to the outer spires.
+      for (let i=0;i<3;i++) {
+        const left=side*(3+i*4), right=left+side*4, y=LAKE+11-i*.62;
+        quad([left,y-3,-83],[right,y-3.62,-83],[right,y-.62,-83],[left,y,-83],deep,WALL,1);
+        quad([left,y,-83],[right,y-.62,-83],[right,y-.23,-83],[left,y+.39,-83],snow,0,1);
+      }
       turret(side*7,-85,24,2.83);
       turret(side*13,-88,17,2.6);
       turret(side*4,-78,16,2.1);
@@ -196,20 +204,28 @@
         profile.push([base,r,deep,0,.29],[base+.08*h,r*.89,0x095166,0,.26],
           [base+.31*h,.018,snow,FIR]);
       }
-      stack(x,y,z,lowMemory?6:8,profile);
+      stack(x,y,z,lowMemory?5:6,profile);
     }
     for (let i=0;i<16;i++) {
       anchor=-i*LOOP/16-8;
       const side=i%2?1:-1, x=side*14, z=anchor, y=LAKE+2.3;
-      stack(x,LAKE-.5,z,12,[[0,7.3],[1.7,6.9,0x2252ac,BANK,.38],
-        [2.2,6.84,0x73eaff,0,.19],[2.8,6.54,snow,0,.17],[3.18,.01,snow,BANK]]);
-      for(let j=0;j<(lowMemory?3:4);j++) {
+      const shelf=6.4+.56*Math.sin(i*2.4);
+      stack(x,LAKE-.5,z,14,[[0,shelf+.5],[1.3,shelf-.3,0x194585,BANK,.47],
+        [1.95,shelf,0x409dc8,BANK,.35],[2.25,shelf+.24,0x94ddfa,BANK,.32],
+        [2.69,shelf-.12,snow,BANK,.29],[3.24,shelf*.63,snow,BANK,.24],[3.4,.01,snow,BANK]]);
+      for(let j=-3;j<=3;j++) {
+        const a=j*.23, tip=y-.85;
+        const cx=x-side*(shelf+.23)*Math.cos(a), cz=z+shelf*Math.sin(a);
+        quad([cx,tip+.32,cz-.19],[cx,tip+.32,cz+.19],
+          [cx,tip-.45-random()*1.24,cz],[cx,tip-.17,cz-.1],0xb0efff,CRYSTAL,.89);
+      }
+      for(let j=0;j<3;j++) {
         fir(x+side*(j*1.86-3.1),y,z-2.8+random()*2.8,4.2+random()*5.7);
       }
       for(let j=0;j<(lowMemory?4:7);j++) {
         const h=2.2+random()*5.2, r=.49+random()*.62;
         stack(x+side*(j*.97-3.4),y,z+1+random()*2,6,[
-          [0,r],[h*.72,r, j%3?0x27eeff:0xab79ff,CRYSTAL],
+          [0,r],[h*.72,r, j%3?0x239ccf:0x8566cb,CRYSTAL],
           [h,.012,0xc4fbff,CRYSTAL]],(j-2)*.087);
       }
       stack(x-side*4.9,y,z+2,6,[[0,.41],[.4,.28,blue],[2.2,.095,deep],
@@ -293,11 +309,17 @@
               c=mix(vec3(.023,.21,.31),c,smoothstep(.11,.15,st.y+lobe));
               c+=vec3(.08,.19,.26)*exp(-abs(st.y+lobe-.18)*16.);
             } else if (label.y>3.5) {
-              c+=vec3(.34,.74,.83)*smoothstep(.36,.49,u);
+              c+=vec3(.18,.48,.69)*smoothstep(.37,.49,u);
+              c=mix(c,vec3(.85,.95,1.),smoothstep(.86,.94,st.y+.035*sin(st.x*11.)));
               c+=.17*smoothstep(.78,.92,fract(st.y*6.));
             } else if (label.y>2.5) {
               float edge=smoothstep(.39,.5,u);
-              c*=.53+st.y*.56;
+              vec2 vein=vec2(st.x*.23+label.x,st.y*.65);
+              float seam=texture2D(field,vein).g;
+              float rim=pow(clamp(1.-abs(dot(normalize(cameraPosition-point),
+                normalize(cross(dFdx(point),dFdy(point))))),0.,1.),3.);
+              c*=.46+st.y*.58;
+              c+=vec3(.35,.78,1.)*(.39*seam+.62*rim);
               c+=vec3(.36,.75,.91)*edge+vec3(.05,.10,.17)*sin(st.y*6.+st.x*2.);
               c+=vec3(.62,.94,1.)*exp(-abs(st.y-.87+st.x*.26)*18.)*.54;
             } else if (label.y>1.5) {
@@ -305,7 +327,8 @@
             } else if (label.y>.5) {
               float arch=step(u,.21)*step(st.y,.87-.83*u)*step(.23,st.y);
               c*=.65+.4*st.y;
-              c=mix(c,vec3(1.,.74,.31),arch);
+              float mullion=smoothstep(.008,.035,u)*smoothstep(.01,.04,abs(st.y-.53));
+              c=mix(c,vec3(1.,.74,.31),arch*(.3+.7*mullion));
               c+=vec3(.56,.25,.071)*exp(-u*6.);
               c+=vec3(.12,.29,.55)*smoothstep(.43,.5,u);
             }
