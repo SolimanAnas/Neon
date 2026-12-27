@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `neon-rail:${scope}:`;
-const cacheName = `${prefix}v61`;
+const cacheName = `${prefix}v62`;
 const shell = new URL("index.html", scope).href;
 const files = [
   "index.html",
@@ -51,6 +51,7 @@ const files = [
   "tokyo.js",
   "mars.js",
   "vice.js",
+  "atlantis.js",
   "updates.js",
   "app-update.js",
   "lang.js",

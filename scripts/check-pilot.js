@@ -325,7 +325,7 @@ sharedSave().catch((error) => {
   const map = new Map();
   const storage = { getItem: k => map.get(k) ?? null, setItem: (k,v) => map.set(k,v) };
   const pilot = P.create(storage);
-  const buttons = ["frost", "tokyo", "vice", "mars"].map(k => ({
+  const buttons = ["frost", "tokyo", "vice", "mars", "atlantis"].map(k => ({
     dataset: { k }, attributes: {}, classList: { toggle() {} },
     setAttribute(name, value) { this.attributes[name] = String(value); },
   }));
@@ -354,19 +354,25 @@ sharedSave().catch((error) => {
   assert.equal(storage.getItem("neonrail-theme"), "frost");
   assert.equal(applied, 1);
   assert.equal(P.paints.holo[2], 15);
-  for (const rank of [14, 15, 24, 25]) {
+  for (const rank of [14, 15, 24, 25, 29, 30]) {
     storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(rank), gems: 0 }));
     vm.runInContext("refreshWorldAccess()", ctx);
     assert.equal(buttons[1].attributes["aria-disabled"], "false");
     assert.equal(buttons[2].attributes["aria-disabled"], String(rank < 15));
     assert.equal(buttons[3].attributes["aria-disabled"], String(rank < 25));
+    assert.equal(buttons[4].attributes["aria-disabled"], String(rank < 30));
   }
+  ctx.themeKey = "atlantis";
+  storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(30) - 1 }));
+  vm.runInContext("refreshWorldAccess()", ctx);
+  assert.equal(ctx.themeKey, "frost");
+  assert.equal(buttons[4].attributes["aria-disabled"], "true");
   ctx.themeKey = "vice";
   storage.setItem("neonrail-pilot-v1", JSON.stringify({ xp: P.threshold(15) - 1, gems: 500 }));
   vm.runInContext("refreshWorldAccess()", ctx);
   assert.equal(ctx.themeKey, "frost");
   assert.equal(buttons[2].attributes["aria-disabled"], "true");
-  console.log("Tokyo, Vice Coast and Mars: rank unlocks, backup downgrade and menu reconciliation passed.");
+  console.log("Tokyo, Vice Coast, Mars and Atlantis: rank unlocks, backup downgrade and menu reconciliation passed.");
 }
 
 // Legacy earnings are estimated from retained paid items and wallet; new
@@ -406,6 +412,7 @@ sharedSave().catch((error) => {
 
 assert(fs.readFileSync(path.join(__dirname, "../index.html"), "utf8").includes('let themeKey = "frost",'));
 assert(fs.readFileSync(path.join(__dirname, "../index.html"), "utf8").includes('const keys = ["frost", "mid",'));
+assert.deepEqual(P.worlds.atlantis, ["Atlantis", 30]);
 assert.deepEqual(P.worlds.vice, ["Vice Coast", 15]);
 assert.equal(P.threshold(15), 1274);
 assert.equal(P.rankAt(1273), 14);

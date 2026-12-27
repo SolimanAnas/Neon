@@ -35,6 +35,8 @@ same("Total XP", "إجمالي الخبرة");
 same("Gems earned", "الجواهر المكتسبة");
 same("Update now · 3.2 MB", "حدّث الآن · 3.2 م.ب");
 same("Downloading update… 45%", "جارٍ تنزيل التحديث… 45%");
+same("Reach rank 30 to unlock Atlantis.", "صل إلى الرتبة 30 لتفتح أتلانتس.");
+same("Next world: Atlantis · Rank 30", "العالم التالي: أتلانتس · الرتبة 30");
 same("Next world: Tokyo · Rank 10", "العالم التالي: طوكيو · الرتبة 10");
 assert(read("home.css").includes('[lang="ar"] #lifeHud, [lang="ar"] .side'));
 same("Reach rank 15 to unlock Vice Coast.", "صل إلى الرتبة 15 لتفتح فايس كوست.");
