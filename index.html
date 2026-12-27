@@ -4237,13 +4237,19 @@
             b.setAttribute("aria-checked", on);
             const open = worldOpen(b.dataset.k);
             b.classList.toggle("locked", !open);
-            b.querySelector("small").textContent = open ? "" : "Rank " + window.NeonPilot.worlds[b.dataset.k][1];
-            b.setAttribute("aria-disabled", !open);
+            b.dataset.locked = String(!open);
+            const [name, rank] = window.NeonPilot.worlds[b.dataset.k] ?? [THEMES[b.dataset.k].label, 0];
+            b.querySelector("small").textContent = open ? "" : "Rank " + rank;
+            // A locked card is still an actionable preview, not a disabled radio.
+            b.setAttribute("aria-label", open
+              ? THEMES[b.dataset.k].label
+              : "Reach rank " + rank + " to unlock " + name + ".");
             b.tabIndex = on ? 0 : -1;
           }
         }
         function showWorldCard(smooth) {
           const row = $("themes"), card = row.querySelector('[aria-checked="true"]');
+          if (!card) return;
           row.scrollTo({
             left: card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2,
             behavior: smooth && !reduceMotion.matches ? "smooth" : "instant",
@@ -4259,6 +4265,7 @@
         }
         function refreshWorldAccess(leave = false) {
           pilot.refresh();
+          const prevWorld = ownWorld, prevTheme = themeKey;
           const visiting = themeKey !== ownWorld;
           // A backup restored in another window can lower the current rank.
           // Never change an active run; reconcile at the menu or next launch.
@@ -4267,7 +4274,11 @@
             try { localStorage.setItem("neonrail-theme", ownWorld); } catch {}
           }
           // A locked world on show stays until the player leaves the menu.
-          if (visiting && worldOpen(themeKey)) ownWorld = themeKey;
+          if (visiting && worldOpen(themeKey)) {
+            ownWorld = themeKey;
+            try { localStorage.setItem("neonrail-theme", ownWorld); } catch {}
+            $("menuFeedback").textContent = "";
+          }
           if (themeKey !== ownWorld && (leave || !visiting)) {
             themeKey = ownWorld;
             $("menuFeedback").textContent = "";
@@ -4275,6 +4286,10 @@
             else applyTheme();
           }
           syncThemes();
+          if (ownWorld !== prevWorld || themeKey !== prevTheme) {
+            showChoice();
+            if (themeKey !== prevTheme) showWorldCard();
+          }
         }
         function pickTheme(k) {
           refreshWorldAccess();
@@ -4298,12 +4313,11 @@
           swapTimer = setTimeout(finishThemeSwap, 190);
         }
         $("themes").addEventListener("keydown", (e) => {
-          const d =
-            e.key === "ArrowRight" || e.key === "ArrowDown"
-              ? 1
-              : e.key === "ArrowLeft" || e.key === "ArrowUp"
-                ? -1
-                : 0;
+          const rtl = getComputedStyle($("themes")).direction === "rtl";
+          const d = e.key === "ArrowDown" ? 1
+            : e.key === "ArrowUp" ? -1
+            : e.key === "ArrowRight" ? (rtl ? -1 : 1)
+            : e.key === "ArrowLeft" ? (rtl ? 1 : -1) : 0;
           if (!d) return;
           e.preventDefault();
           e.stopPropagation();
@@ -4313,8 +4327,12 @@
         });
         // A mouse wheel moves the row of worlds sideways.
         $("themes").addEventListener("wheel", (e) => {
-          $("themes").scrollLeft += e.deltaY;
-        }, { passive: true });
+          if (Math.abs(e.deltaX) >= Math.abs(e.deltaY) || e.ctrlKey) return;
+          const row = $("themes"), rtl = getComputedStyle(row).direction === "rtl";
+          const old = row.scrollLeft;
+          row.scrollLeft += (rtl ? -1 : 1) * e.deltaY;
+          if (row.scrollLeft !== old) e.preventDefault();
+        }, { passive: false });
         const shipKeys = Object.keys(standardShips);
         function previewCraft(key) {
           previewShip = key;
