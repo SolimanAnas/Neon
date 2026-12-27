@@ -855,8 +855,8 @@
       }
       #menuFeedback {
         margin: 2px auto;
-        color: #bed9f2;
-        font-size: 12px;
+        color: #e8f4ff;
+        font-size: 13px;
       }
       #menuFeedback:empty,
       #menu .menu-toggle svg [hidden] {
@@ -2087,6 +2087,7 @@
         };
         const SHIPS = { ...standardShips, ...window.NeonFleet?.ships };
         let themeKey = "frost",
+          ownWorld = themeKey, // the world Play uses; a locked one can be on show
           shipKey = "arrow";
         try {
           const model = localStorage.getItem("neonrail-ship");
@@ -2134,7 +2135,7 @@
         function save() {
           try {
             localStorage.setItem(levelRules.bestKey(levelKey), String(best));
-            localStorage.setItem("neonrail-theme", themeKey);
+            localStorage.setItem("neonrail-theme", ownWorld);
             localStorage.setItem("neonrail-ship", shipKey);
           } catch (e) {}
         }
@@ -2793,6 +2794,7 @@
         const worldOpen = (key) =>
           pilot.status().rank >= (window.NeonPilot.worlds[key]?.[1] ?? 0);
         if (!worldOpen(themeKey)) themeKey = "frost"; // a save from another pilot
+        ownWorld = themeKey;
         function locks() {
           const rabbits = ["white", "gold", "comet"].filter((key) =>
             collection.found.has(key),
@@ -3317,7 +3319,7 @@
             return;
           // Cancel recording before changing the tape, scene or course.
           clips.forget();
-          refreshWorldAccess();
+          refreshWorldAccess(true);
           // A locked model may be visible, but only the equipped model flies.
           if (state === "menu") previewCraft(shipKey);
           hangar.begin();
@@ -3404,6 +3406,7 @@
           refreshWorldAccess();
           hangar.menu();
           renderLevel();
+          showWorldCard();
           $("play").focus({ preventScroll: true });
           share.menu();
         }
@@ -3615,8 +3618,9 @@
           $("levelDots").innerHTML = levelButtons.map((_, i) =>
             i === index ? '<i class="active"></i>' : "<i></i>"
           ).join("");
-          $("playChoice").textContent = locked || previewShip !== shipKey
-            ? SHIPS[shipKey].label + " · " + levelRules.get(levelKey).label
+          // Say what Play will use while something locked is on show.
+          $("playChoice").textContent = locked || previewShip !== shipKey || themeKey !== ownWorld
+            ? [SHIPS[shipKey], levelRules.get(levelKey), THEMES[ownWorld]].map((x) => x.label).join(" · ")
             : "";
         }
         function renderLevel() {
@@ -4210,7 +4214,7 @@
         $("exitRun").addEventListener("click", askExit);
         $("tomenu").addEventListener("click", askExit);
         // Show every theme on the home screen.
-        const keys = ["frost", "mid", "aurora", "acid", "sun", "tokyo", "mars", "vice", "atlantis", "saturn"];
+        const keys = ["frost", "mid", "aurora", "acid", "sun", "tokyo", "vice", "mars", "atlantis", "saturn"];
         for (const k of keys) {
           const T = THEMES[k];
           const b = document.createElement("button");
@@ -4220,7 +4224,10 @@
           const hex = (n) => "#" + n.toString(16).padStart(6, "0");
           b.style.setProperty("--c1", hex(T.ship[0]));
           b.style.setProperty("--c2", hex(T.ship[1]));
-          b.append(document.createElement("i"), T.label);
+          const at = keys.indexOf(k);
+          b.style.setProperty("--at", (at % 5) * 25 + "% " + Math.floor(at / 5) * 100 + "%");
+          const need = document.createElement("small");
+          b.append(document.createElement("i"), T.label, need);
           b.addEventListener("click", () => pickTheme(k));
           $("themes").appendChild(b);
         }
@@ -4230,9 +4237,17 @@
             b.setAttribute("aria-checked", on);
             const open = worldOpen(b.dataset.k);
             b.classList.toggle("locked", !open);
+            b.querySelector("small").textContent = open ? "" : "Rank " + window.NeonPilot.worlds[b.dataset.k][1];
             b.setAttribute("aria-disabled", !open);
             b.tabIndex = on ? 0 : -1;
           }
+        }
+        function showWorldCard(smooth) {
+          const row = $("themes"), card = row.querySelector('[aria-checked="true"]');
+          row.scrollTo({
+            left: card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2,
+            behavior: smooth && !reduceMotion.matches ? "smooth" : "instant",
+          });
         }
         let swapTimer = 0;
         function finishThemeSwap() {
@@ -4242,13 +4257,20 @@
           applyTheme();
           $("fade").classList.remove("on");
         }
-        function refreshWorldAccess() {
+        function refreshWorldAccess(leave = false) {
           pilot.refresh();
+          const visiting = themeKey !== ownWorld;
           // A backup restored in another window can lower the current rank.
           // Never change an active run; reconcile at the menu or next launch.
-          if (!worldOpen(themeKey)) {
-            themeKey = "frost";
-            try { localStorage.setItem("neonrail-theme", themeKey); } catch {}
+          if (!worldOpen(ownWorld)) {
+            ownWorld = "frost";
+            try { localStorage.setItem("neonrail-theme", ownWorld); } catch {}
+          }
+          // A locked world on show stays until the player leaves the menu.
+          if (visiting && worldOpen(themeKey)) ownWorld = themeKey;
+          if (themeKey !== ownWorld && (leave || !visiting)) {
+            themeKey = ownWorld;
+            $("menuFeedback").textContent = "";
             if (swapTimer) finishThemeSwap();
             else applyTheme();
           }
@@ -4257,15 +4279,19 @@
         function pickTheme(k) {
           refreshWorldAccess();
           if (k === themeKey || !THEMES[k]) return;
-          if (!worldOpen(k)) {
+          themeKey = k;
+          if (worldOpen(k)) {
+            ownWorld = k;
+            save();
+            $("menuFeedback").textContent = "";
+          } else {
+            // Show it, but never save it: Play goes back to the player's own world.
             const [name, rank] = window.NeonPilot.worlds[k];
             $("menuFeedback").textContent = "Reach rank " + rank + " to unlock " + name + ".";
-            return;
           }
-          $("menuFeedback").textContent = "";
-          themeKey = k;
-          save();
           syncThemes();
+          showWorldCard(true);
+          showChoice();
           tone(520 + keys.indexOf(k) * 90, 0.08, "triangle", 0.04);
           $("fade").classList.add("on");
           clearTimeout(swapTimer);
@@ -4281,13 +4307,14 @@
           if (!d) return;
           e.preventDefault();
           e.stopPropagation();
-          refreshWorldAccess();
-          const open = keys.filter(worldOpen);
-          const n =
-            open[(open.indexOf(themeKey) + d + open.length) % open.length];
+          const n = keys[(keys.indexOf(themeKey) + d + keys.length) % keys.length];
           pickTheme(n);
           $("themes").querySelector(`[data-k="${n}"]`).focus();
         });
+        // A mouse wheel moves the row of worlds sideways.
+        $("themes").addEventListener("wheel", (e) => {
+          $("themes").scrollLeft += e.deltaY;
+        }, { passive: true });
         const shipKeys = Object.keys(standardShips);
         function previewCraft(key) {
           previewShip = key;
@@ -4356,6 +4383,7 @@
           }
         }
         previewCraft(shipKey);
+        showWorldCard();
         $("prevShip").onclick = () => stepShip(-1);
         $("nextShip").onclick = () => stepShip(1);
         const fullscreenButton = $("fs");

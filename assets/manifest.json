@@ -670,5 +670,12 @@
     "bytes": 19551,
     "triangles": 0,
     "dimensions": [2048, 512]
+  },
+  {
+    "file": "ui/worlds.webp",
+    "type": "webp",
+    "bytes": 82222,
+    "triangles": 0,
+    "dimensions": [1080, 272]
   }
 ]

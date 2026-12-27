@@ -76,6 +76,14 @@ if (
   hangar.readUIntLE(27, 3) + 1 !== 576
 )
   fail("Hangar thumbnails must be a transparent 576 × 576 WebP");
+// The home screen reads ten world pictures, five to a row.
+const worlds = fs.readFileSync(path.join(root, "assets/ui/worlds.webp"));
+if (
+  worlds.toString("ascii", 8, 16) !== "WEBPVP8 " ||
+  worlds.readUInt16LE(26) !== 1080 ||
+  worlds.readUInt16LE(28) !== 272
+)
+  fail("World cards must be a 1080 × 272 WebP");
 
 function range(array, axis) {
   let min = Infinity,

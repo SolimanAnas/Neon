@@ -97,41 +97,59 @@ body.art-logo #menu #logo {
 #levelDots { display: flex; gap: 7px; margin: 7px auto; }
 #levelDots i { width: 13px; height: 4px; border-radius: 6px; background: #adc1ff61; }
 #levelDots .active { background: var(--a); box-shadow: 0 0 9px var(--a); }
+/* Worlds: one row of pictures that swipes sideways. */
 #themes {
-  display: grid;
-  grid-template-columns: repeat(10, auto);
-  justify-content: space-between;
+  display: flex;
+  position: relative;
+  gap: 8px;
   width: 100%;
-  margin: 4px auto 0;
+  margin: 6px auto 0;
+  padding: 4px 18px 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 18px calc(100% - 18px), transparent);
+  mask: linear-gradient(90deg, transparent, #000 18px calc(100% - 18px), transparent);
 }
+#themes::-webkit-scrollbar { display: none; }
 #themes button {
+  position: relative;
+  flex: 0 0 74px;
   display: grid;
+  grid-template-columns: 100%;
   justify-items: center;
-  align-content: center;
-  gap: 6px;
-  min-height: 52px;
-  font-size: clamp(11px, 3.06cqw, 13px);
+  align-content: start;
+  gap: 4px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.1;
-  border-radius: 10px;
+  white-space: nowrap;
 }
 #themes i {
-  width: 24px;
-  aspect-ratio: 1;
-  border-radius: 50%;
+  grid-area: 1 / 1;
+  width: 100%;
+  aspect-ratio: 216 / 136;
+  border-radius: 9px;
   background:
-    radial-gradient(circle at 30% 18%, #ffffff85, transparent 40%),
+    url("assets/ui/worlds.webp") var(--at) / 500% 200% no-repeat,
     linear-gradient(145deg, var(--c1) 25%, var(--c2) 78%);
   box-shadow: inset 0 0 0 1px #ffffff4d, 0 2px 6px #010521ac;
 }
-#themes .locked { opacity: 0.72; }
-#themes .locked i { display: grid; place-items: center; }
-#themes .locked i::after { content: "🔒"; font-size: 11px; font-style: normal; }
-#themes [aria-checked="true"] i {
-  outline: 2px solid white;
-  outline-offset: 2px;
-  box-shadow: 0 0 14px var(--c1);
+/* Locked worlds keep their colours: a small tag gives the rank they need. */
+#themes small {
+  grid-area: 1 / 1;
+  align-self: end;
+  margin-bottom: 3px;
+  padding: 1px 5px;
+  border-radius: 7px;
+  font-size: 10px;
+  background: #030a1ed9;
+  text-shadow: none;
 }
+#themes small::before { content: "🔒"; font-size: 8px; margin-inline-end: 2px; }
+#themes small:empty { display: none; }
+#themes [aria-checked="true"] i { box-shadow: 0 0 0 2px white, 0 0 14px 2px var(--c1); }
 #launchPad {
   position: relative;
   align-self: stretch;
@@ -323,8 +341,7 @@ body.art-logo #menu #logo {
   .home-top { grid-template-columns: 1fr 1.2fr minmax(238px, 1.45fr); }
   .pilot-bar { grid-column: 1/-1; }
   #themes { margin: 0 auto; }
-  #themes button { font-size: clamp(11px, 1.23cqw, 12px); min-height: 44px; }
-  #themes i { width: 20px; }
+  #themes button { flex-basis: 62px; font-size: 11px; gap: 2px; }
   #menu #shipName { font-size: 13px; }
   body.art-logo #menu #logo { --logo-w: min(23cqw, 205px); }
   body:not(.art-logo) #menu #logo { font-size: 20px; }
@@ -368,11 +385,6 @@ body.art-logo #menu #logo {
   #dailySheet #streak { grid-area: 2 / 2 / span 3; margin: 0; }
   #dailySheet .btns { grid-column: 1/-1; margin-top: 10px; }
 }
-@container ((orientation: landscape) and (max-height: 640px)) or (max-width: 619px) {
-  #themes { display: flex; flex-wrap: wrap; justify-content: center; }
-  #themes button { flex: 0 0 20%; min-width: 0; min-height: 40px; gap: 3px; font-size: 11px; }
-  #themes i { width: 18px; }
-}
 @container (orientation: landscape) and (max-width: 675px) {
   #menu .home-dock { grid-template-columns: minmax(198px, 1fr) 1fr 82px; }
   #menu #homeTiltToggle { flex-direction: column; }
@@ -399,8 +411,7 @@ body.rotated .sheet {
   #menu #levelStrip .arrow { width: 36px; }
   #menu #levelTitle { font-size: 15px; }
   #themes { margin: 0 auto; }
-  #themes button { min-height: 44px; }
-  #themes i { width: 20px; }
+  #themes button { flex-basis: 62px; font-size: 11px; gap: 2px; }
   #launchPad { padding: 0; }
   #shipPreview { bottom: calc(50% + 32px); }
 }
