@@ -11,6 +11,7 @@ const files = [
   "frost.js",
   "midnight.js",
   "aurora.js",
+  "acid.js",
   "vice.js",
   "assets/models/ship-arrow.glb",
   "assets/models/ship-interceptor.glb",
@@ -513,6 +514,45 @@ for (const lowMemory of [false, true]) {
   console.log("Aurora: " + triangles + " shore triangles, shared reflections and motion settings passed.");
 }
 
+// Acid batches the refinery and its vapour, with one shared motion clock.
+const acid = require("../acid.js");
+assert(shell.includes('src="acid.js"') && worker.includes('"acid.js"'));
+for (const lowMemory of [false, true]) {
+  const world = acid.make(THREE, { lowMemory });
+  const [sky, plant] = world.group.children;
+  assert.equal(world.group.children.length, 2);
+  const { position, plant: tag } = plant.geometry.attributes;
+  const [solid, vapour] = plant.geometry.groups;
+  assert.equal(plant.geometry.groups.length, 2);
+  assert.equal(solid.count, vapour.start);
+  assert.equal(solid.count + vapour.count, position.count);
+  assert.equal(plant.material[vapour.materialIndex].depthWrite, false);
+  assert.equal(plant.material[solid.materialIndex].depthWrite, true);
+  assert(position.count / 3 < (lowMemory ? 5100 : 9600));
+  for (const attr of Object.values(plant.geometry.attributes)) {
+    assert(attr.array.every(Number.isFinite));
+    assert.equal(attr.count, position.count);
+  }
+  const assemblies = new Set();
+  for (let i = 0; i < position.count; i++) {
+    assert(Math.abs(position.getX(i)) > 7, "Acid scenery enters the flight corridor");
+    assert(Math.abs(position.getZ(i) - tag.getX(i)) < 8, "detached refinery part");
+    assemblies.add(tag.getX(i));
+  }
+  assert.equal(assemblies.size, 8);
+  const { clock, travel } = sky.material.uniforms;
+  for (const material of plant.material) {
+    assert.equal(material.uniforms.clock, clock);
+    assert.equal(material.uniforms.travel, travel);
+  }
+  world.update(.25, acid.LOOP + 2, false);
+  assert.equal(travel.value, 2);
+  world.update(.4, 3, true);
+  assert.equal(travel.value, 5, "the refinery still follows course travel");
+  assert.equal(clock.value, .25, "reduced motion freezes steam and liquid");
+  console.log("Acid: " + position.count / 3 + " refinery triangles, clear corridor and motion settings passed.");
+}
+
 // Deliberately fail the legacy sky texture; the actual visibility logic must
 // keep the procedural worlds visible, disable the legacy grid, and restore Frost.
 {
@@ -528,7 +568,7 @@ for (const lowMemory of [false, true]) {
     const classes = new Set(["art-wait"]);
     const context = vm.createContext({
       parts, scene, THREE, lowMemory: true, frozen: {}, iceMap: {},
-      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost, NeonMidnight: midnight, NeonAurora: aurora },
+      window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice, NeonFrost: frost, NeonMidnight: midnight, NeonAurora: aurora, NeonAcid: acid },
       gridGroup, T: { grid: true }, themeKey: "frost", status: { sky: skyStatus },
       reduceMotion: { matches: false },
       document: {
@@ -558,9 +598,16 @@ for (const lowMemory of [false, true]) {
     assert(fjord.group.visible && fjord.group.parent === parts.scenery);
     assert(parts.scenery.visible && !parts.sky.visible && !parts.city.visible);
     assert(!gridGroup.visible && !night.group.visible && !classes.has("art-wait"));
+    assert.equal(parts.acid, undefined, "Acid loads only when selected");
+    context.themeKey = "acid";
+    vm.runInContext(code, context);
+    const refinery = parts.acid;
+    assert(refinery.group.visible && refinery.group.parent === parts.scenery);
+    assert(parts.scenery.visible && !parts.sky.visible && !parts.city.visible);
+    assert(!gridGroup.visible && !fjord.group.visible && !classes.has("art-wait"));
     context.themeKey = "tokyo";
     vm.runInContext(code, context);
-    assert(!night.group.visible && !fjord.group.visible);
+    assert(!night.group.visible && !fjord.group.visible && !refinery.group.visible);
     const tokyoWorld = parts.tokyo;
     assert.equal(tokyoWorld.group.parent, parts.scenery);
     assert.equal(tokyoWorld.weather.parent, scene);
@@ -584,7 +631,7 @@ for (const lowMemory of [false, true]) {
     assert(parts.vice.group.visible && parts.scenery.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     vm.runInContext(code, context);
-    assert.equal(parts.scenery.children.length, 6, "reuse one group per world");
+    assert.equal(parts.scenery.children.length, 7, "reuse one group per world");
     context.themeKey = "mars";
     vm.runInContext(code, context);
     assert.equal(parts.mars, marsWorld);
@@ -605,6 +652,9 @@ for (const lowMemory of [false, true]) {
     context.themeKey = "aurora";
     vm.runInContext(code, context);
     assert(parts.aurora === fjord && fjord.group.visible && !night.group.visible);
+    context.themeKey = "acid";
+    vm.runInContext(code, context);
+    assert(parts.acid === refinery && refinery.group.visible && !fjord.group.visible);
     context.window = {};
     parts.vice = undefined;
     context.themeKey = "vice";
@@ -617,5 +667,5 @@ for (const lowMemory of [false, true]) {
   const gridGroup = {visible:false};
   vm.runInNewContext(code,{parts,gridGroup,frozen:{},window:{},T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
   assert(!parts.scenery.visible && gridGroup.visible);
-  console.log("Aurora, Tokyo, Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
+  console.log("Acid, Aurora, Tokyo, Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
 }
