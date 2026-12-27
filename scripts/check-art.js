@@ -280,10 +280,22 @@ for (const lowMemory of [false, true]) {
   const effect = tokyo.make(THREE, { lowMemory, document: fakeDocument });
   assert(!effect.group.visible && !effect.weather.visible, "Tokyo must start hidden");
   assert.equal(effect.group.children.length, lowMemory ? 5 : 7);
-  assert.equal(effect.weather.children.length, 3);
+  assert.equal(effect.weather.children.length, lowMemory ? 2 : 3);
   const koi = effect.group.getObjectByName("Sky koi");
   assert(koi && koi.material.uniforms.clock === effect.uniforms.clock);
-  assert(koi.geometry.index.count / 3 <= (lowMemory ? 900 : 1750));
+  assert(koi.geometry.index.count / 3 <= (lowMemory ? 650 : 1750));
+  // Bounded fragment workload and weather, not merely fewer city triangles.
+  const weatherQuads = effect.weather.children.reduce((n, mesh) => n + mesh.geometry.index.count / 6, 0);
+  assert.equal(weatherQuads, lowMemory ? 144 : 1496);
+  const skyShader = effect.group.children[0].material.fragmentShader;
+  const cityShader = effect.group.children[1].material.fragmentShader;
+  if (lowMemory) {
+    assert(skyShader.includes("vec3 skyline(") && !skyShader.includes("rainRippleGrad(vec2(uv"));
+    assert(cityShader.length < 8500 && skyShader.length < 10500);
+  } else {
+    assert(skyShader.includes("vec3 wetGround("));
+    assert(cityShader.includes("vec3 towerFacade("));
+  }
   const city = effect.group.children[1];
   assert(city.material.uniforms.petals.value.isCanvasTexture);
   assert(city.geometry.attributes.tag.array.some((v, i) => i % 2 === 1 && v === 10),
@@ -330,6 +342,21 @@ for (const lowMemory of [false, true]) {
   assert(!effect.group.visible && !effect.weather.visible);
   effect.show(true, false);
   assert(effect.weather.visible);
+}
+// Verify the scale policy directly from the production shell. Fast Tokyo and
+// every non-Tokyo theme keep the previous behavior; only sustained pressure
+// can lower Tokyo below 1x, and there is an absolute floor.
+{
+  const match = shell.match(/function adaptiveRenderScale\(current, averageMs, world\) \{[\s\S]*?\n        \}/);
+  assert(match, "Tokyo render-scale policy exists");
+  const adaptive = new Function(match[0] + ";return adaptiveRenderScale;")();
+  assert.equal(adaptive(1.8, 16, "tokyo"), 1.8);
+  assert.equal(adaptive(1, 40, "frost"), 1);
+  assert.equal(adaptive(1, 40, "tokyo"), .82);
+  assert.equal(adaptive(.82, 40, "tokyo"), .72);
+  assert.equal(adaptive(.72, 40, "tokyo"), .72);
+  assert.equal(adaptive(1.8, 30, "frost"), 1.8 * .82);
+  assert(shell.includes('themeKey !== "tokyo" && renderScale < 1'));
 }
 assert(shell.includes("parts.tokyo.show(on, calm)"), "apply current motion preference every frame");
 assert(shell.includes("if (on) parts.tokyo.update(dt, dz, calm)"), "keep street canyon scrolling while freezing calm weather");
