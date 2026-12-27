@@ -1796,6 +1796,7 @@
     <script src="art.js"></script>
     <script src="visuals.js"></script>
     <script src="city.js"></script>
+    <script src="frost.js"></script>
     <script src="tokyo.js"></script>
     <script src="mars.js"></script>
     <script src="vice.js"></script>
@@ -4408,8 +4409,8 @@
           const SCENES = {
             mid: { rail: 0.78 },
             frost: {
-              sky: [0x0b1830, 0x4d8fc4, 0xf4fdff],
-              city: [0x14263f, 0xc6efff],
+              sky: [0x080e2b, 0x386dba, 0xdbfaff],
+              city: [0x172a51, 0xc6efff],
               tower: 0x1b3350,
               rail: 0.62,
             },
@@ -4461,6 +4462,7 @@
             lamp: { value: color(0) },
             grade: { value: 0 },
           };
+          const frozen = { value: false }, iceMap = { value: null };
           const railSheen = { value: color(0) };
           function gradeSky(shader) {
             Object.assign(shader.uniforms, skyLook);
@@ -4726,16 +4728,23 @@
               // Light from the scene catches the flanks of the rail.
               mat.onBeforeCompile = (shader) => {
                 shader.uniforms.sheen = railSheen;
+                shader.uniforms.frozen = frozen;
+                shader.uniforms.iceMap = iceMap;
                 shader.fragmentShader = shader.fragmentShader
                   .replace(
                     "void main() {",
-                    "uniform vec3 sheen;\nvoid main() {",
+                    "uniform vec3 sheen; uniform bool frozen; uniform sampler2D iceMap;\nvoid main() {",
                   )
                   .replace(
                     "#include <emissivemap_fragment>",
                     `#include <emissivemap_fragment>
                      float side = smoothstep(.5, 1., abs(normal.x));
-                     totalEmissiveRadiance += sheen * side;`,
+                     totalEmissiveRadiance += sheen * side;
+                     if (frozen) {
+                       vec3 ice = texture2D(iceMap, vUv * vec2(4., 1.)).rgb;
+                       float nearIce = 1. - smoothstep(3., 16., vViewPosition.z);
+                       totalEmissiveRadiance += ice * vec3(.29,.46,.55) * nearIce;
+                     }`,
                   );
               };
               const mesh = new THREE.InstancedMesh(m.geometry, mat, SEGS);
@@ -5070,7 +5079,7 @@
             const tint = {
               mid: [0xffffff, 0x79a8dd, 0xb0d5ed],
               aurora: [0xffffff, 0x3fae9c, 0xffffff],
-              frost: [0xffffff, 0xb9dcf6, 0xffffff],
+              frost: [0xffffff, 0xa3daff, 0xffffff],
               acid: [0xffffff, 0x8b62c4, 0xffffff],
               tokyo: [0xffffff, 0x9a4f86, 0xffffff],
               mars: [0xffffff, 0xb06a4a, 0xffffff],
@@ -5137,6 +5146,21 @@
               night.color.setHex(tint[2]);
               ring.material = sunset ? dusk : night;
             }
+            if (themeKey === "frost" && parts.scenery && parts.frost === undefined) {
+              parts.frost = null;
+              try {
+                const frost = window.NeonFrost?.make(THREE, { lowMemory });
+                if (frost) {
+                  iceMap.value = window.NeonFrost.railIce(THREE, document);
+                  parts.scenery.add(frost.group);
+                  parts.frost = frost;
+                }
+              } catch (error) {
+                console.warn("Frost scenery unavailable.", error);
+              }
+            }
+            frozen.value = themeKey === "frost" && !!parts.frost;
+            if (parts.frost) parts.frost.group.visible = frozen.value;
             // Defer the canyon and weather buffers until the first visit.
             if (themeKey === "tokyo" && parts.scenery && parts.tokyo === undefined) {
               parts.tokyo = null;
@@ -5243,6 +5267,8 @@
               parts.clouds.map.offset.y =
                 (parts.clouds.map.offset.y + dz / 445) % 2;
             if (parts.city && dz) parts.city.userData.travel(dz);
+            if (parts.frost?.group.visible)
+              parts.frost.update(dt, dz, reduceMotion.matches);
             if (parts.tokyo) {
               const on = themeKey === "tokyo", calm = reduceMotion.matches;
               parts.tokyo.show(on, calm);
