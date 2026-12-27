@@ -246,8 +246,9 @@ assert(worker.includes('"city.js"'));
 assert(worker.includes('"models/background-structures.glb"'));
 console.log("City: " + geometry.index.count / 3 + " triangles; eight themes, low-memory detail, clear corridor, fallback and offline shell passed.");
 
-// Tokyo is attached to the main scene before the assets finish loading.
-// Its geometry and texture objects must stay hidden until explicitly enabled.
+// Tokyo allocates lazily on first visit, batches its street canyon and wet
+// reflections, stays clear of the rail corridor, and halves geometry on
+// low-memory devices while hiding rain under reduced motion.
 const gradient = { addColorStop() {} };
 const canvasContext = new Proxy({}, {
   get(target, key) {
@@ -257,21 +258,50 @@ const canvasContext = new Proxy({}, {
   },
 });
 const fakeDocument = { createElement: () => ({ getContext: () => canvasContext }) };
+let tokyoFullTriangles;
 for (const lowMemory of [false, true]) {
-  const effect = tokyo.make(THREE, { lowMemory, city: standard, document: fakeDocument });
+  const effect = tokyo.make(THREE, { lowMemory, document: fakeDocument });
   assert(!effect.group.visible && !effect.weather.visible, "Tokyo must start hidden");
+  assert.equal(effect.group.children.length, lowMemory ? 4 : 6);
+  assert.equal(effect.weather.children.length, 2);
+  const meshes = [...effect.group.children, ...effect.weather.children];
+  assert(meshes.every((m) => m.isMesh && !m.children.length && !Array.isArray(m.material)));
+  assert(effect.triangles <= (lowMemory ? 3200 : 8500), "Tokyo geometry budget");
+  if (lowMemory) assert(effect.triangles < tokyoFullTriangles / 2, "halve Tokyo geometry on low-memory devices");
+  else tokyoFullTriangles = effect.triangles;
+  if (!lowMemory) {
+    assert.equal(effect.group.children[2].geometry, effect.group.children[1].geometry, "reuse city geometry for reflections");
+    assert.equal(effect.group.children[5].geometry, effect.group.children[4].geometry, "reuse sign geometry for reflections");
+  }
+  for (const mesh of effect.group.children.slice(1)) {
+    const pos = mesh.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++)
+      assert(Math.abs(pos.getX(i)) > 6, "Tokyo scenery enters the flight corridor");
+  }
+  for (const { material, geometry: shape } of meshes) {
+    assert(!/pow\(\s*\(/.test(material.fragmentShader), "avoid unsafe pow() in Tokyo fragment shader");
+    for (const name of Object.keys(shape.attributes))
+      assert(shape.attributes[name].array.every(Number.isFinite), "Tokyo attribute " + name);
+  }
   effect.show(true, false);
   assert(effect.group.visible && effect.weather.visible);
+  effect.update(0.25, tokyo.LOOP + 2, false);
+  assert.equal(effect.travel.value, 2);
+  const rainClock = effect.uniforms.clock.value;
+  assert(rainClock > 0);
   effect.show(true, true);
+  effect.update(0.25, 3, true);
   assert(effect.group.visible && !effect.weather.visible, "reduced motion must hide rain");
+  assert.equal(effect.uniforms.clock.value, rainClock, "reduced motion freezes animated weather and clouds");
+  assert.equal(effect.travel.value, 5, "street canyon still moves with the rail");
   effect.show(false, false);
   assert(!effect.group.visible && !effect.weather.visible);
   effect.show(true, false);
   assert(effect.weather.visible);
 }
 assert(shell.includes("parts.tokyo.show(on, calm)"), "apply current motion preference every frame");
-assert(shell.includes("if (on && !calm) parts.tokyo.update(dt, dz)"), "never update inactive rain");
-console.log("Tokyo: hidden startup, enabled world, reduced motion and both detail tiers passed.");
+assert(shell.includes("if (on) parts.tokyo.update(dt, dz, calm)"), "keep street canyon scrolling while freezing calm weather");
+console.log("Tokyo: " + tokyoFullTriangles + " city triangles, clear corridor, reflections, reduced motion and both detail tiers passed.");
 
 // Mars: rocks and bases stay clear of the rail and of one another.
 const mars = require("../mars.js");
@@ -393,21 +423,34 @@ for (const lowMemory of [false, true]) {
     const gridGroup = { visible: true };
     const classes = new Set(["art-wait"]);
     const context = vm.createContext({
-      parts, scene, THREE, lowMemory: true, window: { NeonMars: mars, NeonVice: vice },
+      parts, scene, THREE, lowMemory: true, window: { NeonTokyo: tokyo, NeonMars: mars, NeonVice: vice },
       gridGroup, T: { grid: true }, themeKey: "frost", status: { sky: skyStatus },
       reduceMotion: { matches: false },
-      document: { body: { classList: {
-        toggle: (key, on) => on ? classes.add(key) : classes.delete(key),
-        remove: key => classes.delete(key),
-      } } },
+      document: {
+        createElement: fakeDocument.createElement,
+        body: { classList: {
+          toggle: (key, on) => on ? classes.add(key) : classes.delete(key),
+          remove: key => classes.delete(key),
+        } },
+      },
     });
     vm.runInContext(code, context);
+    assert.equal(parts.tokyo, undefined, "Frost leaves Tokyo unallocated");
     assert.equal(parts.mars, undefined, "Frost leaves the canyon unallocated");
+    context.themeKey = "tokyo";
+    vm.runInContext(code, context);
+    const tokyoWorld = parts.tokyo;
+    assert.equal(tokyoWorld.group.parent, parts.scenery);
+    assert.equal(tokyoWorld.weather.parent, scene);
+    assert(parts.scenery.visible && tokyoWorld.group.visible && tokyoWorld.weather.visible);
+    assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
+    assert(classes.has("art-scenery") && !classes.has("art-wait"));
     context.themeKey = "mars";
     vm.runInContext(code, context);
     const marsWorld = parts.mars;
     assert.equal(marsWorld.group.parent, parts.scenery);
     assert.equal(marsWorld.weather.parent, scene);
+    assert(!tokyoWorld.group.visible && !tokyoWorld.weather.visible);
     assert(parts.scenery.visible && marsWorld.group.visible && marsWorld.weather.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     assert(classes.has("art-scenery") && !classes.has("art-wait"));
@@ -418,14 +461,15 @@ for (const lowMemory of [false, true]) {
     assert(parts.vice.group.visible && parts.scenery.visible);
     assert(!parts.sky.visible && !parts.city.visible && !gridGroup.visible);
     vm.runInContext(code, context);
-    assert.equal(parts.scenery.children.length, 2, "reuse a single waterfront and canyon");
+    assert.equal(parts.scenery.children.length, 3, "reuse a single Tokyo, waterfront and canyon");
     context.themeKey = "mars";
     vm.runInContext(code, context);
     assert.equal(parts.mars, marsWorld);
-    assert.equal(scene.children.length, 1, "reuse the Mars weather system");
+    assert.equal(scene.children.length, 2, "reuse Tokyo and Mars weather systems");
     assert(marsWorld.group.visible && !parts.vice.group.visible);
     context.themeKey = "frost";
     vm.runInContext(code, context);
+    assert(!tokyoWorld.group.visible && !tokyoWorld.weather.visible);
     assert(!marsWorld.group.visible && !marsWorld.weather.visible);
     assert(!parts.vice.group.visible);
     assert.equal(parts.scenery.visible, skyStatus === "ok");
@@ -443,5 +487,5 @@ for (const lowMemory of [false, true]) {
   const gridGroup = {visible:false};
   vm.runInNewContext(code,{parts,gridGroup,window:{},T:{grid:true},themeKey:"mars",status:{sky:"failed"},reduceMotion:{matches:false},document:{body:{classList:{toggle(){},remove(){}}}}});
   assert(!parts.scenery.visible && gridGroup.visible);
-  console.log("Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
+  console.log("Tokyo, Mars and Vice Coast survive missing legacy sky; ordinary fallback preserved.");
 }
