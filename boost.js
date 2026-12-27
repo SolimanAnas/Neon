@@ -11,6 +11,17 @@
       this.total = 0;
       this.missionCredits = 0;
       this.source = null;
+      this.waiting = null;
+    }
+    // A hold that begins while the course stands still (lining up after a
+    // heart, or in the Rabbit Hole) starts Boost when the course moves again.
+    wait(source) {
+      this.waiting = source;
+    }
+    takeWaiting() {
+      const source = this.waiting;
+      this.waiting = null;
+      return source;
     }
     trigger(now, source = null) {
       if (this.active(now)) return false;
@@ -40,11 +51,12 @@
       return pending;
     }
     release(now, source) {
+      if (this.waiting === source) this.waiting = null;
       if (this.source !== source) return false;
       return this.stop(now);
     }
     stop(now) {
-      this.source = null;
+      this.source = this.waiting = null;
       if (!this.active(now)) return false;
       this.end = now;
       return true;

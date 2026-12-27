@@ -68,6 +68,10 @@ for (const [roll, key] of [
     assert(trial.breakGate({ z: -4 }));
     assert(trial.breakGate({ z: -4 }));
     assert(!trial.breakGate({ z: -4 }));
+    // On a slow frame during Boost the gate can already be at the ship.
+    trial.power = "shock";
+    trial.charges = 1;
+    assert(trial.breakGate({ z: 1.4 }));
   } else {
     trial.tick(4 + V.items[key].duration);
   }
