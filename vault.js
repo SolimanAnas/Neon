@@ -239,14 +239,10 @@
       }
       return key;
     }
+    // Called once, as a gate comes into range. On a slow frame it may already
+    // be at the ship, so its position is no reason to leave it standing.
     breakGate(gate) {
-      if (
-        this.power !== "shock" ||
-        gate.broken ||
-        gate.counted ||
-        gate.z > -0.5
-      )
-        return false;
+      if (this.power !== "shock" || gate.broken || gate.counted) return false;
       gate.broken = true;
       if (--this.charges === 0) this.power = null;
       return true;

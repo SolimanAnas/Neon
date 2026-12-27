@@ -535,6 +535,12 @@
         color: var(--a);
         text-shadow: 0 0 8px var(--a);
       }
+      #shieldIcon.on path {
+        fill: currentColor;
+      }
+      #shieldIcon.on svg {
+        filter: drop-shadow(0 0 4px var(--a));
+      }
       .side {
         bottom: calc(30px + var(--safe-bottom));
         font-size: 30px;
@@ -2901,14 +2907,13 @@
         }
 
         function boost(source) {
-          if (
-            state !== "play" ||
-            reviveRemaining > 0 ||
-            finds.bonus ||
-            !boostRun.trigger(t, source)
-          )
-            return;
-          renderBoost();
+          if (state !== "play") return;
+          if (reviveRemaining > 0 || finds.bonus) boostRun.wait(source);
+          else if (boostRun.trigger(t, source)) renderBoost();
+        }
+        function resumeBoost() {
+          const source = boostRun.takeWaiting();
+          if (source) boost(source);
         }
 
         function applyTheme() {
@@ -2998,7 +3003,7 @@
           finds.reset(false, firstPower, course?.rules ?? window.NeonCourse.RULES);
           finds.nextPower = Infinity;
           pickups.clear();
-          setPhantom(false);
+          setPhantom(1);
           bonusMusic?.reset();
           powerHud.hidden = true;
           document.body.classList.remove("in-burrow");
@@ -3222,12 +3227,33 @@
           rivalTag.material.map.needsUpdate = true;
         }
 
-        function setPhantom(on) {
+        function setPhantom(opacity) {
           const hull = shipModels[shipKey].userData.hull || shipMat;
+          const on = opacity < 1;
+          if (!on && !hull.transparent) return;
+          hull.opacity = opacity;
           if (hull.transparent === on) return;
           hull.transparent = on;
-          hull.opacity = on ? 0.36 : 1;
           hull.needsUpdate = true;
+        }
+        // Walls turn solid again when Phantom ends. Three beats warn of it: the
+        // ship flickers, its label blinks and a soft tone falls.
+        const PHANTOM_BEAT = 0.4;
+        let phantomBeat = 0;
+        function phantomLook() {
+          if (finds.power !== "phantom") return 1;
+          const left = (finds.end - t) / PHANTOM_BEAT;
+          if (left > 3) return 0.36;
+          if (reduceMotion.matches) return 0.68;
+          return left % 1 > 0.5 ? 0.88 : 0.36;
+        }
+        function warnPhantom() {
+          const beat = finds.power === "phantom"
+            ? Math.max(0, 4 - Math.ceil((finds.end - t) / PHANTOM_BEAT))
+            : 0;
+          if (beat > phantomBeat) sfx("off", 1.1 - beat * 0.1);
+          phantomBeat = beat;
+          powerHud.classList.toggle("ending", beat > 0);
         }
 
         function showPower() {
@@ -3350,6 +3376,7 @@
             bonusMusic?.reset();
             playMusic();
             hint("Back on track · +" + finds.crystals * 5 + " points", 1.6);
+            resumeBoost();
           }
           return dz;
         }
@@ -3655,7 +3682,8 @@
         function updateGems() {
           pips.forEach((pip, i) => pip.classList.toggle("on", i < gems));
           $("shieldIcon").classList.toggle("on", shield);
-          $("gemCount").textContent = shield ? "ON" : gems + "/5";
+          // The icon shows a shield. Five more gems are kept to recharge it.
+          $("gemCount").textContent = gems + "/5";
           $("gems").setAttribute(
             "aria-label",
             (shield ? "Shield active. " : "") + gems + " of 5 gems",
@@ -3881,6 +3909,7 @@
           revive: [440, 0.18, "triangle", 0.09, 780],
           world: [700, 0.08, "triangle", 0.04],
           on: [520, 0.1, "sine", 0.07, 710],
+          off: [640, 0.1, "sine", 0.07, 470],
         };
         for (const key of [...vaultRules.powerKeys, "portal", "found"])
           plainTones[key] = [690, 0.2, "triangle", 0.1, 1380];
@@ -5953,7 +5982,7 @@
             t, theta, omega, speed, flown, inv, shield, objects, places,
             boost: boostPower,
             boosting: boostRun.active(t),
-            phantom: finds.power === "phantom",
+            phantom: phantomLook(),
             offer: offer && { key: offer.key, angle: offer.angle, z: offer.z },
           };
         }
@@ -6136,7 +6165,7 @@
             resize();
             renderScale = old.scale;
             renderer.setPixelRatio(renderScale);
-            setPhantom(finds.power === "phantom");
+            setPhantom(phantomLook());
             shieldMesh.visible = shield;
             pickups.update(finds.offer, t, 0, 0, true);
             try {
@@ -6398,6 +6427,7 @@
             reviveRemaining -= step;
             omega += (steer() * 3.3 - omega) * Math.min(1, step * 12);
             theta += omega * step;
+            if (!reviveRemaining) resumeBoost();
           } else if (state === "play" && finds.bonus) {
             dz = flyBonus(dt);
           } else if (state === "play") {
@@ -6478,8 +6508,10 @@
               if (previousZ < -4 && o.z >= -4 && finds.breakGate(o)) {
                 o.g.visible = false;
                 pilot.earn("shatter");
-                pickups.shatter(o.z);
-                tape.event("shatter", o.z);
+                // Keep the burst ahead of the ship after a slow frame.
+                const at = Math.min(o.z, -0.5);
+                pickups.shatter(at);
+                tape.event("shatter", at);
                 sfx("shatter");
               }
               if (
@@ -6487,10 +6519,11 @@
                 !o.phased &&
                 state === "play" &&
                 !o.hit &&
-                inv <= 0 &&
                 o.z - dz <= hitDepth &&
                 o.z >= -hitDepth
               ) {
+                // Phantom, and the moment after a shield hit or Rabbit Hole.
+                const safe = inv > 0 || finds.power === "phantom";
                 for (const p of o.parts) {
                   const space = boostRules.clearance(
                     previousZ,
@@ -6501,10 +6534,11 @@
                     p.w + 0.07,
                   );
                   // Skimming a wall is only daring if it could hurt.
-                  if (space >= 0 && finds.power !== "phantom")
+                  if (space >= 0 && !safe)
                     o.near = Math.min(o.near ?? Infinity, space);
                   if (space < 0) {
-                    if (finds.power === "phantom") {
+                    // Passing through a wall is not clearing it.
+                    if (safe) {
                       o.phased = true;
                       break;
                     }
@@ -6600,8 +6634,9 @@
               if (hintTimer <= 0) $("hint").classList.remove("show");
             }
             pickups.update(finds.offer, t, dt, dz, reduceMotion.matches);
-            setPhantom(finds.power === "phantom");
+            setPhantom(phantomLook());
             showPower();
+            warnPhantom();
           }
           // Flight speed follows input instantly. Only the visuals ease in/out.
           const flying = state === "play" && !finds.bonus;
