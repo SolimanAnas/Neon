@@ -1,7 +1,7 @@
 {
-  "version": 79,
+  "version": 80,
   "minApp": 3,
-  "id": "7dba28ab",
+  "id": "b1b94c8a",
   "files": {
     "acid.js": ["b3c3567d21d10f1c91d1616f92fc7ed8c2cb75bdbb6a273b3335a8d46066d5df",16837],
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
@@ -62,7 +62,7 @@
     "assets/ui/wordmark.svg": ["a9805054de7a8609616ef5fe3904dcd31b2eb98b0225e19b0057c161fadff654",1249],
     "assets/ui/worlds.webp": ["df58f648c47a311835b78712ea14b71138d7dc3b4c6e7377c03aff11a0ae014a",82222],
     "atlantis.js": ["ac1a1a79c3951c7b2bb612625a07c3cf69867f84f647e5c1fa31b2aff6257887",25742],
-    "aurora.js": ["85de6774099bc4154a674745c80dace6cba4791e8b190faf4863a4dccc503dcc",16039],
+    "aurora.js": ["51973e652ab2e8df7266ef47449ba5796fa18956c813acd877369ada7e237b6b",17061],
     "badges.js": ["c5fa2f5e714e1205d9dcf2004d2d99af7e25ca327b530fe85530f66323fa1180",3168],
     "boost.js": ["9be52d1f12f179d103417246a6228b7bd281c15feee62d869ba610242b518d1d",9495],
     "challenge.js": ["870bb7cb881d313e05fc2385d4dcb356b905209b24c14f72d251e448c66fdcc2",7815],
