@@ -368,7 +368,7 @@
     // 3. Single batched mesh for canyon mesas, talus aprons, arches, boulders,
     // grounded research stations, solar arrays, comms dishes and beacons.
     const ROCK = 0, GLASS = 1, METAL = 2, LAMP = 3;
-    const HULL = 4, WINDOWS = 5, SHADOW = 6, AMBER = 7, GLOW = 8, SOLAR = 9, PAD = 10;
+    const HULL = 4, WINDOWS = 5, SHADOW = 6, AMBER = 7, GLOW = 8, SOLAR = 9, PAD = 10, ROVER = 11;
     const pos = [], normal = [], uv = [], kinds = [], origin = [];
     let seed = 11, home = 0;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -598,7 +598,7 @@
     }
     rocks.forEach(rock);
 
-    const rubbleCount = lowMemory ? 18 : 54;
+    const rubbleCount = lowMemory ? 13 : 40;
     for (let i = 0; i < rubbleCount; i++) {
       const size = 0.5 + rnd() * rnd() * 2.6, x = (i % 2 ? 1 : -1) * (9.2 + rnd() * 26);
       home = FAR + ((i + rnd()) / rubbleCount) * LOOP;
@@ -606,7 +606,29 @@
       shade(x, home + .3 * size, 1.55 * size, 1.46 * size);
       stack(x, home, size * 2, size * 1.7, [[-0.4, 1.05, 0.12], [size * 0.5, 1, 0.14], [size * 0.95, 0.55, 0.14]], 6);
     }
+    // The survey rover moves as a single rigid assembly in the land batch.
+    // Offset its material IDs to keep the existing panel and lamp shading.
+    function rover([bx,z]) {
+      home = z;
+      const x = Math.sign(bx)*9.05;
+      function box(dx,y,dz,w,h,d,kind) {
+        const ring = t => [[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v]) =>
+          [x+dx+u,GROUND+t,z+dz+v]);
+        join(ring(y),ring(y+h),ROVER+kind);
+        cap(ring(y+h),ROVER+kind);
+      }
+      box(0,.33,0,.66,.47,1.15,HULL);
+      box(0,.8,.42,.46,.47,.51,WINDOWS);
+      box(0,1.27,.42,.51,.09,.57,HULL);
+      box(0,.8,-.6,.058,.98,.058,METAL);
+      box(0,1.78,-.6,.13,.14,.13,AMBER);
+      for (const side of [-1,1]) {
+        box(side*.48,.57,1.15,.11,.16,.05,LAMP);
+        for (const dz of [-.78,.78]) box(side*.68,0,dz,.15,.54,.31,PAD);
+      }
+    }
     bases.forEach((row, i) => {
+      if (i < (lowMemory ? 1 : 3)) rover(row);
       if (!lowMemory || i < 3) base(row, i);
     });
     for (const [x, y, z, anchor] of beacons) {
@@ -637,11 +659,12 @@
     const land = new THREE.Mesh(
       g,
       new THREE.ShaderMaterial({
-        uniforms: { travel },
+        uniforms: { travel, clock },
         defines: lowMemory ? { COMPACT: 1 } : {},
         transparent: true,
         vertexShader: `
           attribute float kind;
+          uniform float clock;
           ${path}
           varying vec3 face, stone, eye;
           varying vec2 cells;
@@ -651,7 +674,12 @@
             stone = position;
             cells = uv;
             what = kind;
-            vec4 p = modelViewMatrix * vec4(carry(position), 1.);
+            vec3 local = position;
+            if (kind >= 11.) {
+              what -= 11.;
+              local.z += 3.6*sin(clock*.54+origin);
+            }
+            vec4 p = modelViewMatrix * vec4(carry(local), 1.);
             eye = p.xyz;
             gl_Position = projectionMatrix * p;
           }`,
@@ -719,6 +747,9 @@
 
             if (what < .5) {
               c = sandstone(n, height, far);
+              float seam = height*1.7 + soft(stone.xz*.48,999.)*1.2;
+              float oxide = smoothstep(.77,.97,sin(seam));
+              c *= 1.-.23*oxide*(1.-smoothstep(18.,63.,far));
               float veil = (1. - smoothstep(0., 5.8, height)) * smoothstep(6., 48., far);
               c = mix(c, vec3(1.06, .38, .13), veil * .36);
             } else if (what < 1.5) {
