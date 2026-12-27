@@ -54,6 +54,14 @@ for (const broken of [
   assert.throws(() => progress.restore(next, broken));
   assert.deepEqual([...next.values], before);
 }
+// A backup from a newer version keeps its progress; only what this version lacks is skipped.
+const newer = storage({ "neonrail-theme": "mars", "neonrail-future": "kept" });
+progress.restore(newer, JSON.stringify({ app: "Neon Rail", version: 1, saves: {
+  ...save, "neonrail-theme": "atlantis", "neonrail-ship": "ufo", "neonrail-level": "warp9", "neonrail-future": "new",
+} }));
+const { "neonrail-theme": _world, "neonrail-ship": _ship, "neonrail-level": _level, ...earned } = save;
+assert.deepEqual(Object.fromEntries(newer.values), { ...earned, "neonrail-future": "kept" });
+assert.throws(() => progress.parse(JSON.stringify({ app: "Neon Rail", version: 1, saves: { "neonrail-theme": "atlantis" } })));
 const sparse = storage({ "neonrail-best": "8.5" });
 progress.restore(next, progress.exportSave(sparse));
 assert.equal(next.getItem("neonrail-pilot-v1"), null);
@@ -67,7 +75,7 @@ limited.setItem = (key, value) => {
 };
 assert.throws(() => progress.restore(limited, backup), /Previous saves were kept/);
 assert.deepEqual(Object.fromEntries(limited.values), { "neonrail-best": "8.5", "sibling-app": "kept" });
-console.log("Progress: all 18 current save keys, exact transfer, sparse restore, validation, sibling isolation and rollback passed.");
+console.log("Progress: all 18 current save keys, exact transfer, sparse restore, newer backups, validation, sibling isolation and rollback passed.");
 
 // Drive the actual Settings transfer handlers with lightweight DOM doubles.
 const vm = require("node:vm");

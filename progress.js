@@ -11,6 +11,8 @@
     "neonrail-sound", "neonrail-music-volume", "neonrail-tilt-sensitivity",
     "neonrail-nickname",
   ]);
+  // Selections only: an unknown one falls back to the default, so it never blocks a restore.
+  const choices = ["neonrail-level", "neonrail-theme", "neonrail-ship"];
   const maxLength = 65536;
   const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   const count = (value) => Number.isSafeInteger(value) && value >= 0;
@@ -69,7 +71,10 @@
     try { backup = JSON.parse(text); } catch { throw Error("Invalid backup. Use a Neon Rail backup."); }
     if (!object(backup) || backup.app !== "Neon Rail" || backup.version !== 1 || !object(backup.saves))
       throw Error("Unsupported Neon Rail backup.");
-    const entries = Object.entries(backup.saves);
+    // A newer version may have worlds, ships or settings this one lacks. Skip those, keep the progress.
+    const entries = Object.entries(backup.saves).filter(([key, value]) => keys.includes(key)
+      ? !(choices.includes(key) && typeof value === "string" && !valid(key, value))
+      : !key.startsWith("neonrail-"));
     if (!entries.length || entries.some(([key, value]) => !keys.includes(key) || !valid(key, value)))
       throw Error("Backup has missing or invalid save data.");
     return Object.fromEntries(entries);

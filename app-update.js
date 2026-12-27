@@ -1,0 +1,175 @@
+/*
+ * "Check for updates" inside the Android app. In a browser this file does nothing.
+ * The app holds the whole game, so it always starts offline. An update copies
+ * the website's current version into a new folder, checks every file, and only
+ * then switches to it. MainActivity goes back to the last version that worked
+ * if the new one never reports that it started.
+ */
+(function (root) {
+  "use strict";
+  const capacitor = root.Capacitor;
+  if (capacitor?.isNativePlatform?.() !== true) return;
+  const { App, Filesystem, WebView } = capacitor.Plugins;
+  const site = "https://solimananas.github.io/Neon/";
+  const list = "app-files.json";
+  const directory = "DATA", home = "web", trial = "web/trial";
+  const chunk = 256 * 1024;
+  const byId = (id) => document.getElementById(id);
+  const button = byId("checkUpdate"), feedback = byId("updateFeedback"), menu = byId("menu");
+  if (!button || !WebView || !Filesystem) return;
+
+  const fail = (message) => { throw new Error(message); };
+  const safePath = /^(?!.*\.\.)[\w-][\w./-]*\.\w+$/;
+  function checkList(data) {
+    const files = Object.entries(data?.files ?? {});
+    if (!Number.isSafeInteger(data?.version) || !Number.isSafeInteger(data.minApp) || !/^[0-9a-f]{8}$/.test(data.id) ||
+      !data.files["index.html"] || !files.every(([path, file]) => safePath.test(path) && Array.isArray(file) &&
+        /^[0-9a-f]{64}$/.test(file[0]) && Number.isSafeInteger(file[1]) && file[1] >= 0))
+      fail("Bad file list");
+    return data;
+  }
+  async function read(address, options) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 60000);
+    try {
+      const response = await fetch(address, { ...options, signal: stop.signal });
+      if (!response.ok) fail("Status " + response.status);
+      return await response.arrayBuffer();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  const json = async (address, options) =>
+    checkList(JSON.parse(new TextDecoder().decode(await read(address, options))));
+  const online = { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" };
+  async function matches(data, [hash, size]) {
+    if (data.byteLength !== size) return false;
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+    return [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("") === hash;
+  }
+  function base64(data) {
+    let text = "";
+    for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192));
+    return btoa(text);
+  }
+  async function write(path, data) {
+    const bytes = new Uint8Array(data);
+    await Filesystem.writeFile({ path, directory, data: base64(bytes.subarray(0, chunk)) });
+    for (let at = chunk; at < bytes.length; at += chunk)
+      await Filesystem.appendFile({ path, directory, data: base64(bytes.subarray(at, at + chunk)) });
+    if ((await Filesystem.stat({ path, directory })).size !== bytes.length) fail("Incomplete file");
+  }
+  // Android ends a folder's address with "/".
+  const plain = (address) => decodeURIComponent(address.replace(/^file:\/\//, "")).replace(/\/+$/, "");
+  const remove = (path) => Filesystem.rmdir({ path, directory, recursive: true }).catch(() => {});
+
+  // ---------- a new version reports that it works ----------
+  const name = (next) => `v${next.version}-${next.id}`;
+  async function started() {
+    if (!root.NeonGameReady) return;
+    await Filesystem.deleteFile({ path: trial, directory }).catch(() => {});
+    const path = plain((await WebView.getServerBasePath()).path || "");
+    const { files } = await Filesystem.readdir({ path: home, directory }).catch(() => ({ files: [] }));
+    for (const file of files)
+      if (/^v\d+-/.test(file.name) && !path.endsWith("/" + file.name)) await remove(home + "/" + file.name);
+  }
+  let settled = Promise.resolve();
+  const settle = () => { settled = new Promise((done) => setTimeout(done, 3000)).then(started).catch(() => {}); };
+  if (document.readyState === "complete") settle();
+  else root.addEventListener("load", settle, { once: true });
+
+  // ---------- check, download, switch ----------
+  let found = null, busy = false;
+  const say = (text) => { feedback.textContent = text; };
+  const changes = (mine, next) =>
+    Object.entries(next.files).filter(([path, [hash]]) => mine.files[path]?.[0] !== hash);
+  async function look() {
+    say("Checking for updates…");
+    let next, mine;
+    try {
+      next = await json(site + list + "?t=" + Date.now(), online);
+      mine = await json("./" + list, { cache: "no-store" });
+    } catch {
+      return say("Couldn’t check for updates. Check your connection.");
+    }
+    const changed = changes(mine, next);
+    if (next.version < mine.version || !changed.length) return say("You’re up to date.");
+    if (Number((await App.getInfo()).build) < next.minApp)
+      return say("Update Neon Rail in Google Play first.");
+    found = { next, mine };
+    const size = changed.reduce((sum, [, file]) => sum + file[1], 0) / 1048576;
+    button.textContent = `Update now · ${Math.max(0.1, size).toFixed(1)} MB`;
+    say("A new version is ready.");
+  }
+  async function install({ next, mine }) {
+    await settled; // the clean-up after a start must not touch the new folder
+    const folder = home + "/" + name(next);
+    const total = changes(mine, next).reduce((sum, [, file]) => sum + file[1], 0) || 1;
+    let done = 0;
+    say("Downloading update… 0%");
+    try {
+      await remove(folder);
+      // One at a time: Android fails when two files create the same folder at once.
+      const folders = new Set(Object.keys(next.files).map((path) => (folder + "/" + path).replace(/\/[^/]*$/, "")));
+      for (const path of [...folders].sort()) await Filesystem.mkdir({ path, directory, recursive: true });
+      const waiting = Object.entries(next.files);
+      const work = async () => {
+        for (let item; (item = waiting.shift()); ) {
+          const [path, file] = item;
+          const same = mine.files[path]?.[0] === file[0];
+          let data = same ? await read("./" + path).catch(() => null) : null;
+          if (!data || !(await matches(data, file))) {
+            data = await read(site + path + "?v=" + file[0].slice(0, 12), online);
+            if (!(await matches(data, file))) fail("Changed file: " + path);
+          }
+          await write(folder + "/" + path, data);
+          if (!same) say(`Downloading update… ${Math.min(99, Math.floor(((done += file[1]) / total) * 100))}%`);
+        }
+      };
+      const results = await Promise.allSettled([work(), work(), work(), work()]);
+      const broken = results.find((result) => result.status === "rejected");
+      if (broken) throw broken.reason;
+      await write(folder + "/" + list, new TextEncoder().encode(JSON.stringify(next)));
+    } catch (error) {
+      await remove(folder);
+      throw error;
+    }
+    return folder;
+  }
+  const atMenu = () => !menu.classList.contains("hide");
+  const menuOpen = () => atMenu() ? Promise.resolve() : new Promise((done) => {
+    const watch = new MutationObserver(() => { if (atMenu()) { watch.disconnect(); done(); } });
+    watch.observe(menu, { attributes: true, attributeFilter: ["class"] });
+  });
+  async function change(folder) {
+    const path = plain((await Filesystem.getUri({ path: folder, directory })).uri);
+    const before = plain((await WebView.getServerBasePath()).path || "");
+    await menuOpen(); // never interrupt a run
+    byId("play").disabled = true;
+    say("Updating…");
+    await Filesystem.writeFile({
+      path: trial, directory, recursive: true, encoding: "utf8",
+      data: path + "\n" + (before.startsWith("/") ? before : ""),
+    });
+    // The page goes away after the first call, so do not wait between the two.
+    WebView.setServerBasePath({ path });
+    WebView.persistServerBasePath();
+  }
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    if (busy) return;
+    busy = button.disabled = true;
+    try {
+      if (found) await change(await install(found));
+      else await look();
+    } catch (error) {
+      console.warn("Update failed:", error);
+      byId("play").disabled = false;
+      found = null;
+      button.textContent = "Check for updates";
+      say("The update didn’t finish. Your current version still works.");
+    } finally {
+      busy = button.disabled = false;
+    }
+  });
+})(window);

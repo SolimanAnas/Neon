@@ -253,7 +253,7 @@ Play moves the selected ship from above the button to its flight position. Reduc
 
 Serve over HTTPS or localhost. Once the game has loaded online, the service worker can serve it offline. It caches core models, effects and scenery during installation. The game checks for updates automatically and offers a manual check in Settings. A ready update appears only at the menu. Choose Update to switch versions and reload, or Later to keep playing.
 
-Increment the cache version in `sw.js` with each release and deploy it alongside the changed files. Include new startup dependencies in the worker's file list. A browser still running a version without the update prompt may need all game tabs and installed windows closed once to activate this release.
+Increment the cache version in `sw.js` with each release and deploy it alongside the changed files. Include new startup dependencies in the worker's file list. Then run `node scripts/app-files.js`: it rewrites `app-files.json`, the list the Android app's "Check for updates" button uses. CI fails when that list is out of date. Raise `minApp` in that script when a change needs a newer Android app. A browser still running a version without the update prompt may need all game tabs and installed windows closed once to activate this release.
 
 ### Google Play
 

@@ -41,3 +41,5 @@ jobs:
           node scripts/check-replay.js
           node scripts/check-wreck.js
           node scripts/check-lang.js
+          node scripts/check-app-update.js
+          node scripts/app-files.js --check

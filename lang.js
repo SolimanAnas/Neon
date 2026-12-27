@@ -168,6 +168,8 @@
     "Update unavailable. Try again later.": "التحديث غير متاح. حاول لاحقًا.", "Checking for updates…": "جارٍ البحث عن تحديثات…",
     "Downloading update…": "جارٍ تنزيل التحديث…", "You’re up to date.": "لديك أحدث إصدار.",
     "Couldn’t check for updates. Check your connection.": "تعذّر البحث عن تحديثات. تأكد من الاتصال.",
+    "Update Neon Rail in Google Play first.": "حدّث Neon Rail من Google Play أولًا.",
+    "The update didn’t finish. Your current version still works.": "لم يكتمل التحديث. نسختك الحالية ما زالت تعمل.",
   };
   // 1, 2, 3-10 and 11+ take different forms in Arabic.
   const count = (one, two, few, many) => (n) => {
@@ -195,6 +197,7 @@
     ["Log 60 seconds without time or wall assists in one run to unlock {x}.", "اصمد 60 ثانية دون إبطاء أو عبور جدران في جولة واحدة لتفتح «{0}»."],
     ["Clear {n} gates in one {x} run. Best: {n} gates.", (n, x, best) => `اعبر ${gates(n)} في جولة «${x}» واحدة. أفضل نتيجة: ${gates(best)}.`],
     ["Clear {n} gates in one run to unlock {x}.", (n, x) => `اعبر ${gates(n)} في جولة واحدة لتفتح «${x}».`],
+    ["Update now · {n} MB", "حدّث الآن · {0} م.ب"], ["Downloading update… {n}%", "جارٍ تنزيل التحديث… {0}%"],
     ["Next world: {x}", "العالم التالي: {0}"],
     ["Reach rank {n} to unlock {x}.", "صل إلى الرتبة {0} لتفتح {1}."],
     ["Reach rank {n}", "صل إلى الرتبة {0}"],
