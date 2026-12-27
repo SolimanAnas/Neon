@@ -628,6 +628,12 @@
         margin: 6px 0 14px;
         opacity: 0.9;
       }
+      #testerRetry:not([hidden]) {
+        display: block;
+        margin-top: 8px;
+        color: #56efff;
+        text-decoration: underline;
+      }
       .keys {
         margin: 14px 0 0;
         font-size: 13px;
@@ -1771,6 +1777,7 @@
             <span>Menu</span>
           </button>
         </div>
+        <a id="testerRetry" class="sub" href="testers.html#install" data-ar="testers-ar.html#install" hidden>Ready to install? Retry Google Play</a>
       </div>
     </div>
 
@@ -1846,6 +1853,7 @@
     <script src="lang.js"></script>
     <script src="native.js"></script>
     <script src="gamepad.js"></script>
+    <script src="tester-flow.js"></script>
     <script src="vendor/three.min.js"></script>
     <script src="obstacles.js"></script>
     <script src="levels.js"></script>
@@ -3405,6 +3413,8 @@
           // A locked model may be visible, but only the equipped model flies.
           if (state === "menu") previewCraft(shipKey);
           hangar.begin();
+          window.NeonTesterFlow?.beginRun();
+          $("testerRetry").hidden = true;
           lifeStart = 0;
           launchZ = state === "menu" && !reduceMotion.matches ? menuZ : 0;
           launchLift = launchZ ? menuLift : 0;
@@ -3643,6 +3653,7 @@
           crashOverlayTimer = setTimeout(() => {
             if (state !== "dead") return;
             $("over").classList.remove("hide");
+            $("testerRetry").hidden = !window.NeonTesterFlow?.afterRun(!$("joinTest").hidden);
             countUp();
             const ranked = pilot.status().rank > pilot.summary().before;
             ui(ranked ? "rank" : $("newbest").textContent ? "target" : "result");

@@ -265,3 +265,48 @@ footer {
     break-inside: avoid;
   }
 }
+
+/* Test-pilot onboarding: visible, honest progress and a fallback without leaving the test. */
+.tester-status {
+  padding: .85rem 1rem;
+  border: 1px solid #365b76;
+  border-radius: 12px;
+  color: var(--cyan);
+  background: #0d2038;
+  font-weight: 700;
+}
+.tester-confirm {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin-top: .8rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.tester-confirm input {
+  appearance: auto;
+  flex: 0 0 auto;
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--cyan);
+}
+.tester-confirm[hidden], .tester-status[hidden] { display: none; }
+.tester-wait {
+  display: block;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #365b76;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #102338, #11192d);
+}
+.tester-wait h3 { margin: 0; color: #f6f8ff; }
+.tester-wait .tester-play {
+  background: transparent;
+  color: var(--cyan);
+  border: 1px solid var(--cyan);
+}
+.tester-wait .tester-note { font-size: .9rem; }
+@media (max-width: 420px) {
+  .tester-wait { padding: .85rem; }
+  .steps .step { max-width: 100%; text-align: center; padding-inline: 1rem; }
+}
