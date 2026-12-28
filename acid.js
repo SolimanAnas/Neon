@@ -48,11 +48,11 @@
     vec3 sky(vec3 d) {
       vec2 p = d.xy / max(.1,-d.z);
       float haze = exp(-max(0.,d.y)*6.);
-      vec3 c = mix(vec3(.047,.013,.15),vec3(.48,.18,.74),haze);
-      c += vec3(.54,.44,.07)*exp(-abs(d.y-.035)*14.);
+      vec3 c = mix(vec3(.018,.02,.069),vec3(.23,.12,.4),haze);
+      c += vec3(.46,.54,.15)*exp(-abs(d.y-.043)*11.);
       vec2 drift = p*vec2(4.3,8.) + vec2(clock*.025,0.);
-      float vapour = clouds(drift + 1.4*valueNoise(drift*1.2));
-      c += vec3(.25,.09,.46)*smoothstep(.32,.77,vapour);
+      float vapour = .64*valueNoise(drift) + .36*valueNoise(drift*2.3);
+      c += vec3(.22,.076,.31)*smoothstep(.32,.77,vapour);
       c += vec3(.83,.68,1.)*texture2D(noiseMap,p*1.7).b*(1.-haze);
 
       // An off-centre occultation, with a narrow crescent and a turbulent corona.
@@ -61,7 +61,7 @@
       float disc = length(q-vec2(.044,-.026));
       float edge = abs(disc-1.);
       float flare = exp(-edge*4.6);
-      float corona = valueNoise(q*5. - clock*.08) + .38*valueNoise(q*17.);
+      float corona = valueNoise(q*5. - clock*.08)+.18;
       c += vec3(.47,1.,.025) * flare * (.36+.74*corona);
       c += vec3(.26,.44,.02)*exp(-edge*1.9);
       c = mix(c,vec3(.99,1.,.74),1.-smoothstep(1.,1.025,r));
@@ -73,6 +73,15 @@
       c = mix(c,vec3(.54,.26,.78),.38*smoothstep(.63,.84,vapour));
 
       // Process stacks in the haze, behind the moving plant.
+      // A second bank of cooling stacks in the yellow inversion layer.
+      float plant = p.x*10.;
+      float width = abs(fract(plant)-.5);
+      float height = .06+.114*valueNoise(vec2(floor(plant),17.));
+      float taper = .13+.13*abs(p.y/height-.72);
+      if (width<taper && p.y<height) {
+        vec3 stack = vec3(.154,.12,.205)+vec3(.22,.21,.084)*exp(-p.y*14.);
+        c=mix(c,stack,.77);
+      }
       float u = p.x*38.;
       float id = floor(u);
       float h = .025 + .083*valueNoise(vec2(id,7.));
@@ -80,7 +89,7 @@
       h *= .46+.54*smoothstep(.02,.25,abs(p.x));
       float windows = step(.66,fract(p.y*140.))*step(.4,fract(u*3.))*
         step(.64,valueNoise(vec2(floor(u*3.),floor(p.y*140.))));
-      vec3 distant = vec3(.145,.075,.25) + vec3(.12,.075,.17)*exp(-p.y*20.);
+      vec3 distant = vec3(.065,.045,.118) + vec3(.092,.082,.115)*exp(-p.y*20.);
       distant += vec3(.48,.22,.08)*windows;
       return mix(distant,c,smoothstep(h-.002,h+.002,p.y));
     }
@@ -95,14 +104,14 @@
       vec2 warp = vec2(valueNoise(p+vec2(t,0.)),valueNoise(p*2.-t));
       float swirl = valueNoise(p+warp*1.3+t);
       float foam = 1.-smoothstep(.015,.15,abs(swirl-.52));
-      float current = valueNoise(p*3.+warp*2.-t);
+      float current = .35*warp.x+.65*warp.y;
       float nearWater = smoothstep(.042,.31,h);
       float bank = smoothstep(3.,13.,abs(hit.x)+warp.x);
       float outlet = length(vec2(abs(hit.x)-8.58, mod(z+22.-10.*sign(hit.x),40.)-20.));
       float spread = exp(-outlet*.43);
       float crest = .5+.5*sin(outlet*7.-clock*3.+warp.x*3.);
       vec3 c = mix(vec3(.028,.018,.092),vec3(.056,.096,.065),bank);
-      c += vec3(.18,.075,.34)*(1.-nearWater);
+      c += vec3(.098,.059,.16)*(1.-nearWater);
       c += lime*(.12*warp.y+.49*foam*current+.08*swirl)*nearWater*(.43+.72*bank);
       // Broken foam rings and gas bubbles cling to the outfalls.
       vec2 cell = fract(p*8.+warp*.6)-.5;
@@ -111,8 +120,10 @@
       c += vec3(.72,.93,.34)*nearWater*spread*(bubble+.83*foam+pow(crest,8.)*.64);
       float wake = abs(abs(hit.x)-8.58 + .53*(warp.y-.5));
       c += lime * exp(-wake*1.8)*spread*.35;
-      c += vec3(.35,.14,.70)*pow(warp.x,4.) + lime*.2*bank*current;
-      return mix(vec3(.265,.15,.42),c,smoothstep(.01,.095,h));
+      float reflection = abs(mod(z+20.+10.*sign(hit.x),40.)-20.+warp.y*1.6);
+      c += vec3(.15,.11,.34)*pow(warp.x,4.) + lime*bank*current*.11;
+      c += vec3(.75,.48,.14)*exp(-reflection*.93)*bank*current;
+      return mix(vec3(.15,.115,.216),c,smoothstep(.01,.095,h));
     }
     void main() {
       vec3 d = normalize(ray);
@@ -162,7 +173,7 @@
       [1.4,5.3],[3.1,5.3,black],[3.35,5.36,acid],[4.4,5.1,steel,STRIPES],
       [4.7,5.1,black],[5.6,4.94,steel,WINDOWS],[8,4.15,steel,SHELL],
       [11,3.48,steel,SHELL],[14,3.12,steel,SHELL],[16,3.08,steel,SHELL],
-      [18.7,3.35,steel,SHELL],[19,3.48,violet],[19.8,3.58,black],
+      [18.7,3.56,steel,SHELL],[19,3.88,amber],[19.8,3.78,black],
       [20.1,3.62,acid],[20.5,3.65,black],[20.5,3.24,steel],[19.5,3.14,acid],
     ];
     const tank = [
@@ -178,7 +189,7 @@
       [15.5,.72,amber],[18,.7,black],[18.25,.71,acid],
     ];
     function pipe(side,z) {
-      const n = lowMemory ? 6 : 10;
+      const n = lowMemory ? 5 : 8;
       let previous;
       // An outlet from the service deck with a flanged elbow and falling stream.
       function section(x,y,r,turn,hex,kind) {
@@ -206,7 +217,7 @@
       origin = -14-i*20;
       const x = side*(i%3 ? 16.2 : 17.5);
       const scale = [1,.87,1.12,.76,1.24,1,.84,1.11][i];
-      const n = lowMemory ? 8 : 12;
+      const n = lowMemory ? 7 : 11;
       stack(x,origin,[[0,7.3],[.23,7.3,acid],[1.55,7.3,black],
         [1.84,7.2,violet],[2,7.1,steel],[2,.01,steel]],n);
       const condenser = i === 1 || i === 4 || i === 7;
@@ -225,6 +236,20 @@
         stack(gx,gz,[[3.85,.05],[4.3,1.15,black],[5.15,1.72,steel,RIBS],[5.75,1.84,steel,RIBS],
           [5.95,1.86,acid],[6.75,1.66,steel,SHELL],[7.55,1.08,steel],[8,.05,black]],8);
       }
+      // An exposed service lift stands against the cooling shell. Two
+      // diagonals and the catwalk share the same wrap anchor as the tank.
+      const front=origin+3.15, top=(condenser?10:14)*scale;
+      const post=dx=>side*(Math.abs(x)-dx);
+      const beam=(a,b,c,d,r,color)=>{
+        const bottom=ring(post(a),b,front,r,4);
+        const upper=ring(post(c),d,front,r,4);
+        join(bottom,upper,color);
+      };
+      beam(4.95,2,4.95,top,.29,steel);
+      beam(3.45,2,4.95,top*.63,.18,amber);
+      beam(4.95,top*.63,2.8,top,.18,steel);
+      join(ring(post(5.31),top,front,.39,4,Math.PI/2),
+        ring(post(.9),top,front,.39,4,Math.PI/2),steel,WINDOWS);
       pipe(side,origin+2);
       if (!condenser) vents.push([x,20.5*scale,origin,scale]);
     }
@@ -328,7 +353,7 @@
         float drift = v.x - h*.26 + .19*(cloud-.5);
         float density = (1.-smoothstep(.28,.45+h*.55,abs(drift))) *
           (1.-smoothstep(.2,1.,h)) * smoothstep(.01,.74,cloud);
-        vec3 fumes = mix(vec3(.72,1.,.21),vec3(.43,.22,.65),smoothstep(.04,.65,h));
+        vec3 fumes = mix(vec3(.66,.79,.32),vec3(.43,.22,.65),smoothstep(.04,.65,h));
         gl_FragColor = vec4(fumes,density*(1.-fog)*.95);
       #else
         vec3 c = base;
@@ -352,7 +377,7 @@
         } else if (tag.y > 4.5) {
           float grime = valueNoise(vec2(v.x*61.,point.y*.62));
           c *= .54+.65*grime;
-          c += vec3(.33,.11,.015)*smoothstep(.63,.91,grime);
+          c += vec3(.27,.106,.026)*smoothstep(.63,.91,grime);
           float part = fract(v.x*32.);
           float seam = 1.-smoothstep(.0,.05,min(v.y,1.-v.y));
           float rib = 1.-smoothstep(.04,.19+aa*13.,abs(part-.5));
@@ -374,7 +399,7 @@
           }
         } else if (tag.y > .5 && tag.y < 1.5) {
           float rib = abs(fract(v.x*32.)-.5);
-          c += vec3(.19,.12,.36)*(.6+.4*sin(a*4.))*(1.-smoothstep(.05,.19,rib));
+          c += vec3(.17,.14,.21)*(.6+.4*sin(a*4.))*(1.-smoothstep(.05,.19,rib));
           c += vec3(.14,.065,.22)*smoothstep(4.,17.,point.y);
         } else if (tag.y > 1.5 && tag.y < 2.5) {
           float hazard = sin((v.x*28.-v.y*.54)*6.283185);
@@ -386,7 +411,7 @@
           float pane = smoothstep(.0,.25,fract(v.x*34.))*step(.13,v.y)*step(v.y,.87);
           c = mix(c,vec3(1.,.57,.18),pane*(.59+.26*sin(a*13.)+.15*sin(clock*3.+tag.x)));
         }
-        c += vec3(.46,.18,.86)*pow(max(0.,cos(a+.29)),12.)*.29;
+        c += vec3(.43,.29,.18)*pow(max(0.,cos(a+.29)),12.)*.29;
         c += lime*.21*exp(-v.y*4.)*step(tag.y,.5);
         c += lime * .31 * exp(-max(0.,point.y-(${LEVEL.toFixed(1)}))*.86);
         gl_FragColor = vec4(mix(c,mist,fog*.9),1.);
