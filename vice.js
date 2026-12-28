@@ -4,6 +4,7 @@
   "use strict";
 
   const LOOP = 168, WATER = -5.4;
+  const HUB_X = -17, HUB_Y = 18, RADIUS = "9.8", FIXED = 999;
   const noise = `
     float hash(vec2 p) {
       vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
@@ -27,8 +28,8 @@
     vec3 sky(vec2 p) {
       float h = p.y;
       vec3 c = mix(vec3(1., .73, .51), vec3(.95, .407, .48), smoothstep(.01, .23, h));
-      c = mix(c, vec3(.305, .233, .485), smoothstep(.16, .45, h));
-      c = mix(c, vec3(.042, .065, .22), smoothstep(.36, .71, h));
+      c = mix(c, vec3(.36, .22, .52), smoothstep(.16, .42, h));
+      c = mix(c, vec3(.015, .17, .29), smoothstep(.34, .68, h));
       float r = length(p - SUN);
       c += vec3(.31, .18, .035) * exp(-5.2 * r);
       c += vec3(.29, .30, .09) * exp(-26. * abs(r - .079));
@@ -117,7 +118,7 @@
   const vertex = `
     attribute vec3 tint;
     attribute vec2 tag;
-    uniform float travel;
+    uniform float travel, clock;
     varying vec3 colour;
     varying vec2 st;
     varying float kind, depth, distanceToWrap;
@@ -125,10 +126,21 @@
     void main() {
       vec3 p = position;
       distanceToWrap = mod(tag.x + travel + 131., ${LOOP}.0);
-      p.z += distanceToWrap - 131. - tag.x;
+      // Tags past the loop are fixed landmarks: they never stream or fade.
+      if (tag.x > 500.) distanceToWrap = 100.;
+      else p.z += distanceToWrap - 131. - tag.x;
       st = uv;
       kind = tag.y;
-      depth = -p.z;
+      if (kind < -.5) {
+        // The wheel's frame turns about its hub; cabins stay upright.
+        float spin = clock * .11;
+        if (kind > -1.5) {
+          vec2 arm = p.xy - vec2(${HUB_X}., ${HUB_Y}.);
+          p.xy = vec2(${HUB_X}., ${HUB_Y}.) + arm * cos(spin) + vec2(-arm.y, arm.x) * sin(spin);
+        } else p.xy += ${RADIUS} * (vec2(cos(uv.x + spin), sin(uv.x + spin)) - vec2(cos(uv.x), sin(uv.x)));
+      }
+      // The landmark also sits in less haze than the streaming quay.
+      depth = tag.x > 500. ? 48. : -p.z;
       place = p;
       #ifdef MIRROR
         p.y = 2. * ${WATER} - p.y;
@@ -468,6 +480,55 @@
         if (!lowMemory && i % 3 === 0) palm(side * 11.7, z - 3.4, 8 + random() * 2, .67);
       }
     }
+
+    function wheel(z) {
+      origin = FIXED;
+      const R = +RADIUS, rim = lowMemory ? 18 : 36, spokes = lowMemory ? 9 : 18;
+      const at = (r, a, dz = 0) => [HUB_X + r * Math.cos(a), HUB_Y + r * Math.sin(a), z + dz];
+      const bar = (a, b, width, colour, kind) => {
+        const dx = b[0] - a[0], dy = b[1] - a[1], s = width / 2 / Math.hypot(dx, dy);
+        quad([a[0] + dy * s, a[1] - dx * s, a[2]], [b[0] + dy * s, b[1] - dx * s, b[2]],
+          [b[0] - dy * s, b[1] + dx * s, b[2]], [a[0] - dy * s, a[1] + dx * s, a[2]], colour, 1, kind);
+      };
+      // A-frame legs and the pier it stands on stay still.
+      for (const side of [-1, 1]) {
+        bar([HUB_X + side * 6.5, WATER, z - .2], [HUB_X, HUB_Y, z - .2], .8, 0x3a2150, 0);
+        bar([HUB_X + side * 6.2, WATER, z - .15], [HUB_X - side * .35, HUB_Y, z - .15], .16, gold, 0);
+      }
+      block(HUB_X, WATER, z, 17.4, 1.5, 3, 0x3c355c);
+      block(HUB_X, WATER + 1.5, z, 17.6, .24, 3.2, pink, 0, true);
+      for (let i = 0; i < rim; i++) {
+        const a = i * 2 * Math.PI / rim, b = (i + 1) * 2 * Math.PI / rim;
+        const tube = Math.floor(i / (rim / 6)) % 2 ? aqua : pink;
+        // A dark steel rim carries the neon, so it reads against the sun.
+        bar(at(R, a), at(R, b), .95, 0x35204f, -1);
+        bar(at(R + .12, a, .05), at(R + .12, b, .05), .3, tube, -1);
+        bar(at(R - 1.45, a), at(R - 1.45, b), .34, 0x4d2c62, -1);
+      }
+      for (let i = 0; i < spokes; i++) {
+        const a = i * 2 * Math.PI / spokes;
+        bar(at(.5, a), at(R, a), .24, i % 3 ? 0x6a3a70 : gold, -1);
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4, b = a + Math.PI / 4;
+        quad(at(0, a, .1), at(1.5, a, .1), at(1.5, b, .1), at(0, b, .1), gold, 1, -1);
+      }
+      const cabins = lowMemory ? 9 : 12;
+      for (let i = 0; i < cabins; i++) {
+        const a = i * 2 * Math.PI / cabins, [x, y] = at(R, a);
+        const pane = (w, top, bottom, colour) => {
+          quad([x - w, y - bottom, z + .2], [x + w, y - bottom, z + .2],
+            [x + w, y - top, z + .2], [x - w, y - top, z + .2], colour, 1, -2);
+          for (let k = 0; k < 4; k++) uv[uv.length - 8 + 2 * k] = a;
+        };
+        pane(.82, .25, 1.75, 0x3b2458);
+        if (!lowMemory) {
+          pane(.92, .05, .42, i % 2 ? pink : aqua);
+          pane(.6, .7, 1.22, gold);
+        }
+      }
+    }
+    wheel(-100);
 
     const geometry = new THREE.BufferGeometry();
     for (const [name, data, size] of [["position", pos, 3], ["uv", uv, 2], ["tag", tag, 2]])
