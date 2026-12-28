@@ -12,8 +12,9 @@
 
   // v1 and v2 retain the original pickup layout. From v3 on, the version is
   // the rules version (with or without a ghost): v3 has the revised pickups,
-  // v4 the more varied power-ups. Don't invalidate existing links.
-  const VERSION = 4;
+  // v4 the more varied power-ups, v5 paying Boost lanes. Don't invalidate
+  // existing links. The Daily Rail stays on v4, where lanes are only shown.
+  const VERSION = 5;
   const OLDEST = 1;
   const BALANCED_DAY = 20815; // 28 December 2026, first complete day on new rules
   const VARIED_DAY = 20817; // 30 December 2026, once the update has spread

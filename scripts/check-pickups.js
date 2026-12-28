@@ -98,10 +98,12 @@ if (varied) for (const [key,n] of Object.entries(kinds))
 console.log("Pickup rules v"+rules+" digest", signature, {count,gems,hearts,warps}, kinds);
 assert.equal(signature,fingerprint,"v"+rules+" course fingerprint");
 }
-// Version 3 is kept for links already sent; new runs use version 4.
+// Versions 3 and 4 are kept for links already sent. New runs use version 5,
+// which has the course of version 4 and paying Boost lanes.
 audit(3,"68ea5aebb9935197");
 audit(4,"af33f647b3550ac9");
-assert.equal(C.RULES,4);
+audit(5,"af33f647b3550ac9");
+assert.equal(C.RULES,5);
 assert.deepEqual(V.shieldAfterHit(5),{shield:true,gems:0});
 assert.deepEqual(V.shieldAfterHit(4),{shield:false,gems:4});
 assert.equal(V.magnetRange(10),12);

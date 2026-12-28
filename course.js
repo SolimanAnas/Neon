@@ -10,6 +10,7 @@
  * the layouts, scripts/check-challenge.js fails. Keep the older planners
  * byte-for-byte equivalent for v1/v2 and v3 links; new layouts use v4, which
  * has the same gates as v3 but other power-ups, and so a few moved hearts.
+ * v5 is the v4 course with Boost lanes that pay (lanes.js).
  */
 (function (root) {
   "use strict";
@@ -39,9 +40,10 @@
     return secs;
   }
 
-  const RULES = 4;
+  const RULES = 5;
   const BALANCED = 3; // reachable pickups, spaced hearts and timely Warps
   const VARIED = 4; // Warp about once a minute; the others take turns
+  const LANES = 5; // same course as v4, but Boost lanes pay
   const MIN_POWER_GAP = 16;
   const WARP_INTERVAL = 35;
   const VARIED_WARP_INTERVAL = 55;
@@ -247,14 +249,14 @@
       previous = gate;
       return gate;
     }
-    return { seed, rules: varied ? VARIED : balanced ? BALANCED : 2, next };
+    return { seed, rules: rules >= LANES ? LANES : varied ? VARIED : balanced ? BALANCED : 2, next };
   }
 
   // A spinner's angle depends only on where it is, never on when it loaded.
   const rotation = (gate, z) =>
     gate.spin ? gate.rot + (gate.spin * (z - SPAWN_Z)) / gate.pace : 0;
 
-  const api = { RULES, SPAWN_Z, MIN_POWER_GAP, WARP_INTERVAL, VARIED_WARP_INTERVAL, EARLY, create, rotation, travel, mulberry32, openAngles, turnBudget, gemPlacement, warpEligible };
+  const api = { RULES, LANES, SPAWN_Z, MIN_POWER_GAP, WARP_INTERVAL, VARIED_WARP_INTERVAL, EARLY, create, rotation, travel, mulberry32, openAngles, turnBudget, gemPlacement, warpEligible };
   if (node) module.exports = api;
   else root.NeonCourse = api;
 })(globalThis);

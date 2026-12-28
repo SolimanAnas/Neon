@@ -1371,6 +1371,7 @@
     <div class="hud" id="hint"></div>
     <div class="hud" id="powerHud" hidden></div>
     <div class="hud" id="closeCall" aria-hidden="true"></div>
+    <div class="hud" id="laneCue" aria-hidden="true"><b>BOOST NOW</b><small></small></div>
     <dialog id="vault" aria-labelledby="vaultTitle">
       <header>
         <h2 id="vaultTitle">Vault</h2>
@@ -1644,6 +1645,7 @@
           </button>
       <h3>How to play</h3>
       <p>Hold one side to steer. Hold both sides for 2× speed. Lift either finger to stop. Boost again immediately. On a keyboard, use ← → to steer and hold B or Space to boost.</p>
+      <p>Glowing blue arrows mark a Boost lane, a safe straight line. Steer onto it, then hold Boost for bonus points. Every third lane adds a gem towards your shield.</p>
       <p>With a controller, steer with the left stick or D-pad and hold R2 or RT to Boost. Options or Menu pauses.</p>
       <p>Collect a heart to continue after a crash. Five gems give you a shield.</p>
       <label for="homeSensitivity">Tilt sensitivity <output id="homeValue" for="homeSensitivity"></output></label>
@@ -1870,6 +1872,7 @@
     <script src="vault.js"></script>
     <script src="vault-view.js"></script>
     <script src="course.js"></script>
+    <script src="lanes.js"></script>
     <script src="ghost.js"></script>
     <script src="challenge.js"></script>
     <script src="share.js"></script>
@@ -2245,6 +2248,7 @@
           !window.NeonHangar ||
           !window.NeonBadges ||
           !window.NeonPaint ||
+          !window.NeonLanes ||
           !boostRules
         ) {
           showStartupError(
@@ -2748,10 +2752,12 @@
         function awardPoint(obstacle, crossedAt) {
           if (!vaultRules.canScoreGate(obstacle)) return;
           obstacle.counted = true;
-          if (!obstacle.hit) pilot.earn("gates", boostRun.active(crossedAt));
+          // A tap at the gate is not enough: Boost at least half the way to it.
+          const boosted = boostRun.active(crossedAt) && laneRun.held(obstacle);
+          if (!obstacle.hit) pilot.earn("gates", boosted);
           cleared++;
           points++;
-          if (!obstacle.hit && boostRun.active(crossedAt)) {
+          if (!obstacle.hit && boosted) {
             boostPoints++;
             points++;
             hint("Boost clear · +2 points", 0.9);
@@ -2771,6 +2777,34 @@
             );
           } catch {}
           announceUnlock(next, wasOpen);
+        }
+        const currentLane = () => course.lanes[laneRun.next];
+        function passLane(obstacle) {
+          const reward = laneRun.pass(
+            currentLane(),
+            obstacle,
+            obstacle.hit ? "hit" : obstacle.broken || obstacle.phased ? "void" : "clear",
+          );
+          if (!reward) return;
+          points += reward.points;
+          boostPoints += reward.points;
+          $("runPoints").textContent = points + " PTS";
+          hint("Boost lane · +" + reward.points + " points" + (reward.gem ? " · +1 shield gem" : ""), 1.2);
+          if (reward.gem) addShieldGem();
+          else sfx("crystal", soundRules.note(laneRun.streak));
+        }
+        // Says when to hold, only while the ship is on the line: with both
+        // sides held it cannot steer.
+        const laneCue = $("laneCue");
+        function showLaneCue() {
+          const lane = laneRun.pays && !finds.bonus && !reviveRemaining && currentLane();
+          const on = !!lane && !boostRun.active(t) &&
+            flown > lane.start - speed * 0.3 &&
+            flown < lane.start + (lane.end - lane.start) * (1 - window.NeonLanes.HOLD) &&
+            Math.abs(wrap(theta - lane.angle)) < 0.3;
+          if (on && !laneCue.classList.contains("show"))
+            laneCue.lastElementChild.textContent = boostRun.total > 0.5 ? "" : boostHow();
+          laneCue.classList.toggle("show", on);
         }
         // Points only. The run clock and records are not affected.
         function nearMiss(obstacle, now) {
@@ -2837,6 +2871,9 @@
         const closeCall = $("closeCall");
         let closeAt = -Infinity,
           slowUntil = 0;
+        const laneRun = new window.NeonLanes.Run();
+        const laneView = window.NeonLanes.createView(THREE, R + 0.026);
+        world.add(laneView.mesh);
         let boostPower = 0;
         const vaultRules = window.NeonVault;
         const finds = new vaultRules.Run();
@@ -3150,6 +3187,8 @@
           lastGate.gap = gate.gap;
           lastGate.heart = gate.heart;
           lastGate.power = gate.power;
+          lastGate.number = gate.number;
+          lastGate.length = gate.length;
           if (gate.heart !== null)
             addHeart(lastGate.z + lifeRules.HEART_LEAD, gate.heart);
           if (gate.gem) addGem(origin - gate.gem.distance, gate.gem.angle);
@@ -3428,11 +3467,12 @@
           resetInput();
           runLevel = duel?.level ?? levelKey;
           runProfile = levelRules.get(runLevel);
-          course = window.NeonCourse.create(
+          course = window.NeonLanes.follow(window.NeonCourse.create(
             runProfile,
             duel ? duel.seed : Math.floor(Math.random() * 2 ** 32),
             duel?.rules ?? window.NeonCourse.RULES,
-          );
+          ));
+          laneRun.reset(course.rules >= window.NeonCourse.LANES);
           passedTarget = false;
           if (duel?.own && duel.day === share.today())
             duel.time = share.record.get(duel.day).best;
@@ -3672,6 +3712,7 @@
           tape.reset();
           continueHeart.disabled = true;
           clearCrashTimers();
+          laneRun.revive(currentLane(), flown);
           if (crashedObstacle) {
             world.remove(crashedObstacle.g);
             obs = obs.filter((obstacle) => obstacle !== crashedObstacle);
@@ -3703,6 +3744,17 @@
             (shield ? "Shield active. " : "") + gems + " of 5 gems",
           );
           shieldMesh.visible = shield;
+        }
+        // One more towards the shield. Not a gem to spend.
+        function addShieldGem() {
+          gems = Math.min(5, gems + 1);
+          if (gems >= 5 && !shield) {
+            shield = true;
+            gems = 0;
+            hint("Shield ready", 1.2);
+            sfx("shield");
+          } else sfx("gem", soundRules.note(gems - 1));
+          updateGems();
         }
         const runTime = (seconds) =>
           (Math.floor(seconds * 100) / 100).toFixed(2);
@@ -4213,6 +4265,13 @@
           // A just-released jet may still be winding down.
           renderBoost(true);
         }
+        // How to Boost with what the player is holding.
+        let typed = !matchMedia("(pointer: coarse)").matches;
+        function boostHow() {
+          const pad = window.NeonGamepad?.boostKey();
+          if (pad) return "Hold " + pad;
+          return typed ? "Hold Space" : "Hold both sides";
+        }
         function updateTouchBoost() {
           if (boostRules.hasChord(ptrs)) boost("touch");
           else if (boostRun.release(t, "touch")) renderBoost();
@@ -4228,6 +4287,7 @@
         touch.addEventListener("pointerdown", (e) => {
           if (state !== "play") return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
+          typed = e.pointerType === "mouse";
           ptrs.set(e.pointerId, {
             side: pointerSide(e),
             finger: e.pointerType === "touch",
@@ -4365,6 +4425,7 @@
         }
         addEventListener("keydown", (e) => {
           if (document.querySelector("dialog[open]")) return;
+          typed = true;
           if (
             (e.target === volume || e.target === tiltSensitivity) &&
             e.key !== "Escape"
@@ -6534,6 +6595,12 @@
 
             dz = speed * motionDt;
             flown += dz;
+            laneRun.fly(
+              currentLane(),
+              flown - dz,
+              flown,
+              boostRun.active(previousTime) ? boostRun.start : null,
+            );
             recorder.add(flown, theta);
             moveHearts(dz, now, previousTheta);
             for (let i = obs.length - 1; i >= 0; i--) {
@@ -6605,6 +6672,10 @@
                 if (!o.counted && !o.hit && !o.phased) nearMiss(o, now);
                 awardPoint(o, previousTime + dt * Math.min(1, crossed));
               }
+              if (!o.passed && o.z > hitDepth && state === "play") {
+                o.passed = true;
+                passLane(o);
+              }
               if (o.z > 7) {
                 world.remove(o.g);
                 obs.splice(i, 1);
@@ -6646,14 +6717,7 @@
                 world.remove(g.m);
                 gemList.splice(i, 1);
                 pilot.earn("gems");
-                gems = Math.min(5, gems + 1);
-                if (gems >= 5 && !shield) {
-                  shield = true;
-                  gems = 0;
-                  hint("Shield ready", 1.2);
-                  sfx("shield");
-                } else sfx("gem", soundRules.note(gems - 1));
-                updateGems();
+                addShieldGem();
                 continue;
               }
               if (g.z > 7) {
@@ -6679,6 +6743,7 @@
             setPhantom(phantomLook());
             showPower();
             warnPhantom();
+            showLaneCue();
           }
           // Flight speed follows input instantly. Only the visuals ease in/out.
           const flying = state === "play" && !finds.bonus;
@@ -6718,6 +6783,12 @@
           horizon.rotation.z = Math.sin(theta) * 0.085;
 
           placeRival();
+          laneView.update(
+            state === "menu" || finds.bonus ? null : course?.lanes,
+            flown,
+            boostPower,
+            reduceMotion.matches,
+          );
           world.rotation.z = theta;
           // The Sunset sun and glow belong to the distant city, not the rail.
           const skyRoll = themeKey === "sun" ? horizon.rotation.z : theta;

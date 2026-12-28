@@ -440,6 +440,8 @@
       game = handlers;
       run();
     },
+    // The trigger to name in a tip, or null when no pad is in use.
+    boostKey: () => (using ? (brand(current()?.id) === "playstation" ? "R2" : "RT") : null),
     // Sideways input for this frame, from -1 to 1.
     steering() {
       const pad = blurred || !using ? undefined : current();
