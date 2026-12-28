@@ -40,10 +40,11 @@
     return secs;
   }
 
-  const RULES = 5;
+  const RULES = 6;
   const BALANCED = 3; // reachable pickups, spaced hearts and timely Warps
   const VARIED = 4; // Warp about once a minute; the others take turns
   const LANES = 5; // same course as v4, but Boost lanes pay
+  const RUSH = 6; // same course, cumulative Boost Rush rewards
   const MIN_POWER_GAP = 16;
   const WARP_INTERVAL = 35;
   const VARIED_WARP_INTERVAL = 55;
@@ -249,14 +250,14 @@
       previous = gate;
       return gate;
     }
-    return { seed, rules: rules >= LANES ? LANES : varied ? VARIED : balanced ? BALANCED : 2, next };
+    return { seed, rules: rules >= RUSH ? RUSH : rules >= LANES ? LANES : varied ? VARIED : balanced ? BALANCED : 2, next };
   }
 
   // A spinner's angle depends only on where it is, never on when it loaded.
   const rotation = (gate, z) =>
     gate.spin ? gate.rot + (gate.spin * (z - SPAWN_Z)) / gate.pace : 0;
 
-  const api = { RULES, LANES, SPAWN_Z, MIN_POWER_GAP, WARP_INTERVAL, VARIED_WARP_INTERVAL, EARLY, create, rotation, travel, mulberry32, openAngles, turnBudget, gemPlacement, warpEligible };
+  const api = { RULES, LANES, RUSH, SPAWN_Z, MIN_POWER_GAP, WARP_INTERVAL, VARIED_WARP_INTERVAL, EARLY, create, rotation, travel, mulberry32, openAngles, turnBudget, gemPlacement, warpEligible };
   if (node) module.exports = api;
   else root.NeonCourse = api;
 })(globalThis);

@@ -51,11 +51,14 @@
     // In a run
     "BOOST": "تيربو", "Pause": "إيقاف مؤقت", "Boost at double speed": "تيربو بضعف السرعة",
     "CLOSE!": "قريبة!", "Shield used!": "الدرع أنقذك!", "Shield ready": "الدرع جاهز", "Shield recharged": "أُعيد شحن الدرع",
+    "Boost Rush": "اندفاع التيربو", "Boost Rush: 10 points and one shield gem": "اندفاع التيربو: ١٠ نقاط وجوهرة للدرع",
+    "Boost Rush: hold Boost whenever the track is safe. Six seconds of boosted flight fills the rocket meter and earns 10 bonus points and one shield gem. Release to steer; progress stays until a collision.":
+      "اندفاع التيربو: اضغط مطولًا للتيربو عندما يكون المسار آمنًا. ست ثوانٍ من التيربو تملأ مؤشر الصاروخ وتمنحك ١٠ نقاط إضافية وجوهرة للدرع. ارفع إصبعك للتوجيه؛ يبقى التقدّم حتى الاصطدام.",
     "BOOST NOW": "تيربو الآن", "Boost lane": "مسار التيربو", "+1 shield gem": "+1 جوهرة للدرع",
     "Hold both sides": "اضغط مطولًا على الجانبين", "Hold Space": "اضغط مطولًا على المسافة",
     "Hold R2": "اضغط مطولًا على R2", "Hold RT": "اضغط مطولًا على RT",
-    "Glowing blue arrows mark a Boost lane, a safe straight line. Steer onto it, then hold Boost for bonus points. Every third lane adds a gem towards your shield.":
-      "الأسهم الزرقاء المضيئة تحدد مسار تيربو، وهو خط مستقيم آمن. وجّه السفينة إليه ثم اضغط مطولًا للتيربو لتكسب نقاطًا إضافية. كل ثالث مسار يضيف جوهرة إلى درعك.",
+    "Glowing blue arrows mark a wide, safe stretch for Boost. Let go at the amber arch. They are only a guide: Boost counts anywhere.":
+      "الأسهم الزرقاء المضيئة تحدد مسافة واسعة وآمنة للتيربو. توقف عن الضغط عند القوس الكهرماني. هي للإرشاد فقط: التيربو يُحتسب في أي مكان.",
     "Boost clear": "عبور بالتيربو", "Steer into the next gap": "وجّه السفينة نحو الفتحة التالية",
     "Heart collected": "حصلت على قلب", "Rabbit Hole": "جحر الأرنب", "White Rabbit": "الأرنب الأبيض",
     "Follow the violet ring!": "اتبع الحلقة البنفسجية!", "Equip in Vault": "فعّله من الخزنة",

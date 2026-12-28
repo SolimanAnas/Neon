@@ -1,5 +1,6 @@
 /*
- * Boost lanes: marked stretches of the rail that pay for holding Boost.
+ * Boost lanes: marked stretches of the rail where it is safe to hold Boost.
+ * They pay in rules v5. In every other version they only show the way.
  *
  * On a touch screen both sides are held to Boost, so the ship cannot steer.
  * A lane is therefore one straight line that stays open through every gate it
@@ -26,8 +27,15 @@
   const REACT = 0.2;
   const BRAKE = 0.5; // always free before the gate that ends the lane
   const LATE = 0.4; // to let go of Boost, before turning for that gate
+  const SPAN = 0.36; // legacy arrows
+  const GUIDE_SPAN = 0.14; // visible safe line, leaving room for steering drift
+  const GUIDE_MARGIN = 0.13; // angular margin beyond the visible edge
+  const WARN = 0.7; // amber before the end, half of that when boosting
   const PACE = O.TURN * 0.7; // how fast a pilot is expected to turn
   const REACH = 1.2; // farthest a line may be from the last opening
+  // From v6 on lanes only show the way: wider, and near the ship.
+  const GUIDE = { room: 0.3, reach: 0.8, stray: 1.5 };
+  const PAID = { room: ROOM, reach: REACH, stray: 0 };
   const HOLD = 0.55; // share of a lane to fly in one hold
   const GEM_EVERY = 3;
 
@@ -48,29 +56,34 @@
   }
 
   // The best lane that starts at the first of these gates, or null. `from` is
-  // the opening the pilot comes through there.
-  function fit(gates, from) {
+  // the opening the pilot comes through there, `need` what a lane must have.
+  function fit(gates, from, need) {
     const first = gates[0];
     let best = null;
     for (const angle of lines) {
-      const start = first.at + REACT + apart(angle, from) / PACE;
-      if (apart(angle, from) > REACH || start > gates[1].at - 0.1) continue;
+      const guided = need === GUIDE;
+      const span = guided ? GUIDE_SPAN : SPAN;
+      const start = first.at + REACT + (apart(angle, from) + (guided ? span : 0)) / PACE;
+      if (apart(angle, from) > need.reach || start > gates[1].at - 0.1) continue;
       let room = Infinity;
       for (let i = 2; i < gates.length; i++) {
         room = Math.min(room, clearance(gates[i - 1], angle));
-        if (room < ROOM) break;
+        if (room < need.room) break;
         const last = gates[i];
         const turn = Math.min(...C.openAngles(last, 0.12).map((a) => apart(a, angle)));
-        const end = last.at - Math.max(BRAKE, LATE + turn / PACE);
+        const end = last.at - Math.max(BRAKE, LATE + (turn + (guided ? span : 0)) / PACE + (guided ? 0.07 : 0));
         if (end - start < SHORTEST || end < gates[i - 1].at + 0.05) continue;
         // Longer is better, and so is a line well clear of the walls.
-        const score = end - start + 2 * Math.min(room, 0.4);
+        const score = end - start + 2 * Math.min(room, 0.4) - need.stray * apart(angle, from);
         if (best && score <= best.score) continue;
         best = {
           score,
           angle,
+          room,
+          span: guided ? Math.min(span, room - GUIDE_MARGIN) : Math.min(room, span),
           start: first.distance + (start - first.at) * first.pace,
           end: last.distance - (last.at - end) * last.pace,
+          pace: last.pace,
           gate: last.number,
           until: last.at,
         };
@@ -80,9 +93,18 @@
   }
 
   // The same course, read a few gates ahead so that a lane is known before
-  // any of it comes into view.
+  // any of it comes into view. Lanes that pay are part of the course, the same
+  // for everyone. Guidance is for the pilot: guide() finds it from where the
+  // ship is.
   function follow(course) {
     const ahead = [];
+    const guided = course.rules >= C.RUSH;
+    const coming = []; // gates handed out that the ship has not passed
+    const mark = (lane) => {
+      if (!lane) return;
+      lanes.push(lane);
+      rest = lane.until + EVERY;
+    };
     const lanes = [];
     let count = 0,
       line = 0,
@@ -100,14 +122,22 @@
         }
         const gate = ahead[0];
         line = pickup(gate) ?? gate.gap ?? line;
-        if (gate.at >= rest) {
-          const lane = fit(ahead, line);
-          if (lane) {
-            lanes.push(lane);
-            rest = lane.until + EVERY;
-          }
-        }
+        if (guided) coming.push(gate);
+        else if (gate.at >= rest) mark(fit(ahead, line, PAID));
         return ahead.shift();
+      },
+      // The ship has passed a gate at this angle. Marks a stretch behind the
+      // next one, if there is a good one near the way it will take.
+      guide(passed, angle) {
+        while (coming.length && coming[0].number <= passed.number) coming.shift();
+        const gates = [...coming, ...ahead].slice(0, MOST + 2);
+        if (!guided || gates.length < 3 || gates[0].at < rest) return;
+        const from = C.openAngles(gates[0], 0.06).reduce((a, b) => (a !== null && apart(a, angle) <= apart(b, angle) ? a : b), null);
+        const lane = from === null ? null : fit(gates, from, GUIDE);
+        // Farther round the rail than this it would be out of sight.
+        if (!lane || apart(lane.angle, angle) > REACH) return;
+        lane.seen = passed.distance; // it fades in from here
+        mark(lane);
       },
     };
   }
@@ -179,80 +209,90 @@
     }
   }
 
-  // Arrows along the line, flat on the rail, with a slim arch where to hold and
-  // another where to let go: the rail itself is too flat to read from afar.
-  // One mesh, moved to the lane in view.
+  // Arrows along the line, flat on the rail and as wide as the way is clear.
+  // Then four amber bars count down to an arch where to let go. The
+  // rail is seen at a very flat angle, so the arrows are long, like those on a
+  // road, and one stands over the start to be seen from afar. One small mesh,
+  // moved to the lane in view.
   function createView(THREE, radius) {
-    const HALF = 0.23; // radians to each side: inside the room every lane has
-    const TALL = 0.72;
+    const TALL = 0.86;
     const position = [],
-      uv = [],
       part = [],
       index = [];
+    // x runs from -1 to 1 across the lane, y is the height above the rail, and
     // z runs from 0 at the start of the lane to -1 at its end.
     const strip = (kind, low, high, near, far) => {
       const base = part.length;
       for (let i = 0; i <= 6; i++) {
         const across = i / 3 - 1;
-        const x = Math.sin(across * HALF) * radius,
-          y = Math.cos(across * HALF) * radius;
-        position.push(x, y + low, near, x, y + high, far);
-        uv.push(across, 0, across, 1);
+        position.push(across, low, near, across, high, far);
         part.push(kind, kind);
         const at = base + 2 * i;
         if (i) index.push(at - 2, at, at - 1, at - 1, at, at + 1);
       }
     };
-    strip(2, 0, TALL, -1, -1);
+    strip(1, 0, TALL, -1, -1);
     strip(0, 0, 0, 0, -1);
-    strip(1, 0, TALL, 0, 0);
+    strip(2, 0, TALL, 0, 0);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
-    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     geometry.setAttribute("part", new THREE.Float32BufferAttribute(part, 1));
     geometry.setIndex(index);
     const uniforms = {
       size: { value: 1 },
+      span: { value: ROOM },
+      zone: { value: 1 },
       flow: { value: 0 },
       power: { value: 0 },
+      fade: { value: 1 },
     };
     const material = new THREE.ShaderMaterial({
       uniforms,
-      vertexShader: `attribute float part; varying vec2 at; varying float away, kind; uniform float size;
+      vertexShader: `attribute float part; varying vec2 at; varying float away, kind; uniform float size, span;
         void main() {
           kind = part;
-          at = vec2(uv.x, part < .5 ? uv.y * size : uv.y);
-          vec4 eye = modelViewMatrix * vec4(position, 1.);
+          at = vec2(position.x, part < .5 ? -position.z * size : position.y / ${TALL.toFixed(2)});
+          float turn = position.x * span, high = ${radius.toFixed(4)} + position.y;
+          vec4 eye = modelViewMatrix * vec4(sin(turn) * high, cos(turn) * high, position.z, 1.);
           away = -eye.z;
           gl_Position = projectionMatrix * eye;
         }`,
       fragmentShader: `varying vec2 at; varying float away, kind;
-        uniform float size, flow, power;
+        uniform float size, zone, flow, power, fade;
         void main() {
-          float side = abs(at.x), core, glow, shape;
-          vec3 hue = vec3(.05, .82, 1.);
+          float side = abs(at.x), core, glow, shade, shape, strength = .74 + .1 * power;
+          vec3 cyan = vec3(.05, .82, 1.), hue = vec3(1., .62, .12);
           if (kind < .5) {
+            float stop = step(size - zone, at.y);
             // Each arrow leads at the middle of the line and trails at its edges.
-            float beat = abs(fract((at.y + side * 1.5) / 2.6 - flow) - .5) * 2.;
-            core = 1. - smoothstep(.26, .40, beat);
-            glow = (1. - smoothstep(.2, .95, beat)) * .34;
-            shape = (1. - smoothstep(.78, 1., side)) * smoothstep(0., .8, at.y) * smoothstep(0., .8, size - at.y);
+            float arrow = abs(fract((at.y + side * 5.) / 5.5 - flow) - .5) * 2.;
+            float bar = abs(fract((size - at.y) / zone * 4.) - .5) * 2.;
+            float beat = mix(arrow, bar, stop);
+            core = 1. - smoothstep(.24, .34, beat);
+            glow = (1. - smoothstep(.2, .85, beat)) * .22;
+            shade = (1. - smoothstep(.32, .60, beat)) * .5;
+            shape = (1. - smoothstep(.84, 1., side)) * smoothstep(0., 2., at.y);
+            hue = mix(cyan, hue, stop);
           } else {
-            // A peaked arch, open in the middle for the ship and the view.
-            float roof = abs(at.y - (.93 - side * .30));
-            float wall = at.y < .93 - side * .30 ? abs(side - .93) * .3 : 1.;
+            // A peaked arch, open in the middle for the ship and the view. Only
+            // its roof, an arrow, stands over the start.
+            float roof = abs(at.y - (.92 - side * .30));
+            float wall = kind < 1.5 && at.y < .92 - side * .30 ? abs(side - .92) * .36 : 1.;
             float line = min(roof, wall);
-            core = 1. - smoothstep(.022, .05, line);
-            glow = (1. - smoothstep(.02, .17, line)) * .36;
+            core = 1. - smoothstep(.030, .055, line);
+            glow = (1. - smoothstep(.02, .17, line)) * .30;
+            shade = (1. - smoothstep(.055, .10, line)) * .5;
             shape = 1. - smoothstep(.965, 1., side);
-            if (kind > 1.5) hue = vec3(1., .62, .12);
+            if (kind > 1.5) hue = cyan;
+            else strength = .95;
           }
           // Clear of the camera behind the ship, and gone before the horizon.
           float seen = smoothstep(1.7, 3.3, away) * (1. - smoothstep(52., 78., away));
-          // Retain cyan/amber identity during Boost, avoiding white wash
-          // against red obstacles and bright Frost/Atlantis backgrounds.
-          vec3 light = mix(hue, vec3(1.), core * (.28 + .13 * power));
-          gl_FragColor = vec4(light, max(core, glow) * shape * seen * (.72 + .10 * power));
+          // A dark edge keeps the colours readable on bright rails without
+          // making them brighter on dark ones.
+          float light = max(core, glow), alpha = max(light, shade);
+          vec3 tone = mix(hue, vec3(1.), core * (.22 + .13 * power));
+          gl_FragColor = vec4(tone * (light / max(alpha, .001)), alpha * shape * seen * strength * fade);
         }`,
       transparent: true,
       depthWrite: false,
@@ -272,12 +312,15 @@
         mesh.scale.z = uniforms.size.value = lane.end - lane.start;
         // The arrows also run on ahead a little, as if to lead the ship.
         uniforms.flow.value = still ? 0 : (flown * 0.12) % 1;
+        uniforms.span.value = lane.span;
+        uniforms.zone.value = Math.min(0.38 * mesh.scale.z, WARN * lane.pace);
         uniforms.power.value = power;
+        uniforms.fade.value = lane.seen === undefined ? 1 : Math.min(1, Math.max(0, flown - lane.seen) / 5);
       },
     };
   }
 
-  const api = { FIRST, EVERY, SHORTEST, MOST, ROOM, CUE, LINE, REACT, BRAKE, LATE, HOLD, GEM_EVERY, ready, clearance, follow, Run, createView };
+  const api = { FIRST, EVERY, SHORTEST, MOST, ROOM, GUIDE, REACH, SPAN, GUIDE_SPAN, GUIDE_MARGIN, CUE, LINE, REACT, BRAKE, LATE, HOLD, GEM_EVERY, ready, clearance, follow, Run, createView };
   if (node) module.exports = api;
   else root.NeonLanes = api;
 })(typeof window !== "undefined" ? window : globalThis);

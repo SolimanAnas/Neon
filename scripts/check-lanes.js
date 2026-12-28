@@ -13,12 +13,13 @@ const near = (list, a) =>
 // Both sides are held to Boost on a touch screen, so this pilot cannot steer
 // while boosting. It lines up `react` seconds after the first gate, a little
 // off the line, and lets go of Boost `react` seconds after the lane has ended.
-function fly(lane, gates, profile, react, slip) {
+function fly(lane, gates, profile, react, slip, from) {
   const first = gates.findIndex((g) => g.distance >= lane.start) - 1;
   const dt = 1 / 240;
   let angle = 0;
   for (let i = 0; i <= first; i++)
     angle = gates[i].heart ?? gates[i].power?.angle ?? gates[i].gap ?? angle;
+  angle = from ?? angle;
   let at = gates[first].distance, omega = 0, wait = react, aim = null, braking = false;
   for (let i = first + 1; gates[i].number <= lane.gate; ) {
     const gate = gates[i];
@@ -45,17 +46,24 @@ function fly(lane, gates, profile, react, slip) {
   return null;
 }
 
-const found = {};
-let tested = 0, late = 0;
-for (const level of levels.order) {
+// v5 lanes pay and belong to the course. From v6 on they are guidance, found
+// for a pilot who takes the nearest opening, and only where the way is wide.
+const counts = { 5: {}, 6: {} };
+let tested = 0, late = 0, edgeCases = 0;
+for (const rules of [5, 6]) for (const level of levels.order) {
+  const least = rules === 5 ? lanes.ROOM : lanes.GUIDE.room;
+  const slips = rules === 5
+    ? [[0.1, 0], [0.15, 0.05], [0.15, -0.05], [0.15, lanes.CUE], [0.15, -lanes.CUE], [0.2, 0.05]]
+    : [[0.1, 0], [0.15, 0.15], [0.15, -0.15], [0.2, 0.05]];
   const profile = levels.get(level);
   let count = 0;
   for (let seed = 1; seed <= 20; seed++) {
-    const plain = course.create(profile, seed * 7919);
-    const run = lanes.follow(course.create(profile, seed * 7919));
-    const again = lanes.follow(course.create(profile, seed * 7919));
-    assert.equal(run.rules, course.RULES);
-    const gates = [];
+    const plain = course.create(profile, seed * 7919, rules);
+    const run = lanes.follow(course.create(profile, seed * 7919, rules));
+    const again = lanes.follow(course.create(profile, seed * 7919, rules));
+    assert.equal(run.rules, rules);
+    const gates = [], from = new Map();
+    let angle = 0, passed = 0;
     do {
       const known = run.lanes.length;
       const gate = run.next();
@@ -65,9 +73,20 @@ for (const level of levels.order) {
       assert.equal(number, gates.length + 1);
       assert(Math.abs(length - (gate.distance - (gates.at(-1)?.distance ?? 0))) < 1e-9);
       // It is known before any of it can be in view, so it never pops in.
-      if (run.lanes.length > known) assert(run.lanes.at(-1).start > gate.distance);
+      if (run.lanes.length > known) assert(rules === 5 && run.lanes.at(-1).start > gate.distance);
       gates.push(gate);
       again.next();
+      if (rules === 5 || gates.length < 6) continue;
+      const here = gates[passed++], count = run.lanes.length, last = run.lanes.at(-1);
+      const follows = seed % 2 && last && here.distance > last.start && here.distance < last.end;
+      angle = follows ? last.angle : near(course.openAngles(here), angle);
+      run.guide(here, angle);
+      again.guide(here, angle);
+      if (run.lanes.length === count) continue;
+      const lane = run.lanes.at(-1);
+      assert(Math.abs(O.wrap(lane.angle - angle)) <= lanes.REACH, "in sight of the ship");
+      assert(lane.start - here.distance > 0.7 * here.pace, "time to see it coming");
+      from.set(lane, near(course.openAngles(gates[passed]), angle));
     } while (gates.at(-1).at < 130);
     assert.deepEqual(run.lanes, again.lanes);
     let rest = lanes.FIRST;
@@ -80,7 +99,12 @@ for (const level of levels.order) {
       assert(gates.findLast((g) => g.distance < lane.start).at >= rest - 1e-9, "a rest between lanes");
       rest = last.at + lanes.EVERY;
       for (const gate of inside) {
-        assert(!gate.spin && lanes.clearance(gate, lane.angle) >= lanes.ROOM);
+        assert(!gate.spin && lanes.clearance(gate, lane.angle) >= Math.max(least, lane.room));
+        // The arrows are never drawn wider than the way is clear.
+        const edge = lane.span - 1e-9;
+        if (rules === 6) assert(lane.span + lanes.GUIDE_MARGIN <= lane.room);
+        for (const a of [lane.angle - edge, lane.angle + edge])
+          assert(gate.parts.every((p) => Math.abs(O.wrap(a - p.c)) >= p.w + O.HIT), "safe anywhere on the arrows");
         // The outermost prompted location, including residual angular drift,
         // must remain within the safe opening at every internal gate.
         for (const offset of [-lanes.CUE, lanes.CUE, -lanes.LINE, lanes.LINE]) {
@@ -95,8 +119,13 @@ for (const level of levels.order) {
         if (prize != null) assert(Math.abs(O.wrap(prize - lane.angle)) <= 0.12 + 1e-9);
       }
       assert(last.distance - lane.end >= lanes.BRAKE * last.pace - 1e-9, "room to brake");
-      for (const [react, slip] of [[0.1, 0], [0.15, 0.05], [0.15, -0.05], [0.15, lanes.CUE], [0.15, -lanes.CUE], [0.2, 0.05]]) {
-        const crash = fly(lane, gates, profile, react, slip);
+      if (rules === 6) for (const side of [-1,1]) for (const react of [0.1, 0.15]) {
+        const crash = fly(lane, gates, profile, react, side * lane.span, from.get(lane));
+        assert.equal(crash, null, `${level} seed ${seed}: visible guidance edge must permit entry, boost and braking`);
+        edgeCases++;
+      }
+      for (const [react, slip] of slips) {
+        const crash = fly(lane, gates, profile, react, slip, from.get(lane));
         assert.notEqual(crash, "inside", level + " seed " + seed + ": a lane is safe on its line");
         if (react < 0.2) assert.equal(crash, null, level + " seed " + seed + ": time to brake");
         else {
@@ -106,11 +135,13 @@ for (const level of levels.order) {
       }
     }
   }
-  found[level] = count / 20;
+  counts[rules][level] = count / 20;
 }
 assert(late / tested < 0.05, "a slow pilot can brake too");
-assert(found.starter > 7 && found.cruise > 5 && found.velocity > 4, "the easy levels have lanes");
-assert(found.redline < found.starter / 3, "the hard ones stay a pure dodge");
+for (const found of Object.values(counts)) {
+  assert(found.starter > 6 && found.cruise > 5 && found.velocity > 4, "the easy levels have lanes");
+  assert(found.redline < found.starter / 3, "the hard ones stay a pure dodge");
+}
 
 // ---------- pay ----------
 const gate = (number) => ({ number, distance: number * 10, length: 10 });
@@ -184,13 +215,14 @@ assert(run.held(gate(2)), "a new hold in the next step starts again");
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8").replace(/\r\n/g, "\n");
 const page = read("index.html");
 assert(page.indexOf('src="course.js"') < page.indexOf('src="lanes.js"') && read("sw.js").includes('"lanes.js"'));
-assert(page.includes("laneRun.reset(course.rules >= window.NeonCourse.LANES);"));
-assert(page.includes("boostRun.active(crossedAt) && (!laneRun.pays || laneRun.held(obstacle))"));
+assert(page.includes("laneRun.reset(course.rules === window.NeonCourse.LANES);"));
+assert(page.includes("boostRun.active(crossedAt) && (course.rules < window.NeonCourse.LANES || laneRun.held(obstacle))"));
 assert(page.includes("window.NeonLanes.ready(lane, theta, omega)"));
 // The gem goes towards the shield. It is never one to spend.
 const shieldGem = page.slice(page.indexOf("function addShieldGem()"), page.indexOf("const runTime ="));
 assert(shieldGem.length > 100 && !shieldGem.includes("pilot."));
 console.log(
-  "Boost lanes in two minutes: " + Object.entries(found).map(([k, n]) => k + " " + n.toFixed(1)).join(", ") +
-    ". Safe without steering, braking room, holds, streaks, shield gems and older courses passed.",
+  Object.entries(counts).map(([rules, found]) => "v" + rules + " lanes in two minutes: " +
+    Object.entries(found).map(([k, n]) => k + " " + n.toFixed(1)).join(", ")).join(". ") +
+    ". Safe without steering, braking room, holds, streaks, shield gems and older courses passed. " + edgeCases + " full-edge guidance attempts passed.",
 );

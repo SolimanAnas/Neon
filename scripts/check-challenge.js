@@ -106,7 +106,7 @@ assert.deepEqual(C.decode(link, day), {
   level: "redline",
   time: 4723,
   from: "Sam",
-  rules: 5,
+  rules: 6,
 });
 for (const name of ["سليمان", "Zoë 7", ""])
   assert.equal(C.decode(C.encode({ ...run, name }), day).from, name);
@@ -128,6 +128,9 @@ assert.equal(C.decode(C.encode({ ...run, rules: 4 }), day).rules, 4);
 assert.equal(course.create(levels.get("redline"), 42, 4).rules, 4);
 assert.equal(course.create(levels.get("redline"), 42, 5).rules, course.LANES);
 assert.deepEqual(plan("redline", 42, 120, 5), plan("redline", 42, 120, 4));
+assert.equal(C.decode(C.encode({ ...run, rules: 5 }), day).rules, 5);
+assert.equal(C.decode(C.encode({ ...run, rules: 6 }), day).rules, 6);
+assert.deepEqual(plan("redline", 42, 120, 6), plan("redline", 42, 120, 5));
 assert.equal(course.RULES, C.VERSION);
 const oldDay = C.BALANCED_DAY - 1;
 assert.equal(C.daily(oldDay).rules, 2);

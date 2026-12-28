@@ -547,6 +547,7 @@
         opacity: 0.35;
         transition: opacity 0.6s;
       }
+      .side svg { display: block; width: 37px; height: 37px; filter: drop-shadow(0 0 4px var(--a)); }
       #sl {
         left: calc(24px + var(--safe-left));
       }
@@ -787,49 +788,105 @@
       }
       #flightActions {
         position: fixed;
-        top: 55%;
-        right: calc(9px + var(--safe-right));
+        top: 50%;
+        right: calc(10px + var(--safe-right));
+        transform: translateY(-45%);
         display: grid;
         justify-items: center;
-        gap: 8px;
-        color: white;
+        gap: 4px;
+        color: #ecfaff;
         pointer-events: none;
         opacity: 0;
         transition: opacity 140ms ease-out;
         filter: drop-shadow(0 1px 4px #020a1e);
+        --rush-progress: 0%;
+        isolation: isolate;
       }
-      #flightActions.active { opacity: 1; }
+      #flightActions.visible { opacity: .83; }
+      #flightActions.active, #flightActions.reward { opacity: 1; }
       #flightActions b {
-        font-size: 23px;
+        font-size: 21px;
         font-style: italic;
         line-height: 1;
-        text-shadow: 0 0 10px var(--a);
+        opacity: .40;
       }
+      #flightActions.active b { opacity: 1; text-shadow: 0 0 10px #58efff; }
       #flightActions strong {
-        color: color-mix(in srgb, var(--a), white 40%);
-        font-size: 10px;
-        letter-spacing: 1px;
+        color: #d5fbff;
+        font-size: 9px;
+        letter-spacing: .07em;
+        text-shadow: 0 1px 3px #000;
       }
+      .rush-target {
+        position: relative;
+        height: 26px;
+        width: 26px;
+      }
+      .rush-star {
+        display: block;
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 0 4px #ffce4d90);
+      }
+      .rush-prize {
+        position: absolute;
+        right: 30px;
+        top: 4px;
+        width: max-content;
+        display: grid;
+        gap: 1px;
+        text-align: right;
+        white-space: nowrap;
+        line-height: 1.15;
+        font-size: 10px;
+        font-weight: 800;
+        color: #ffdf70;
+        text-shadow: 0 1px 3px #031020, 0 0 5px #031020;
+      }
+      .rush-prize small { color: #9ffbff; font-size: 9px; display: flex; align-items: center; gap: 2px; }
+      .rush-prize small svg { flex: none; width: 10px; height: 12px; }
       .boost-track {
-        filter: drop-shadow(0 0 6px var(--a));
-        transform: skewY(-16deg);
+        position: relative;
+        border: 1px solid #90c9d9b8;
+        border-radius: 10px;
+        width: 16px;
+        height: clamp(62px, 28cqh, 190px);
+        background: linear-gradient(90deg,#07182eeb,#142b44e8,#07182eeb);
+        box-shadow: inset 0 0 0 2px #091629a0, 0 0 7px #32ddff38;
       }
       .boost-track::after {
         content: "";
-        display: block;
-        width: 13px;
-        height: clamp(80px, 18cqh, 170px);
-        background: linear-gradient(white 8%, var(--a) 30%, transparent 140%);
-        mask-image: repeating-linear-gradient(
-          to top, black 0 5.3%, transparent 5.3% 7.14%
-        );
-        transform: scaleY(0);
-        transform-origin: bottom;
-        transition: transform 160ms ease-out;
+        position: absolute;
+        inset: 2px;
+        border-radius: 7px;
+        background: linear-gradient(to top,#22ddff 0%,#3affc8 30%,#b5ff4a 62%,#ffe168 92%,#fff5bc);
+        clip-path: inset(calc(100% - var(--rush-progress)) 0 0 0 round 4px);
+        mask-image: repeating-linear-gradient(to top, black 0 8.7%, transparent 8.7% 10%);
       }
-      #flightActions.active .boost-track::after { transform: scaleY(1); }
+      .rush-rocket {
+        position: absolute;
+        bottom: clamp(0px,calc(var(--rush-progress) - 9px),calc(100% - 9px));
+        left: 50%;
+        width: 22px;
+        height: 27px;
+        transform: translateX(-50%);
+        z-index: 1;
+        filter: drop-shadow(0 0 4px #70e8ffb0);
+      }
+      #flightActions:not(.active) .rush-flame { opacity: .25; }
+      #flightActions:not(.rush) .rush-target,
+      #flightActions:not(.rush) .rush-rocket { display: none; }
+      #flightActions:not(.rush) .boost-track::after {
+        background: linear-gradient(to top,#08bfef,#b3f7ff);
+      }
+      #flightActions.reward .rush-star {
+        filter: drop-shadow(0 0 9px #ffdd67);
+        animation: rush-star-pop .42s ease-out;
+      }
+      @keyframes rush-star-pop { 0% { transform: scale(.9); } 45% { transform: scale(1.25); } 100% { transform: scale(1); } }
       @media (prefers-reduced-motion: reduce) {
-        #flightActions, .boost-track::after { transition: none; }
+        #flightActions { transition: none; }
+        #flightActions.reward .rush-star { animation: none; }
       }
       #hint {
         top: auto;
@@ -1259,12 +1316,15 @@
           justify-self: center;
         }
         #flightActions {
-          top: 50%;
-          gap: 5px;
-          transform: translateY(-30%);
+          top: 56%;
+          gap: 2px;
+          transform: translateY(-45%);
         }
         #flightActions b { font-size: 19px; }
-        .boost-track::after { width: 10px; }
+        .boost-track { width: 13px; height: clamp(42px, 24cqh, 110px); }
+        .rush-target { width: 20px; height: 20px; }
+        .rush-rocket { width: 18px; height: 22px; }
+        .rush-prize { right: 24px; font-size: 9px; }
         #hint {
           bottom: calc(10px + var(--safe-bottom));
           font-size: 12px;
@@ -1366,8 +1426,8 @@
         ><span aria-hidden="true">♡</span>
       </div>
     </div>
-    <div class="hud side" id="sl">&#x2039;</div>
-    <div class="hud side" id="sr">&#x203a;</div>
+    <div class="hud side" id="sl" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M30 10Q12 10 12 28M7 21 12 29 20 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="hud side" id="sr" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M10 10Q28 10 28 28M33 21 28 29 20 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div class="hud" id="hint"></div>
     <div class="hud" id="powerHud" hidden></div>
     <div class="hud" id="closeCall" aria-hidden="true"></div>
@@ -1396,7 +1456,22 @@
     </dialog>
     <div id="flightActions" role="img" aria-label="Boost at double speed" aria-hidden="true">
       <b>2×</b>
-      <div class="boost-track"></div>
+      <div class="rush-target" aria-hidden="true">
+        <svg class="rush-star" viewBox="0 0 32 32">
+          <path d="M16 1.8 20.5 11.2 31 12.6 23.4 20 25.1 30.5 16 25.5 6.9 30.5 8.6 20 1 12.6 11.5 11.2Z" fill="#ffce45" stroke="#fff1a5" stroke-width="1.1"/>
+          <path d="M16 1.8 16 16 31 12.6 20.5 11.2Z M16 16 25.1 30.5 16 25.5Z M16 16 1 12.6 8.6 20Z" fill="#fff7c4" opacity=".7"/>
+        </svg>
+        <span class="rush-prize"><span>+10</span><small><svg viewBox="0 0 18 20"><path d="M9 1 17 4V9Q17 15 9 19Q1 15 1 9V4Z" stroke="currentColor" stroke-width="2" fill="none"/></svg>+1</small></span>
+      </div>
+      <div class="boost-track" aria-hidden="true">
+        <svg class="rush-rocket" viewBox="0 0 28 34">
+          <path class="rush-flame" d="M11 24 14 33 17 24 14 26Z" fill="#ffdf66"/>
+          <path d="M14 1C21 7 22 16 18 24H10C6 16 7 7 14 1Z" fill="#ecfbff" stroke="#90e7ff" stroke-width="1.2"/>
+          <path d="M14 6V22H10C8 17 8 10 14 6Z" fill="#73c6ff"/>
+          <path d="M8 14 2 24 10 21M20 14 26 24 18 21" fill="#62dcff" stroke="#e9faff" stroke-width="1.1"/>
+          <ellipse cx="14" cy="12" rx="2.8" ry="4" fill="#123961" stroke="#b8f5ff" stroke-width="1"/>
+        </svg>
+      </div>
       <strong>BOOST</strong>
     </div>
     <div id="flash"></div>
@@ -1645,7 +1720,8 @@
           </button>
       <h3>How to play</h3>
       <p>Hold one side to steer. Hold both sides for 2× speed. Lift either finger to stop. Boost again immediately. On a keyboard, use ← → to steer and hold B or Space to boost.</p>
-      <p>Glowing blue arrows mark a Boost lane, a safe straight line. Steer onto it, then hold Boost for bonus points. Every third lane adds a gem towards your shield.</p>
+      <p>Boost Rush: hold Boost whenever the track is safe. Six seconds of boosted flight fills the rocket meter and earns 10 bonus points and one shield gem. Release to steer; progress stays until a collision.</p>
+      <p>Glowing blue arrows mark a wide, safe stretch for Boost. Let go at the amber arch. They are only a guide: Boost counts anywhere.</p>
       <p>With a controller, steer with the left stick or D-pad and hold R2 or RT to Boost. Options or Menu pauses.</p>
       <p>Collect a heart to continue after a crash. Five gems give you a shield.</p>
       <label for="homeSensitivity">Tilt sensitivity <output id="homeValue" for="homeSensitivity"></output></label>
@@ -2753,7 +2829,7 @@
           if (!vaultRules.canScoreGate(obstacle)) return;
           obstacle.counted = true;
           // For v5, a tap is not enough. Older shared courses keep their scoring.
-          const boosted = boostRun.active(crossedAt) && (!laneRun.pays || laneRun.held(obstacle));
+          const boosted = boostRun.active(crossedAt) && (course.rules < window.NeonCourse.LANES || laneRun.held(obstacle));
           if (!obstacle.hit) pilot.earn("gates", boosted);
           cleared++;
           points++;
@@ -2785,6 +2861,7 @@
             obstacle,
             obstacle.hit ? "hit" : obstacle.broken || obstacle.phased ? "void" : "clear",
           );
+          course.guide(obstacle, theta);
           if (!reward) return;
           points += reward.points;
           boostPoints += reward.points;
@@ -2863,6 +2940,8 @@
         let hintTimer = 0;
         const continueHeart = $("continueHeart");
         const boostRun = new boostRules.Boost();
+        const rushRun = new boostRules.Rush();
+        let rushFlashUntil = 0;
         const recorder = new window.NeonGhost.Recorder();
         const tape = new window.NeonReplay.Tape();
         let flown = 0,
@@ -2942,11 +3021,31 @@
         let entryAngle = 0,
           lifeStart = 0;
         const boostMeter = $("flightActions");
-        let jetSound;
+        let jetSound, meterValue = -1, meterMode;
+        function renderRushMeter() {
+          const normal = state === "play" && !finds.bonus && !reviveRemaining;
+          const active = normal && boostRun.active(t);
+          const visible = normal && (rushRun.enabled || active);
+          const celebration = rushRun.enabled && normal && t < rushFlashUntil;
+          boostMeter.classList.toggle("rush", rushRun.enabled);
+          boostMeter.classList.toggle("visible", visible);
+          boostMeter.classList.toggle("active", active);
+          boostMeter.classList.toggle("reward", celebration);
+          if (boostMeter.getAttribute("aria-hidden") !== String(!visible))
+            boostMeter.setAttribute("aria-hidden", String(!visible));
+          if (meterMode !== rushRun.enabled) {
+            meterMode = rushRun.enabled;
+            boostMeter.setAttribute("aria-label", meterMode ? "Boost Rush: 10 points and one shield gem" : "Boost at double speed");
+          }
+          const value = Math.round(100 * (rushRun.enabled ? (celebration ? 1 : rushRun.progress) : active ? 1 : 0));
+          if (value !== meterValue) {
+            meterValue = value;
+            boostMeter.style.setProperty("--rush-progress", value + "%");
+          }
+        }
         function renderBoost(immediate = false) {
           const active = state === "play" && !finds.bonus && boostRun.active(t);
-          boostMeter.classList.toggle("active", active);
-          boostMeter.setAttribute("aria-hidden", String(!active));
+          renderRushMeter();
           try {
             const audible = active && sfxOn && !!ac;
             if (audible && !jetSound) jetSound = boostRules.createJet(ac, sounds);
@@ -3476,7 +3575,9 @@
             duel ? duel.seed : Math.floor(Math.random() * 2 ** 32),
             duel?.rules ?? window.NeonCourse.RULES,
           ));
-          laneRun.reset(course.rules >= window.NeonCourse.LANES);
+          laneRun.reset(course.rules === window.NeonCourse.LANES);
+          rushRun.reset(course.rules >= window.NeonCourse.RUSH);
+          rushFlashUntil = 0;
           laneCue.classList.remove("show");
           runEffects = pilot.runEffects(previousEffects);
           previousEffects = runEffects;
@@ -3609,6 +3710,8 @@
 
         function crash(obstacle, impactSpeed) {
           state = "dead";
+          rushRun.hit();
+          rushFlashUntil = 0;
           laneCue.classList.remove("show");
           combo.crash();
           music?.pause();
@@ -6592,7 +6695,12 @@
             // Scale motion and steering together. The obstacle angles and
             // distance per degree steered do not change during a boost.
             finds.tick(t, duel ? undefined : collection.qualifyForGold);
+            const beforeBoost = boostRun.total;
             const steeringDt = boostRun.advance(previousTime, t);
+            // No charge during protected flight or warps; a collision clears
+            // the unfinished meter before any reward can be paid this frame.
+            const rushEligible = inv <= 0 && !["phantom", "shock", "warp"].includes(finds.power);
+            let rushHit = false;
             // A credit is three seconds of actual normal-course Boost. The
             // revive, pause and Rabbit Hole branches never advance this clock.
             for (let credits = boostRun.takeMissionCredits(); credits > 0; credits--)
@@ -6665,6 +6773,9 @@
                       break;
                     }
                     o.hit = true;
+                    rushHit = true;
+                    rushRun.hit();
+                    rushFlashUntil = 0;
                     if (shield) {
                       if (course.rules >= 3) ({ shield, gems } = vaultRules.shieldAfterHit(gems));
                       else shield = false;
@@ -6695,6 +6806,18 @@
               }
             }
 
+            if (state === "play" && !rushHit) {
+              const rewards = rushRun.advance(boostRun.total - beforeBoost, rushEligible);
+              if (rewards) {
+                points += rewards * 10;
+                boostPoints += rewards * 10;
+                $("runPoints").textContent = points + " PTS";
+                for (let i = 0; i < rewards; i++) addShieldGem();
+                rushFlashUntil = t + 0.42;
+                sfx("target");
+                hint("Boost Rush · +10 points · +1 shield gem", 1.4);
+              }
+            }
             if (state === "play") fillTrack();
             for (
               let i = state === "play" ? gemList.length - 1 : -1;
@@ -6765,6 +6888,7 @@
           if (!flying || Math.abs(targetPower - boostPower) < 0.005)
             boostPower = targetPower;
           document.body.classList.toggle("in-run", state === "play");
+          renderRushMeter();
           paintFrame(now, dt, dz);
         }
 
