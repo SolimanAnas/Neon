@@ -25,7 +25,7 @@
     const float loopSize = ${LOOP}.0;
     const vec3 gold = vec3(1.,.69,.28);
     const vec3 blush = vec3(1.,.415,.38);
-    const vec3 haze = vec3(.72,.305,.46);
+    const vec3 haze = vec3(.82,.362,.32);
     float noiseAt(vec2 p) {
       vec2 f=fract(p);
       return texture2D(noiseMap,(floor(p)+f*f*(3.-2.*f)+.5)/256.).r;
@@ -33,16 +33,20 @@
     float waves(vec2 hit) {
       // Let the highlights drift independently to avoid flicker at boost speeds.
       vec2 uv = hit*vec2(.62,1.6);
-      return noiseAt(uv+clock*.22)*.54 + noiseAt(uv*3.-clock*.39)*.46;
+      #ifdef COMPACT
+        return .12+.76*noiseAt(uv+clock*.22);
+      #else
+        return noiseAt(uv+clock*.22)*.54 + noiseAt(uv*3.-clock*.39)*.46;
+      #endif
     }
     vec3 water(vec2 hit,float h,float current) {
       float angle=hit.x/max(1.,-hit.y);
-      float beam=exp(-abs(angle+.39*(current-.5))*4.6);
+      float beam=exp(-abs(angle+.46*(current-.5))*3.3);
       float glints=smoothstep(.55,.77,current)*smoothstep(.045,.3,h);
-      vec3 c=mix(haze,vec3(.065,.054,.19),smoothstep(.03,.45,h));
-      c+=vec3(.34,.1,.21)*(1.-smoothstep(.13,.65,h))*current;
-      c+=mix(vec3(.33,.16,.31),gold,beam)*glints;
-      c+=vec3(.95,.38,.085)*beam*(.33+glints);
+      vec3 c=mix(haze,vec3(.054,.079,.174),smoothstep(.03,.45,h));
+      c+=vec3(.41,.127,.04)*(1.-smoothstep(.13,.65,h))*current;
+      c+=mix(vec3(.47,.21,.16),gold,beam)*glints;
+      c+=vec3(.99,.47,.12)*beam*(.46+glints);
       c+=vec3(1.,.58,.22)*smoothstep(.74,.82,current)*smoothstep(.095,.27,h);
       return c;
     }`;
@@ -51,13 +55,13 @@
     varying vec3 ray, eye;
     float ridge(float x,float y) {
       vec2 p=vec2(x,y);
-      return .5*noiseAt(p)+.29*noiseAt(p*2.7)+.14*noiseAt(p*6.5)+.07*noiseAt(p*15.);
+      return .58*noiseAt(p)+.30*noiseAt(p*2.7)+.12*noiseAt(p*6.5);
     }
     vec3 sunset(vec2 p) {
       float height=abs(p.y);
       float side=abs(p.x);
-      vec3 c=mix(vec3(1.,.56,.29),vec3(.97,.24,.39),smoothstep(.03,.27,height));
-      c=mix(c,vec3(.31,.105,.44),smoothstep(.16,.55,height+.13*side));
+      vec3 c=mix(vec3(1.,.72,.34),vec3(.97,.34,.21),smoothstep(.03,.27,height));
+      c=mix(c,vec3(.46,.16,.32),smoothstep(.16,.55,height+.13*side));
       c=mix(c,vec3(.045,.036,.17),smoothstep(.46,.79,height));
       vec2 q=(p-vec2(0.,.174))/.123;
       float r=length(q);
@@ -65,7 +69,7 @@
       c+=vec3(.46,.32,.07)*exp(-abs(r-1.)*4.);
       // Wisps lit from below, with a clearing around the striped disc.
       vec2 uv=p*vec2(4.,32.)+vec2(clock*.026,8.);
-      float vapour=noiseAt(uv)*.57+noiseAt(uv*2.3)*.28+noiseAt(uv*6.1)*.15;
+      float vapour=noiseAt(uv)*.68+noiseAt(uv*2.3)*.32;
       float veil=smoothstep(1.,2.1,r)*smoothstep(.53,.72,vapour);
       c=mix(c,mix(vec3(1.,.63,.36),vec3(.43,.17,.55),smoothstep(.26,.62,height)),veil*.74);
       float gap=1.-smoothstep(.01,.05,abs(fract((q.y+.02)*5.)-.5)-max(0.,-q.y)*.39);
@@ -83,10 +87,15 @@
       float bank=smoothstep(.04,.6,side);
       float farHill=.015+(.103+.22*bank)*ridge(p.x*6.,11.);
       float nearHill=.003+(.075+.19*bank)*ridge(p.x*8.,91.);
-      vec3 dusk=mix(vec3(.51,.19,.4),blush,exp(-side*3.));
+      vec3 dusk=mix(vec3(.58,.22,.27),blush,exp(-side*3.));
       c=mix(c,dusk,1.-smoothstep(farHill,farHill+.002,p.y));
-      vec3 shore=mix(vec3(.17,.092,.28),haze,exp(-side*2.9));
-      return mix(c,shore,1.-smoothstep(nearHill,nearHill+.002,p.y));
+      vec3 shore=mix(vec3(.17,.102,.245),haze,exp(-side*2.9));
+      // Golden mist settles into the valley, leaving treetops in silhouette.
+      float trees=p.x*143.;
+      float forest=1.-abs(fract(trees)-.5)*2.;
+      nearHill+=forest*(.002+.008*fract(floor(trees)*.618));
+      c=mix(c,shore,1.-smoothstep(nearHill,nearHill+.002,p.y));
+      return mix(c,vec3(.97,.49,.22),.58*exp(-height*39.));
     }
     void main() {
       vec3 d=normalize(ray);
@@ -96,7 +105,8 @@
       else {
         vec2 hit=eye.xz+d.xz*((eye.y-lake)/max(.01,-d.y));
         c=water(hit,-d.y,waves(hit));
-        c=mix(mix(vec3(.17,.092,.28),haze,exp(-abs(p.x)*2.9)),c,smoothstep(.0,.067,-d.y));
+        vec3 shore=mix(vec3(.17,.102,.245),haze,exp(-abs(p.x)*2.9));
+        c=mix(mix(shore,vec3(.97,.49,.22),.58),c,smoothstep(.0,.067,-d.y));
       }
       gl_FragColor=vec4(c,1.);
     }`;
@@ -136,10 +146,10 @@
     function fir(x,y,z,h) {
       const n=lowMemory?4:5;
       for (let k=0;k<3;k++) {
-        const r=h*(.238-k*.052);
-        const base=circle(x,y+h*(k*.227-.055),z,r,r,n);
+        const r=h*(.294-k*.058);
+        const base=circle(x,y+h*(k*.294-.055),z,r,r,n);
         for (let i=0;i<n;i++)
-          tri(base[i],base[(i+1)%n],[x,y+h*(.425+.262*k),z],0x24193c,.53+i*.16+k*.18);
+          tri(base[i],base[(i+1)%n],[x,y+h*(.39+.331*k),z],0x24193c,.53+i*.16+k*.18);
       }
     }
     function cabin(x,y,z) {
@@ -173,8 +183,8 @@
       const s=i%2?1:-1;
       axis=s*(16+2*Math.sin(i*1.3));
       origin=-19-16*i;
-      const n=lowMemory?10:16;
-      const level=1.05+.3*Math.cos(i*2.);
+      const n=lowMemory?9:14;
+      const level=1.25+.55*Math.cos(i*2.);
       let prev;
       for (const [h,r,col] of [[0,1,0],[.28,.98,0x99425e],[.57,.83,0x411e42],
         [.69,.81,0x91445d],[1,.69,0x472043]]) {
@@ -188,16 +198,22 @@
         prev=row;
       }
       const y=LAKE+level;
-      if (i%3===0) {
-        // Short stepped falls on the inward shore. Negative UV marks spray.
-        for (let j=0;j<5;j++) {
-          const lip=axis-s*3.6, foot=axis-s*(8.28+.18*Math.sin(j));
-          const z=origin+(j-2)*.45;
-          const edge=axis-s*7.54;
-          quad([lip,y+.08,z,j,-1],[lip,y+.08,z+.45,j+1,-1],
-            [edge,y-.12,z+.45,j+1,-1.5],[edge,y-.12,z,j,-1.5],0xffce9d);
-          quad([edge,y-.12,z,j,-1.5],[edge,y-.12,z+.45,j+1,-1.5],
-            [foot,LAKE,z+.45,j+1,-2],[foot,LAKE,z,j,-2],0xffce9d);
+      if (i%3!==2) {
+        // A landing with a planked ramp, two pilings and brass caps.
+        const end=axis-s*7.86, start=axis-s*3.15;
+        const deck=LAKE+.49;
+        for (let j=0;j<7;j++) {
+          const plank=(u,v)=>[start+(end-start)*u,y+.06+(deck-y-.06)*u,origin+1+v];
+          const u=j/7,v=(j+.96)/7;
+          quad(plank(u,-.68),plank(v,-.68),plank(v,.68),plank(u,.68),
+            j%2 ? 0xa95447 : 0xc97657);
+        }
+        for (const offset of [-.6,.6]) {
+          const z=origin+1+offset;
+          quad([end-.14,LAKE,z],[end+.14,LAKE,z],[end+.14,deck+.64,z],
+            [end-.14,deck+.64,z],0x352033);
+          quad([end-.15,deck+.55,z+.01],[end+.15,deck+.55,z+.01],
+            [end+.15,deck+.69,z+.01],[end-.15,deck+.69,z+.01],0xffc066);
         }
       }
       for (let k=0;k<n;k++) tri(prev[k],prev[(k+1)%n],[axis,y,origin],0x382042);
@@ -216,7 +232,7 @@
     function balloon([x,y,z,r,palette]) {
       axis=x;
       origin=z;
-      const n=lowMemory||z<-90?12:24;
+      const n=lowMemory||z<-90?10:20;
       const [main,other]=palette;
       const profile=[[-1.35,.16],[-1.18,.24],[-.62,.73],[-.27,.94],
         [.06,1],[.43,.93],[.74,.73],[.94,.38],[1,.08]];
@@ -224,9 +240,9 @@
       for (const [h,w] of profile) {
         const row=circle(x,y+h*r,z,w*r,w*r,n);
         row.push(row[0].slice());
-        row.forEach((p,k)=>p.push(k*12/n,h+1.36));
+        row.forEach((p,k)=>p.push(k*10/n,h+1.36));
         if (prev) for (let j=0;j<n;j++) {
-          const stripe=Math.floor(j*12/n);
+          const stripe=Math.floor(j*10/n);
           quad(prev[j],prev[j+1],row[j+1],row[j],stripe%2?main:other);
         }
         prev=row;
@@ -353,28 +369,32 @@
       vec3 c=base;
       #ifdef BALLOON
         if (panel.y>0.) {
-          float a=panel.x*.523599;
+          float a=panel.x*.628319;
           float h=panel.y;
           float fold=sin(fract(panel.x)*3.14159);
           float band=abs(h-1.18);
           float diamond=abs(fract(panel.x)-.5)+band*2.3;
+          if (base.b>base.g) diamond=abs(h-1.14+.16*fold)*6.;
           if (base.g>base.r) diamond=abs(h-1.18+.134*cos(panel.x*3.14159))*5.;
           c=mix(c,vec3(1.,.83,.5),1.-smoothstep(.42,.45,diamond));
           c=mix(c,gold,1.-smoothstep(.026,.044,abs(band-.255)));
           c=mix(c,vec3(.18,.052,.22),1.-smoothstep(.014,.03,abs(band-.31)));
           c*=.54+.23*fold+.18*cos(a)*sign(-point.x);
-          float burner=pow(max(0.,sin(clock*1.6+point.x*.23)),6.);
+          float burner=pow(max(0.,sin(clock*1.6+point.z*.09)),6.);
           c*=.73+.27*smoothstep(.01,.145,fold);
           c+=vec3(.94,.36,.07)*exp(-h*2.)*(.64+burner*1.45);
           c+=vec3(.47,.21,.04)*pow(abs(cos(a)),9.);
-          c+=vec3(.11,.02,.09);
+          // Backlit fabric glows strongest on the side facing the setting sun.
+          c+=vec3(.35,.124,.032)*max(0.,-cos(a)*sign(point.x));
+          c+=vec3(.07,.02,.064);
         }
-      #endif
+      #else
       if (panel.y<0.) {
         float spray=noiseAt(vec2(panel.x*2.,panel.y*4.+clock*3.));
         c=mix(vec3(.55,.25,.38),vec3(1.,.75,.54),spray);
         c+=.3*smoothstep(1.78,2.,-panel.y);
       }
+      #endif
       float fog=smoothstep(17.,125.,length(point-eye));
       #ifdef BALLOON
         c=mix(c,haze,.58*fog);
@@ -397,7 +417,7 @@
     const uniforms={clock,travel,noiseMap:{value:noiseMap(THREE)}};
     const backdrop=new THREE.Mesh(new THREE.SphereGeometry(135,20,12),
       new THREE.ShaderMaterial({
-        uniforms,side:THREE.BackSide,depthWrite:false,
+        uniforms,defines:lowMemory?{COMPACT:1}:{},side:THREE.BackSide,depthWrite:false,
         vertexShader:`
           varying vec3 ray, eye;
           void main() {
