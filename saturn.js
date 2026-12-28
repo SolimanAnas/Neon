@@ -141,6 +141,13 @@
       float shade = smoothstep(.94,1.09,length(hit-sun*behind));
       vec3 light = mix(vec3(.21,.18,.36),vec3(1.19,1.14,1.16),shade);
       float visible = hit.z>z ? 1. : 1.-disk;
+      #ifndef COMPACT
+        // Filtered ice clumps orbit along the ring plane.
+        float spin=clock*.032;
+        vec2 ice=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*hit.xy;
+        float fleck=noiseAt(ice*72.);
+        light*=.86+.28*fleck;
+      #endif
       c = mix(c,ring.rgb*light,ring.a*visible);
       c += vec3(1.,.62,.26)*.46*exp(-abs(radius-1.964)*29.)*shade*visible;
       return c;
@@ -159,6 +166,16 @@
     void main() {
       vec2 p = ray.xy/max(.001,-ray.z);
       vec3 c = saturn(galaxy(p),p);
+      // A distant convoy passes above the ring plane.
+      vec2 fleet=p-vec2(mod(.053*clock+1.49,2.6)-1.3,.49);
+      if(abs(fleet.y)<.06 && abs(fleet.x)<.18) {
+        for(int j=0;j<3;j++){
+          float i=float(j);
+          vec2 d=fleet-vec2(-i*.046,.024*sin(i*2.3));
+          float trail=exp(-abs(d.y)*485.-abs(d.x)*29.)*step(d.x,0.);
+          c+=vec3(.35,.68,1.)*(.54*trail+1.5*exp(-length(d)*273.));
+        }
+      }
       c = moon(c,p);
       // The rising sun just clears the limb.
       vec2 sunbeam = p-vec2(-.254,.335);
@@ -253,6 +270,14 @@
         [1.23,.28,steel,GLASS],[1.01,.49,white],[.82,.6,dark],[.82,1.39,steel],
         [.69,1.57,brass],[.53,1.58,ice,LAMP],[.48,1.34,dark],[.01,1.34,0x1e86da,LAMP],
       ]);
+      // Four armoured berths with paired approach lights.
+      for (let j=0;j<4;j++) {
+        const a=Math.PI*(.25+j*.5);
+        block(1.18,0,.68,.78,.41,.44,dark,a);
+        block(1.33,0,.93,.32,.27,.09,brass,a);
+        if (!lowMemory) for (const sign of [-1,1])
+          block(1.33,sign*.16,1.01,.28,.054,.07,ice,a,LAMP);
+      }
       // Solar wings stay fixed to the axle while the residential drum spins.
       for (const sign of [-1,1]) {
         block(3.45*sign,0,-1.24,6.7,.16,.21,steel);
@@ -372,13 +397,17 @@
       if (kind>3.5) {
         vec2 q = local.xy+vec2(.53,.82)*local.z;
         float grit = .46*grain(q*5.)+.34*grain(q*14.)+.2*grain(q*47.);
-        c *= .39+grit;
+        float vein=1.-smoothstep(.016,.064,abs(grit-.48));
+        c *= .31+grit-.18*vein;
+        c += vec3(.18,.21,.34)*vein*bounce;
         c += vec3(.94,.52,.19)*smoothstep(.70,.83,grit)*lit;
         c += rim*vec3(.32,.36,.76)*(.32+.68*bounce);
       } else if (kind>2.5) {
         vec2 cells = abs(fract(st*vec2(4.,8.))-.5);
         float line = smoothstep(.39,.5,max(cells.x,cells.y));
-        c = mix(base*(.34+.62*st.y),vec3(.74,.78,.99),line);
+        float glint=pow(max(0.,dot(n,normalize(eye+sun))),12.);
+        c = mix(base*(.34+.62*st.y),vec3(.54,.71,.98),line);
+        c += vec3(.5,.64,.97)*glint;
         if (max(abs(st.x-.5),abs(st.y-.5))>.46) c = vec3(.98,.56,.21);
       } else if (kind>1.5) {
         c = base*1.4;
