@@ -56,11 +56,19 @@
     }
     float caustic(vec2 p) {
       vec2 drift = vec2(.016,-.008)*clock;
+      #ifdef COMPACT
+        vec2 q = p + .012*sin(25.13274*p.yx+clock*.55);
+      #else
       vec2 bend = texture2D(field,p*.5+drift).gb;
       vec2 q = p + .026*bend + .012*sin(25.13274*p.yx+clock*.55);
+      #endif
       float a = texture2D(field,q+drift).b;
-      float b = texture2D(field,q.yx*2.-drift).b;
-      return a*.74 + b*.37 + a*b;
+      #ifdef COMPACT
+        return a*.93;
+      #else
+        float b = texture2D(field,q.yx*2.-drift).b;
+        return a*.74 + b*.37 + a*b;
+      #endif
     }
     // Fast single-scattering approximation along a view ray. Fine shafts
     // and wider light bands converge on the same opening overhead.
@@ -440,12 +448,12 @@
         const a = i*2.4, thick = i%3===0;
         const radius = thick ? .34 : .79;
         const length = 1.3+1.14*(.5+.5*Math.cos(i*7.1));
-        patch(lowMemory?9:18,1,thick?1:2,(u,v)=>{
+        patch(lowMemory?7:15,1,thick?1:2,(u,v)=>{
           const w = (1.-.89*v)*(thick ? .198 : .038);
           return [Math.cos(a)*radius*(1.-.32*v)+(u-.5)*w,-v*length,Math.sin(a)*radius];
         });
       }
-      patch(lowMemory?7:11,lowMemory?24:48,3,(u,v)=>{
+      patch(lowMemory?6:11,lowMemory?24:48,3,(u,v)=>{
         const a = u*tau, b = v*1.88;
         const ripple = Math.cos(12*a);
         const width = Math.sin(b)*(1+.046*ripple*v);
@@ -543,8 +551,34 @@
       }
       indices.push(n,n+1,n+2,n,n+2,n+3);
     }
-    // Manta swims above the gates, behind the nearest jellyfish.
-    sprite(13,20,-55,5.1,0,2);
+    // A swept wing, a rounded keel and a tapering tail. Lay the ray
+    // above the bells in screen space so its arc clears the trident.
+    function rayVertex(x,y,z,v) {
+      const id=position.length/3;
+      position.push(x,y,z);
+      params.push(1,0,2);
+      uv.push(x/5,v);
+      return id;
+    }
+    let previous;
+    for (let i=-8;i<=8;i++) {
+      const u=i/8, edge=Math.abs(u), chord=(1-edge)**1.45;
+      const wing=[];
+      for (let j=0;j<=4;j++) {
+        const v=j/4;
+        const y=.8*edge+chord*(1.1-2.63*v)-.64*Math.sin(v*Math.PI)*chord;
+        wing.push(rayVertex(5*u,y,3.8*chord*(.44-v)-1.4*edge,v));
+        if (previous && j) indices.push(previous[j-1],wing[j-1],wing[j],
+          previous[j-1],wing[j],previous[j]);
+      }
+      previous=wing;
+    }
+    for(let i=0;i<=6;i++) {
+      const t=i/6, width=.11*(1-.91*t);
+      const a=rayVertex(-width,-1.48-1.71*t,-2-3.1*t,1+t);
+      const b=rayVertex(width,-1.48-1.71*t,-2-3.1*t,1+t);
+      if(i) indices.push(a-2,b-2,b,a-2,b,a);
+    }
     for (const side of [-1,1]) {
       for (let i=0; i<(lowMemory?9:15); i++) {
         const t = random();
@@ -574,10 +608,13 @@
       kind = params.z;
       float phase = clock*.91+params.y;
       if (kind>1.5) {
-        p.x += 6.*sin(clock*.16);
-        p.y += 1.8*sin(clock*.39);
-        p.xy += st*params.x;
-        light = sin(clock*1.8);
+        float wing=abs(st.x);
+        float tail=max(0.,st.y-1.);
+        float flex=sin(clock*1.55-wing*1.32);
+        p.y+=1.66*wing*wing*flex;
+        p.x+=.79*tail*sin(clock*1.4-tail*2.4);
+        p+=vec3(8.+6.*sin(clock*.22),26.4+.74*cos(clock*.5),-55.);
+        light=.76+.22*flex;
       } else if (kind==0.) {
         p.y = mod(p.y+clock*(1.3+.54*sin(params.y)),26.)-5.;
         p.x += .68*sin(phase);
@@ -599,14 +636,12 @@
     varying float light, kind;
     void main() {
       if (kind>1.5) {
-        float x=abs(st.x);
-        float y=st.y-.43*x*x*light;
-        float span=.32*(1.-sqrt(x))+.03;
-        float fin=1.-smoothstep(span-.02,span,abs(y-.17*x));
-        float tail=(1.-smoothstep(.006,.018,abs(st.x+.06*st.y*st.y)))*step(y,0.);
-        vec3 skin=mix(vec3(.016,.09,.21),vec3(.18,.67,.78),smoothstep(-.29,.21,y));
-        skin+=vec3(.15,.34,.4)*exp(-abs(y-.17*x-span+.03)*60.);
-        gl_FragColor=vec4(skin,.91*max(fin,tail));
+        float edge=abs(st.x);
+        vec3 skin=mix(vec3(.018,.083,.18),vec3(.18,.56,.64),
+          smoothstep(.11,.86,st.y)*(1.-edge));
+        skin+=vec3(.28,.66,.74)*exp(-st.y*16.);
+        skin*=1.-.47*smoothstep(.62,.98,st.y);
+        gl_FragColor=vec4(skin*light,.98);
       } else if (kind==0.) {
         float rim = exp(-abs(length(st)-.78)*8.);
         float sparkle = exp(-length(st-vec2(-.38,.48))*4.);
@@ -647,7 +682,9 @@
       fragmentShader:backdrop,
     });
     dome.renderOrder = 2;
-    add("Ruins",ruins(THREE,lowMemory),{vertexShader:stoneVertex,fragmentShader:stoneFragment});
+    add("Ruins",ruins(THREE,lowMemory),{
+      defines:lowMemory?{COMPACT:1}:{}, vertexShader:stoneVertex,fragmentShader:stoneFragment,
+    });
     add("Jellyfish",medusae(THREE,lowMemory),{
       transparent:true,depthWrite:false,vertexShader:jellyVertex,fragmentShader:jellyFragment,
     });
