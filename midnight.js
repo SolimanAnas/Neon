@@ -123,7 +123,7 @@
   // Adjacent pairs share a height and radius at each profile transition.
   function skyline(THREE, lowMemory) {
     const positions = [], colors = [];
-    const fine = lowMemory ? 16 : 32;
+    const fine = lowMemory ? 12 : 24;
     function tower(x, z, scale, accent, sides = fine) {
       const steel = 0x151241, glass = 0x4039a0, trim = 0x92faff;
       const profile = [
@@ -315,7 +315,8 @@
             if (y > .16) {
               if (run > 23.98 || car < .028 || y > .98-.32*smoothstep(.84,1.,car)) discard;
               body += tint*(.17 + .35*y);
-              if (y > .42 && y < .8) body = fract(car*6.) < .77 ? vec3(1.,.87,.65) : body*.4;
+              if (y > .42 && y < .8) body = fract(car*6.) < .72 ?
+                mix(vec3(.37,.58,.82),vec3(1.,.78,.48),step(.38,fract(floor(run)*.43))) : body*.28;
             }
             if (abs(y-.18)<.044 || abs(y-.33)<.026) body = tint;
             gl_FragColor = vec4(body, fade);
