@@ -1,7 +1,7 @@
 {
-  "version": 97,
+  "version": 98,
   "minApp": 3,
-  "id": "04a6cbe4",
+  "id": "438a4461",
   "files": {
     "acid.js": ["ebe41ed22cce1d02798e12abb2fe51e1ab79b1742e1cec047f380e459915b26f",20713],
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
@@ -61,7 +61,7 @@
     "assets/ui/ui-logo-neon-rail.png": ["aa318661aafa77f509d943d8ab850df4b8d7c85aca3c2e7338d7f04626070209",19551],
     "assets/ui/wordmark.svg": ["a9805054de7a8609616ef5fe3904dcd31b2eb98b0225e19b0057c161fadff654",1249],
     "assets/ui/worlds.webp": ["df58f648c47a311835b78712ea14b71138d7dc3b4c6e7377c03aff11a0ae014a",82222],
-    "atlantis.js": ["fb1eb311d0061ad39b4a06f8d42de3064cdab5b92664f004875e36c58f8f4824",26857],
+    "atlantis.js": ["d59ef3a095e9fd256987741a600ba7f0c01ec4b1b617da6faf830d100d4ffc51",27985],
     "aurora.js": ["51973e652ab2e8df7266ef47449ba5796fa18956c813acd877369ada7e237b6b",17061],
     "badges.js": ["c5fa2f5e714e1205d9dcf2004d2d99af7e25ca327b530fe85530f66323fa1180",3168],
     "boost.js": ["9be52d1f12f179d103417246a6228b7bd281c15feee62d869ba610242b518d1d",9495],
