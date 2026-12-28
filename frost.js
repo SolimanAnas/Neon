@@ -101,13 +101,14 @@
       #endif
     }
     vec3 polar(vec2 p) {
-      vec3 c=mix(vec3(1.,.63,.69),vec3(.27,.38,.89),smoothstep(.035,.31,p.y));
-      c=mix(c,vec3(.022,.026,.22),smoothstep(.16,.64,p.y));
-      float cloud=clouds(p*vec2(4.,22.)+time*.018);
-      c+=vec3(.53,.29,.49)*smoothstep(.38,.81,cloud)*(1.-smoothstep(.12,.47,p.y));
+      vec3 c=mix(vec3(.98,.65,.62),vec3(.085,.32,.55),smoothstep(.035,.31,p.y));
+      c=mix(c,vec3(.007,.038,.13),smoothstep(.16,.64,p.y));
+      float cloud=noiseAt(p*vec2(6.,30.)+time*.018);
+      c+=vec3(.32,.26,.39)*smoothstep(.38,.81,cloud)*(1.-smoothstep(.12,.47,p.y));
       vec2 star=p*64.;
-      float power=texture2D(field,(floor(star)+.5)/256.).r;
-      vec2 d=abs(fract(star)-.24-.52*texture2D(field,(floor(star)+.5)/256.).gb);
+      vec3 atlas=texture2D(field,(floor(star)+.5)/256.).rgb;
+      float power=atlas.r;
+      vec2 d=abs(fract(star)-.24-.52*atlas.gb);
       c+=vec3(.89,.97,1.)*smoothstep(.9,1.,power)*exp(-length(d)*17.)*1.7;
       // Ice crystals bend the moonlight into a 22 degree halo, two moon dogs
       // and a pillar: the Frozen Kingdom's own sky.
@@ -144,14 +145,19 @@
         vec2 uv=(hit-vec2(0.,distanceZ))/21.;
         vec3 ice=texture2D(field,uv).rgb;
         float crack=ice.g+.36*texture2D(field,uv*2.0).g;
-        c=mix(vec3(.027,.065,.23),vec3(.042,.42,.62),.17+ice.b*.67+.28*clouds(uv*6.));
+        #ifdef COMPACT
+          float grain=ice.r;
+        #else
+          float grain=noiseAt(uv*6.);
+        #endif
+        c=mix(vec3(.027,.065,.23),vec3(.042,.42,.62),.17+ice.b*.67+.28*grain);
         c+=vec3(.19,.62,.86)*crack*.59;
         float sheen=exp(-abs(p.x-.17+(ice.b-.5)*.09)*12.);
         c+=vec3(.19,.36,.5)*sheen*(.5+ice.g);
         #ifdef COMPACT
           c+=vec3(.11,.16,.24)*exp(-abs(p.y)*9.);
         #else
-          c+=vec3(.22,.32,.48)*clouds(hit*.085+time*.028)*exp(-abs(p.y)*9.);
+          c+=vec3(.22,.32,.48)*noiseAt(hit*.085+time*.028)*exp(-abs(p.y)*9.);
         #endif
         c=mix(vec3(.49,.56,.94),c,smoothstep(.01,.22,-p.y));
       }
@@ -191,39 +197,48 @@
       }
     }
     function turret(x,z,h,r) {
-      const base=h*.61;
-      stack(x,LAKE,z,10,[
-        [0,r*1.3],[base*.33,r,blue],[base*.36,r,gold,LIT],
-        [base*.84,r,0x4d6cc0,GLASS],[base*.89,r*1.18,snow],
-        [base,r*1.18,deep,GLASS],[base+.33,r*1.36,0x61faff,LIT],
-        [base+.75,r*1.41,snow],[h-1,.23,0x20418e,ROOF],
-        [h,.13,gold,LIT],[h+.83,.01,0xfff6ab,LIT],
+      // The stepped cornice catches moonlight. The roof flares at the
+      // eaves, then tapers to a needle above a narrow lantern gallery.
+      const base=h*.64;
+      stack(x,LAKE,z,lowMemory?7:9,[
+        [0,r*1.26],[base*.54,r,deep,WALL],[base*.57,r*1.12,blue],
+        [base*.6,r,snow],[base*.91,r*.89,0x486697,GLASS],
+        [base*.93,r*1.04,blue],[base*.96,r*1.11,snow],
+        [base,r*1.1,deep],[base+.38,r*1.35,snow],
+        [h*.77,r*.67,0x245178,ROOF],[h*.9,r*.28,0x297598,ROOF],
+        [h*.91,r*.37,snow],[h*.946,r*.27,gold,LIT],
+        [h,.06,0xb4f4ff],[h+.62,.01,snow],
       ]);
     }
-    stack(0,LAKE,-88,18,[[0,19],[6,17,deep,WALL],[6.35,17.3,0x44ebff,LIT],[6.8,17.5,snow],[8,15,blue,GLASS],[8.35,15.4,gold,LIT],[9,14,snow]]);
-    turret(0,-88,36,3.95);
+    // Recess the lower keep into shadow behind the approach gates.
+    stack(0,LAKE,-88,16,[[0,19],[6,17,deep],[6.35,17.3,blue],
+      [6.8,17.5,0x789ec8],[8,15,deep],[8.35,15.4,blue],[9,14,0xa6daee]]);
+    turret(0,-88,38,4.15);
     for (const side of [-1,1]) {
-      // Lit arched galleries connect the keep to the outer spires.
       for (let i=0;i<3;i++) {
-        const left=side*(3+i*4), right=left+side*4, y=LAKE+11-i*.62;
-        quad([left,y-3,-83],[right,y-3.62,-83],[right,y-.62,-83],[left,y,-83],deep,WALL,1);
-        quad([left,y,-83],[right,y-.62,-83],[right,y-.23,-83],[left,y+.39,-83],snow,0,1);
+        const left=side*(3+i*4), right=left+side*4, y=LAKE+14-i*1.48;
+        quad([left,y-4,-81],[right,y-5.48,-81],[right,y-1.48,-81],[left,y,-81],deep,WALL,1);
+        quad([left,y,-81],[right,y-1.48,-81],[right,y-1.11,-81],[left,y+.37,-81],snow,0,1);
       }
-      turret(side*7,-85,24,2.83);
-      turret(side*13,-88,17,2.6);
-      turret(side*4,-78,16,2.1);
-      turret(side*17,-84,11,1.8);
+      turret(side*6.6,-85,27+side,2.65);
+      turret(side*13,-88,18-side,2.15);
+      turret(side*3.7,-78,20,1.82);
+      // Flying buttresses and narrow pinnacles silhouette against the valley.
+      for (const [x,h,r] of [[9.6,21,1.1],[16.3,14,.98],[3.35,30,.85]]) {
+        stack(side*x,LAKE,-83,5,[[6,r*1.24],[h*.74,r,0x38558a,GLASS],
+          [h*.76,r*1.3,snow],[h,.025,0x4589b6,ROOF]]);
+      }
     }
     // Kinds below zero are shaded by vertex colour alone and skip the mirror.
     const ICE=-1, FALLS=-2;
     // The keep's great window: the palace's focal point, clear above the gate.
-    const hub=LAKE+15.15, spoke=(r,a,z)=>[r*Math.cos(a),hub+r*Math.sin(a),z];
+    const hub=LAKE+17.4, spoke=(r,a,z)=>[r*Math.cos(a),hub+r*Math.sin(a),z];
     for (let k=0;k<8;k++) {
       const a=k*Math.PI/4, b=a+Math.PI/4;
-      quad(spoke(0,a,-84),spoke(1.75,a,-84),spoke(1.75,b,-84),spoke(0,b,-84),0x0b1434,ICE,1);
-      quad(spoke(.28,a+.09,-83.97),spoke(1.2,a+.07,-83.97),spoke(1.2,b-.07,-83.97),spoke(.28,b-.09,-83.97),
+      quad(spoke(0,a,-83.66),spoke(1.75,a,-83.66),spoke(1.75,b,-83.66),spoke(0,b,-83.66),0x0b1434,ICE,1);
+      quad(spoke(.28,a+.09,-83.63),spoke(1.2,a+.07,-83.63),spoke(1.2,b-.07,-83.63),spoke(.28,b-.09,-83.63),
         k%2?0x8fe4ff:0xffc96a,ICE,1,k%2?0xd8f7ff:0xffe9b0);
-      quad(spoke(1.38,a,-83.94),spoke(1.62,a,-83.94),spoke(1.62,b,-83.94),spoke(1.38,b,-83.94),0xc4e4ff,ICE,1);
+      quad(spoke(1.38,a,-83.60),spoke(1.62,a,-83.60),spoke(1.62,b,-83.60),spoke(1.38,b,-83.60),0xc4e4ff,ICE,1);
     }
     // A glacier front closes the valley behind the palace, a depth layer
     // between the islands and the peaks, with two frozen waterfalls.
@@ -266,10 +281,10 @@
     }
     function fir(x,y,z,h) {
       const profile=[[0,.22],[h*.21,.21,deep]];
-      for (let i=0;i<4;i++) {
-        const base=(.18+i*.18)*h, r=h*(.225-i*.034);
+      for (let i=0;i<3;i++) {
+        const base=(.16+i*.245)*h, r=h*(.228-i*.044);
         profile.push([base,r,deep,0,.29],[base+.08*h,r*.89,0x095166,0,.26],
-          [base+.31*h,.018,snow,FIR]);
+          [base+.365*h,.018,snow,FIR]);
       }
       stack(x,y,z,lowMemory?4:6,profile);
     }
@@ -366,16 +381,16 @@
             if (label.y>6.5) {
               vec2 q=point.xz-vec2(sign(point.x)*9.1,label.x+2.+distanceZ);
               q.y=mod(q.y+84.,168.)-84.;
-              float shadow=texture2D(field,point.xz*.12-vec2(0.,distanceZ*.12)).b;
-              c*=.64+.31*shadow;
+              float shadow=texture2D(field,(point.xz-vec2(0.,distanceZ))*.12).b;
+              c*=vec3(.62,.81,1.)*(.7+.28*shadow);
               c+=vec3(.69,.33,.052)*exp(-length(q)*.68);
             } else if (label.y>5.5) {
               float x=abs(fract(st.x*3.)-.5);
               float windowY=fract(st.y*2.);
               float pane=step(x,.23)*step(windowY,.88-.91*x)*step(.17,windowY);
-              if (abs(point.x)<4. && point.z> -73.) pane=0.;
+              pane*=.56*smoothstep(4.,11.,abs(point.x));
               c*=.75+.38*windowY;
-              c+=vec3(.12,.28,.56)*smoothstep(.37,.5,u);
+              c+=vec3(.06,.15,.24)*smoothstep(.37,.5,u);
               c=mix(c,vec3(1.,.72,.31),pane);
             } else if (label.y>4.5) {
               float lobe=sin(st.x*9.425)*.11;
@@ -383,9 +398,9 @@
               c=mix(vec3(.023,.21,.31),c,smoothstep(.11,.15,st.y+lobe));
               c+=vec3(.08,.19,.26)*exp(-abs(st.y+lobe-.18)*16.);
             } else if (label.y>3.5) {
-              c+=vec3(.18,.48,.69)*smoothstep(.37,.49,u);
+              c+=vec3(.12,.32,.43)*smoothstep(.37,.49,u);
               c=mix(c,vec3(.85,.95,1.),smoothstep(.86,.94,st.y+.035*sin(st.x*11.)));
-              c+=.17*smoothstep(.78,.92,fract(st.y*6.));
+              c*=.84+.16*st.y;
             } else if (label.y>2.5) {
               float edge=smoothstep(.39,.5,u);
               vec2 vein=vec2(st.x*.23+label.x,st.y*.65);
@@ -403,7 +418,7 @@
               c*=.65+.4*st.y;
               float mullion=smoothstep(.008,.035,u)*smoothstep(.01,.04,abs(st.y-.53));
               c=mix(c,vec3(1.,.74,.31),arch*(.3+.7*mullion));
-              c+=vec3(.56,.25,.071)*exp(-u*6.);
+              c+=vec3(.22,.12,.042)*exp(-u*6.);
               c+=vec3(.12,.29,.55)*smoothstep(.43,.5,u);
             }
             if (label.x!=0.) c=mix(c,vec3(.41,.49,.88),.86*smoothstep(12.,100.,-point.z));
@@ -484,8 +499,8 @@
     const positions = [], colors = [], surface = [];
     const normal = new THREE.Vector3(), edge = new THREE.Vector3();
     const light = new THREE.Vector3(.75, .58, .32).normalize();
-    const rock = new THREE.Color(0x282477), ice = new THREE.Color(0x7992ef);
-    const powder = new THREE.Color(0xffe4fb), mist = new THREE.Color(0x9cabea);
+    const rock = new THREE.Color(0x0b264b), ice = new THREE.Color(0x4984bc);
+    const powder = new THREE.Color(0xcaf7ff), mist = new THREE.Color(0x769abf);
     const tint = new THREE.Color(), shade = new THREE.Color();
     // A second, paler range behind the first gives the valley real distance.
     for (let i = 1; i < ridge.length; i += lowMemory ? 6 : 3) {
