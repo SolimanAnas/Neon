@@ -30,7 +30,7 @@
   const SPAN = 0.36; // legacy arrows
   const GUIDE_SPAN = 0.14; // visible safe line, leaving room for steering drift
   const GUIDE_MARGIN = 0.13; // angular margin beyond the visible edge
-  const WARN = 0.7; // amber before the end, half of that when boosting
+  const WARN = 0.7; // fade the blue arrows before the braking space
   const PACE = O.TURN * 0.7; // how fast a pilot is expected to turn
   const REACH = 1.2; // farthest a line may be from the last opening
   // From v6 on lanes only show the way: wider, and near the ship.
@@ -210,9 +210,9 @@
   }
 
   // Arrows along the line, flat on the rail and as wide as the way is clear.
-  // Then four amber bars count down to an arch where to let go. The
-  // rail is seen at a very flat angle, so the arrows are long, like those on a
-  // road, and one stands over the start to be seen from afar. One small mesh,
+  // The arrows fade before the end, leaving clear braking space.
+  // The rail is seen at a very flat angle, so the arrows are long, like those
+  // on a road, and one stands over the start to be seen from afar. One small mesh,
   // moved to the lane in view.
   function createView(THREE, radius) {
     const TALL = 0.86;
@@ -231,7 +231,6 @@
         if (i) index.push(at - 2, at, at - 1, at - 1, at, at + 1);
       }
     };
-    strip(1, 0, TALL, -1, -1);
     strip(0, 0, 0, 0, -1);
     strip(2, 0, TALL, 0, 0);
     const geometry = new THREE.BufferGeometry();
@@ -261,30 +260,22 @@
         uniform float size, zone, flow, power, fade;
         void main() {
           float side = abs(at.x), core, glow, shade, shape, strength = .74 + .1 * power;
-          vec3 cyan = vec3(.05, .82, 1.), hue = vec3(1., .62, .12);
+          vec3 hue = vec3(.05, .82, 1.);
           if (kind < .5) {
-            float stop = step(size - zone, at.y);
-            // Each arrow leads at the middle of the line and trails at its edges.
+            // Each arrow leads at the middle and trails at its edges.
             float arrow = abs(fract((at.y + side * 5.) / 5.5 - flow) - .5) * 2.;
-            float bar = abs(fract((size - at.y) / zone * 4.) - .5) * 2.;
-            float beat = mix(arrow, bar, stop);
-            core = 1. - smoothstep(.24, .34, beat);
-            glow = (1. - smoothstep(.2, .85, beat)) * .22;
-            shade = (1. - smoothstep(.32, .60, beat)) * .5;
-            shape = (1. - smoothstep(.84, 1., side)) * smoothstep(0., 2., at.y);
-            hue = mix(cyan, hue, stop);
+            core = 1. - smoothstep(.24, .34, arrow);
+            glow = (1. - smoothstep(.2, .85, arrow)) * .22;
+            shade = (1. - smoothstep(.32, .60, arrow)) * .5;
+            shape = (1. - smoothstep(.84, 1., side)) * smoothstep(0., 2., at.y)
+              * (1. - smoothstep(size - zone, size, at.y));
           } else {
-            // A peaked arch, open in the middle for the ship and the view. Only
-            // its roof, an arrow, stands over the start.
+            // Only the cyan start arrow remains above the rail.
             float roof = abs(at.y - (.92 - side * .30));
-            float wall = kind < 1.5 && at.y < .92 - side * .30 ? abs(side - .92) * .36 : 1.;
-            float line = min(roof, wall);
-            core = 1. - smoothstep(.030, .055, line);
-            glow = (1. - smoothstep(.02, .17, line)) * .30;
-            shade = (1. - smoothstep(.055, .10, line)) * .5;
+            core = 1. - smoothstep(.030, .055, roof);
+            glow = (1. - smoothstep(.02, .17, roof)) * .30;
+            shade = (1. - smoothstep(.055, .10, roof)) * .5;
             shape = 1. - smoothstep(.965, 1., side);
-            if (kind > 1.5) hue = cyan;
-            else strength = .95;
           }
           // Clear of the camera behind the ship, and gone before the horizon.
           float seen = smoothstep(1.7, 3.3, away) * (1. - smoothstep(52., 78., away));

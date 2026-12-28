@@ -226,3 +226,31 @@ console.log(
     Object.entries(found).map(([k, n]) => k + " " + n.toFixed(1)).join(", ")).join(". ") +
     ". Safe without steering, braking room, holds, streaks, shield gems and older courses passed. " + edgeCases + " full-edge guidance attempts passed.",
 );
+
+// The optional visual guide contains only the cyan floor arrows and start
+// marker. No orange braking arrow/arch is drawn, even during a full Boost.
+class Geometry {
+  setAttribute(name, value) { this[name] = value; }
+  setIndex(index) { this.index = index; }
+}
+class Attribute { constructor(array) { this.array = array; } }
+class Material { constructor(options) { Object.assign(this, options); } }
+class Mesh { constructor(geometry, material) { Object.assign(this, { geometry, material }); } }
+const guideView = lanes.createView({
+  BufferGeometry: Geometry, Float32BufferAttribute: Attribute,
+  ShaderMaterial: Material, Mesh, DoubleSide: 2,
+}, 1.45);
+assert.deepEqual([...new Set(guideView.mesh.geometry.part.array)], [0, 2]);
+assert.equal(guideView.mesh.geometry.index.length / 3, 24);
+assert(guideView.mesh.material.fragmentShader.includes("1. - smoothstep(size - zone, size, at.y)"));
+assert(!guideView.mesh.material.fragmentShader.includes("vec3(1., .62, .12)"));
+const settings = page.match(/<dialog class="sheet" id="settingsSheet"[\s\S]*?<\/dialog>/)[0];
+assert(settings.indexOf('id="checkUpdate"') < settings.indexOf('id="language"'));
+assert(settings.includes('hidden id="checkUpdate"'));
+assert.equal((page.match(/id="checkUpdate"/g) || []).length, 1);
+assert.equal((page.match(/id="updateFeedback"/g) || []).length, 1);
+const bullets = [...settings.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]);
+const language = require("../lang.js");
+assert.equal(bullets.length, 6);
+assert(bullets.every((line) => language.arabic(line) !== line));
+console.log("Cyan-only guide geometry, concise bilingual help, native update button position passed.");

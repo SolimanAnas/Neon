@@ -126,6 +126,13 @@
     "Escape Speed": "سرعة الإفلات", "Moon Jump": "قفزة القمر",
     // Settings
     "How to play": "طريقة اللعب",
+    "Touch: one side to steer, both for 2× Boost. Release to steer.": "اللمس: جانب للتوجيه، والجانبان للتيربو بضعف السرعة. ارفع إصبعك للتوجيه.",
+    "Boost Rush: 6s = 10 points + 1 shield gem. Impact resets progress.": "اندفاع التيربو: ٦ ثوانٍ = ١٠ نقاط + جوهرة للدرع. الاصطدام يصفر التقدم.",
+    "Blue arrows mark safe gaps. Boost anywhere; release before turning.": "الأسهم الزرقاء تشير إلى مسارات آمنة. استخدم التيربو في أي مكان، وتوقف قبل الانعطاف.",
+    "Keyboard: ← → steer, B/Space Boost.": "لوحة المفاتيح: السهمان للتوجيه، وB أو المسافة للتيربو.",
+    "Controller: stick/D-pad steer, R2/RT Boost, Options/Menu pause.": "ذراع التحكم: العصا أو الاتجاهات للتوجيه، وR2/RT للتيربو، وOptions/Menu للإيقاف المؤقت.",
+    "1 heart = revive. 5 gems = shield.": "قلب واحد = إحياء. ٥ جواهر = درع.",
+    "Enable tilt on Home. Recenter from Pause.": "فعّل الإمالة من الرئيسية، وأعد ضبطها من الإيقاف المؤقت.",
     "Hold one side to steer. Hold both sides for 2× speed. Lift either finger to stop. Boost again immediately. On a keyboard, use ← → to steer and hold B or Space to boost.":
       "اضغط مطولًا على أحد الجانبين للتوجيه، وعلى الجانبين معًا لسرعة \u200e2×\u200e. ارفع أي إصبع للتوقف، ويمكنك تكرار التيربو فورًا. على لوحة المفاتيح، استخدم السهمين للتوجيه، واضغط مطولًا على B أو المسافة للتيربو.",
     "Collect a heart to continue after a crash. Five gems give you a shield.": "اجمع قلبًا لتتابع بعد الاصطدام. خمس جواهر تمنحك درعًا.",

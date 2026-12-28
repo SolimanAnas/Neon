@@ -98,7 +98,7 @@ A single right-side segmented meter shows the rocket climbing toward a gold star
 
 ### Boost lanes
 
-Cyan arrows mark a stretch where it is safe to hold Boost. They mark a narrower corridor inside the clear opening, leaving extra room for steering drift. One cyan arrow stands over the start. Near the end four amber bars count down to an amber arch where to let go. Following a lane is optional and skipping one costs nothing.
+Cyan arrows mark a stretch where it is safe to hold Boost. They mark a narrower corridor inside the clear opening, leaving extra room for steering drift. One cyan arrow stands over the start. The blue arrows fade before the end, leaving clear space to brake and turn. Following a lane is optional and skipping one costs nothing.
 
 In v6 courses lanes are guidance only, with no pay and no prompt, and need at least 0.3 radians (17°) clear on each side of the hull. They are found during flight near the opening the ship is heading for. Guidance is at most 0.14 radians (8°) either side of the center and reserves at least 0.13 radians beyond the drawn edge. Entry and exit timing include the drawn width, with extra release and turning time. Older courses keep their lanes where they were, at 0.18 radians or more.
 
