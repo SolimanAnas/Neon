@@ -1,7 +1,7 @@
 {
-  "version": 92,
+  "version": 93,
   "minApp": 3,
-  "id": "aa12c469",
+  "id": "409e8e52",
   "files": {
     "acid.js": ["0d6f4a33b01e40932c139f165bf6d8ffa2a9a11f5e9bf7e10b27edcc492efde6",19503],
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
@@ -88,7 +88,7 @@
     "levels.js": ["25fab49a3b1f763c3d2ddaef1aae8d4535bb0cc0c40fbf7abc95b688564b7e9d",5580],
     "lives.js": ["653fbbdde7a752d8a6df6283e97c7e646e33a512a44137cbf2929a67d74f7cf4",2822],
     "manifest.webmanifest": ["c50307eeca7908355a29062419eb764ee713a9fff58e2a43c5852fe400a1ba2d",560],
-    "mars.js": ["de9b7cff91e45db9254ed5952ce971c9a26c879233a6b32ca6034835f1bb7322",49532],
+    "mars.js": ["6c80862220f91add6db294c2d9218cae07bc05ceea390f173a233e2a5e87238d",49474],
     "midnight.js": ["23cac46b566f7f9829eaaad902b2e9004ea07157255108027bb9ecc6f28c6b8b",16798],
     "music.js": ["27cfd03ed5e2a19952534980acfe8fc40c5fe83ac6bc840ba619d1dfddafe3c8",3803],
     "native.js": ["e9116302570488054364eed4cd7327bc136e5dff59831dd51eecd715c7098e14",7511],

@@ -143,6 +143,15 @@
             return mix(c, sky, smoothstep(1. - edge, 1. + edge, r));
           }
 
+          // Height and analytic slope of a horizontal ridge slice.
+          // Each octave samples just the two ends of its current interval.
+          vec2 ridge(float x, float row, float frequency) {
+            float u = x * frequency;
+            float f = fract(u);
+            float a = rand(vec2(floor(u), row));
+            float b = rand(vec2(floor(u) + 1., row));
+            return vec2(mix(a, b, f*f*(3.-2.*f)), (b-a)*6.*f*(1.-f)*frequency);
+          }
           void main() {
             vec2 p = way.xy / max(.01, -way.z);
             float h = p.y;
@@ -222,17 +231,16 @@
               for (int i = 0; i < 4; i++) {
                 float layer = float(i);
                 float x = a * (9.5 + 4.8 * layer) + 37. * layer;
-                float r0 = .044 * soft(vec2(x, 3.), 99.) + .020 * soft(vec2(x * 3.1, 9.), 99.)
-                         + .008 * soft(vec2(x * 13., 7.), 99.);
-                float r1 = .044 * soft(vec2(x + .06, 3.), 99.) + .020 * soft(vec2((x + .06) * 3.1, 9.), 99.)
-                         + .008 * soft(vec2((x + .06) * 13., 7.), 99.);
+                vec2 range = .044 * ridge(x, 3., 1.) + .020 * ridge(x, 9., 3.1)
+                           + .008 * ridge(x, 7., 13.);
+                float r0 = range.x, slope = range.y;
                 float top = r0 + .052 - .034 * layer + (i == 0 ? .55 * volcano : .0);
                 // Slope-derived ridge facet shading: left-facing facets catch the sunset!
-                float facet = clamp((r0 - r1) * 18., -1., 1.);
+                float facet = clamp(-slope * 1.08, -1., 1.);
                 float sunLit = smoothstep(-.45, .58, facet);
                 float depthT = layer / 3.;
                 // Atmospheric perspective: far Olympus range is warm hazy; nearer canyon walls step darker & deeper!
-                vec3 shadowTone = mix(vec3(.52, .22, .19), vec3(.11, .042, .105), depthT);
+                vec3 shadowTone = mix(vec3(.49, .21, .24), vec3(.08, .032, .105), depthT);
                 vec3 litTone = mix(vec3(.96, .42, .22), vec3(.44, .14, .13), depthT);
                 vec3 tone = mix(shadowTone, litTone, sunLit);
                 float strata = soft(vec2(4. * x, h * 95.), 999.);
@@ -277,17 +285,6 @@
           varying vec3 eye;
           ${noise}
           ${dusk}
-          // Asymmetric sharp-crested Martian barchan dune heightfield (periodic every 160 units).
-          float duneField(vec2 p) {
-            float warp = soft(p / 20., 8.);
-            float sand = soft(p / 8. + warp * 1.5, 20.);
-            float phase = p.y * .27488936 + p.x * .24 + warp * 10.5 + sand * 3.2;
-            // Steep leeward slip face + windward ramp + sharp sinuous crest!
-            float s = sin(phase);
-            float sharp = 1. - abs(s);
-            float asym = sharp * sharp + .34 * sin(phase + .75);
-            return asym * .72 + sand * .28;
-          }
           float crater(vec2 p) {
             vec2 k = floor(p);
             k.y = mod(k.y, 4.);
@@ -303,21 +300,16 @@
             vec2 p = vec2(at.x, at.y - travel);
             float detail = 1. - smoothstep(18., 68., far);
 
-            // Real world-scale slope normals resolving smooth windward ramps & leeward slip faces.
-            float e = .38;
-            float h0 = duneField(p);
-            float hx = duneField(p + vec2(e, 0.));
-            float hz = duneField(p + vec2(0., e));
-            vec3 n = normalize(vec3((h0 - hx) / e * 2.15, 1., (h0 - hz) / e * 2.15));
-
-            // Delicate aeolian wind ripples sculpted across sunlit Martian sand!
-            float ripple = 0.;
-            #ifndef COMPACT
-              float ripPhase = p.y * 2.3561945 + p.x * 1.75 + soft(p / 4., 40.) * 5.8;
-              ripple = sin(ripPhase) * detail;
-              float ripSlope = cos(ripPhase) * .17 * detail;
-              n = normalize(n + vec3(ripSlope, 0., ripSlope * .8));
-            #endif
+            // One continuous wind field, periodic at the 160-unit seam.
+            // Use the analytic crest slope instead of sampling three displaced
+            // height fields. Soften distant ripples before they alias.
+            float basin = soft(p / 20., 8.);
+            float sand = soft(p / 4. + basin*2., 40.);
+            float phase = p.y*.19634954 + p.x*.34 + basin*9. + sand*.87;
+            float ripple = sin(p.y*3.14159265 + p.x*2.7 + 6.*sand);
+            float h0 = .25 + .36*basin + .27*sand + .12*sin(phase);
+            float slope = .23*cos(phase) + .33*(sand-.5) + .038*ripple*detail;
+            vec3 n = normalize(vec3(slope,1.,slope*.66));
 
             float sunDiff = dot(n, SUN_DIR);
             float lit = smoothstep(-.32, .72, sunDiff);
@@ -333,12 +325,13 @@
             vec3 litSand = mix(vec3(1.04, .36, .14), vec3(.56, .19, .12), trough * .52);
             vec3 c = mix(shadowSand, litSand, lit);
             // Warm sunlit crest rim + subtle cool blue sky bounce in shadowed troughs.
-            c += vec3(.48, .28, .12) * crest * (.22 + .78 * lit);
+            c += vec3(.36, .17, .07) * crest * (.22 + .78 * lit);
             c += BLUE * (1. - lit) * .032;
             c += vec3(.42, .56, .82) * sandSpec * .24 + vec3(.28, .15, .12) * fres * .26;
-            c *= .82 + .34 * h0 + crater(p * .025);
-
+            c *= .68 + .42*h0 + .28*(sand-.5) + .085*ripple*detail;
             #ifndef COMPACT
+              c *= 1. + crater(p * .025);
+
               // Keep grain continuous across the 160-unit travel loop (160 * 3.4 = 544).
               float grain = soft(p * 3.4, 544.);
               c *= 1. + (.08 * ripple + .38 * (grain - .5)) * detail;
@@ -355,7 +348,8 @@
 
             // Keep center rail trough moody so obstacles and ship glow pop cleanly.
             c *= .68 + .32 * smoothstep(0., 7.8, abs(at.x));
-            c = mix(c, HAZE, smoothstep(26., 124., far));
+            // Dust softens the foot of the distant canyon.
+            c = mix(c, HAZE, smoothstep(17., 102., far));
             gl_FragColor = vec4(filmic(c), 1.);
           }`,
       }),
@@ -413,15 +407,15 @@
     }
     // Jointed stratified sandstone cliff with flared talus apron & overhanging cap rock.
     function bluff(x, z, w, d, h, spire, small) {
-      const sides = small ? 6 : lowMemory ? 8 : 12;
-      const tilt = (rnd() - .5) * .24;
+      const sides = small ? 5 : lowMemory ? 7 : 11;
+      const tilt = (rnd() - .5) * .36;
       const lean = (rnd() - .5) * .18;
       const ledge = .46 + rnd() * .27;
-      const top = spire ? .36 : .74;
+      const top = spire ? .23 : .67 + .09*Math.sin(x);
       // Wide scree/talus foot flares smoothly into the desert floor before rising into sheer ledges.
       const levels = small
         ? [[-.1, 1.24], [.28, .88], [.94, .66], [1, .60]]
-        : [[-.1, 1.38], [.08, 1.14], [.18, 1.00], [.24, .93], [.26, .82],
+        : [[-.1, 1.4], [.09, 1.19], [.24, .94], [.26, .79],
            [ledge, .79], [ledge + .02, .68], [.91, top], [.94, top + .10], [1, top]];
       const edges = Array.from({ length: sides }, (_, i) => {
         const angle = 6.2831853 * (i + .3 * rnd()) / sides;
@@ -558,9 +552,13 @@
         solarWing(x + away * size * 1.45, z + size * .85, size * .72, away);
         solarWing(x + away * size * 2.15, z + size * .42, size * .65, away);
       }
+      // Inboard solar farm with clear space for the rover patrol.
+      for (const offset of [-1,1]) {
+        solarWing(x + away*size*offset*.46, z - size*1.68, size*.52, away);
+      }
       // Ribbed relay spire with observation deck, comms dish & pulsing warning mast.
       const mx = x + away * size * .68, mz = z + size * 1.16;
-      const s = size * (index % 2 ? .78 : 1);
+      const s = size * (index % 2 ? .86 : 1.16);
       shade(mx, mz, s * .54, s * .69);
       lathe(mx, mz, s, lowMemory ? 6 : 9, [
         [-.1, .28], [.34, .25, HULL], [.38, .21, LAMP], [.81, .14, METAL],
@@ -771,8 +769,8 @@
             // Multi-scale sedimentary bedding shelves, iron-oxide bands & columnar joint cracks!
             float shelf = p.y + soft(stone.xz * .26, 99.) * .72 + p.x * .048;
             float strata = soft(vec2(2.1, shelf * 1.8), 999.);
-            float fineBed = soft(vec2(5.4, shelf * 5.2), 999.);
             float layer = soft(vec2(6.8, shelf * .38), 999.);
+            float fineBed = .5+.5*sin(shelf*8.+strata*3.+2.*layer);
             float gully = soft(p * vec2(1.9, .28), 999.);
             float vein = 1. - smoothstep(.014, .095, abs(gully - .48));
             float crack = 1. - smoothstep(.015, .07, abs(fineBed - .52));
@@ -786,7 +784,7 @@
             float edge = smoothstep(.72, .985, 1. - abs(dot(n, normalize(eye))));
 
             // Cool twilight violet-indigo shadow side vs blazing burnt-ochre sunlit sandstone!
-            vec3 shade = mix(vec3(.072, .048, .128), vec3(.42, .125, .105), .24 + .42 * layer + .20 * n.y);
+            vec3 shade = mix(vec3(.044, .038, .102), vec3(.37, .082, .068), .24 + .42 * layer + .20 * n.y);
             vec3 red = mix(vec3(.88, .185, .065), vec3(1.24, .56, .20), .76 * layer + .44 * uplight);
             // Dark hematite/basalt mineral bands cutting through the canyon walls.
             float basaltBand = smoothstep(.76, .86, strata);
@@ -807,7 +805,7 @@
             #endif
             float relief = .72 + strata * .26 + .28 * (gully - .5) + .26 * (grit - .5);
             c *= mix(relief * (1. - .28 * vein - .16 * crack), .92, smoothstep(34., 94., far));
-            c += vec3(.28, .085, .025) * smoothstep(.74, .88, fineBed) * sun;
+            c += vec3(.12, .042, .018) * smoothstep(.74, .88, fineBed) * sun * gully;
             // Talus/scree darkening right at the canyon foot contact.
             return c * (.54 + .46 * smoothstep(.0, 4.8, height));
           }
@@ -823,7 +821,7 @@
 
             if (what < .5) {
               c = sandstone(n, height, far);
-              float seam = height*1.7 + soft(stone.xz*.48,999.)*1.2;
+              float seam = height*1.7 + stone.x*.19 + stone.z*.09;
               float oxide = smoothstep(.77,.97,sin(seam));
               c *= 1.-.23*oxide*(1.-smoothstep(18.,63.,far));
               float veil = (1. - smoothstep(0., 5.8, height)) * smoothstep(6., 48., far);
