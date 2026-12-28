@@ -67,10 +67,10 @@
     return texture;
   }
 
-  function moonDisc(THREE, lowMemory) {
+  function moonDisc(THREE, lowMemory, clock) {
     const moon = new THREE.Mesh(new THREE.PlaneGeometry(52, 52),
       new THREE.ShaderMaterial({
-        uniforms: { surface: { value: lunarMap(THREE, lowMemory ? 128 : 256) } },
+        uniforms: { surface: { value: lunarMap(THREE, lowMemory ? 128 : 256) }, clock },
         transparent: true, depthWrite: false,
         vertexShader: `
           varying vec2 p;
@@ -81,6 +81,7 @@
         fragmentShader: `
           varying vec2 p;
           uniform sampler2D surface;
+          uniform float clock;
           void main() {
             float r = length(p);
             float mask = 1. - smoothstep(.986, 1.006, r);
@@ -90,7 +91,28 @@
             vec3 lit = mix(vec3(.42,.69,1.),vec3(1.,.98,1.),rock.r);
             vec3 limb = mix(vec3(.68,.36,1.),vec3(.28,.87,1.),.5 + .5*p.y);
             vec3 disc = mix(dark,lit,rock.r) + limb * glow * glow * .54;
-            gl_FragColor = vec4(mix(limb,disc,mask), mask + (1.-mask)*glow*.50);
+            vec3 c = mix(limb,disc,mask);
+            float a = mask + (1.-mask)*glow*.50;
+            // One slow crossing a minute: hull, tail fins, cabin and strobe.
+            float pass = mod(clock*.07 + 1.75, 4.8);
+            vec2 q = p - vec2(pass - 2.35, -.5 + .045*sin(clock*.31));
+            if (abs(q.x) < .7 && abs(q.y) < .34) {
+              float hull = (length(q / vec2(.42,.115)) - 1.) * .115;
+              float fin = max(abs(q.y) - (-.27-q.x)*.8, max(q.x+.3, -.47-q.x));
+              vec2 bay = abs(q - vec2(.04,-.128)) - vec2(.095,.024);
+              float ship = 1. - smoothstep(-.012,.012, min(min(hull, fin), max(bay.x,bay.y)));
+              // Moonlight along the back, a lit stripe and a row of cabin windows.
+              vec3 skin = vec3(.06,.05,.2) + vec3(.4,.56,.98)*smoothstep(-.01,.11,q.y - q.x*.05);
+              skin += vec3(1.,.32,.68)*(1.-smoothstep(.006,.016,abs(q.y+.018)))*step(abs(q.x),.28);
+              skin += vec3(1.,.82,.5)*step(q.y,-.116)*step(abs(q.x-.04),.085)*step(.4,fract(q.x*28.));
+              c = mix(c, skin, ship);
+              float lamp = exp(-60.*length(q - vec2(-.48,.0))) * step(.55,fract(clock*.8));
+              c += vec3(1.,.2,.3)*lamp*2.4;
+              a = max(a, max(ship, lamp));
+              a *= 1. - smoothstep(1.7,2.1,abs(pass-2.35));
+              a = max(a, mask);
+            }
+            gl_FragColor = vec4(c, a);
           }`,
       }));
     moon.renderOrder = -3;
@@ -101,8 +123,8 @@
   // Adjacent pairs share a height and radius at each profile transition.
   function skyline(THREE, lowMemory) {
     const positions = [], colors = [];
-    const sides = lowMemory ? 16 : 32;
-    function tower(x, z, scale, accent) {
+    const fine = lowMemory ? 16 : 32;
+    function tower(x, z, scale, accent, sides = fine) {
       const steel = 0x151241, glass = 0x4039a0, trim = 0x92faff;
       const profile = [
         [-8, 3.4], [9, 2.5, steel], [11, 1.7, glass], [20, 1.18, steel],
@@ -135,11 +157,50 @@
         }
       }
     }
+    // Flat facets in the plane facing the rail.
+    function quad(a, b, c, d, hex) {
+      const tint = new THREE.Color(hex);
+      for (const p of [a, b, c, a, c, d]) {
+        positions.push(...p);
+        colors.push(tint.r, tint.g, tint.b);
+      }
+    }
+    function halo(x, z, y, radius) {
+      const steps = lowMemory ? 12 : 28;
+      const at = (r, i) => {
+        const a = i * 2 * Math.PI / steps;
+        return [x + r * Math.cos(a), y + r * Math.sin(a), z];
+      };
+      for (let i = 0; i < steps; i++) {
+        const lit = Math.sin((i + .5) * 2 * Math.PI / steps);
+        quad(at(radius, i), at(radius, i + 1), at(radius - .9, i + 1), at(radius - .9, i),
+          lit > .35 ? 0x9aa6ff : lit > -.45 ? 0x4b45a8 : 0x231f62);
+        quad(at(radius - .9, i), at(radius - .9, i + 1), at(radius - 1.25, i + 1), at(radius - 1.25, i), 0x6ff6ff);
+      }
+      // Twin pylons, a crown deck and a mast carry the ring.
+      for (const side of [-1, 1]) {
+        const out = x + side * (radius + 1.3), in_ = x + side * (radius - .35);
+        quad([out, -8, z], [out + side * -2.1, -8, z], [in_, y + 1.4, z], [in_ + side * .7, y + 1.4, z],
+          side < 0 ? 0x332c86 : 0x1c1954);
+        quad([in_, y + 1.4, z], [in_ + side * .7, y + 1.4, z], [in_ + side * .45, y + 2, z], [in_ + side * .25, y + 2, z],
+          0xff62cb);
+        for (let h = 2; h < y; h += lowMemory ? 7 : 3.5) {
+          const t = (h + 8) / (y + 9.4), cx = out + (in_ - out) * t - side * .45;
+          quad([cx - .28, h, z + .1], [cx + .28, h, z + .1], [cx + .28, h + .4, z + .1], [cx - .28, h + .4, z + .1],
+            h % 7 < 3.5 ? 0xffd08f : 0x78caff);
+        }
+      }
+      quad([x - .22, y + radius - .2, z], [x + .22, y + radius - .2, z], [x + .07, y + radius + 5, z],
+        [x - .07, y + radius + 5, z], 0x8f86ff);
+      quad([x - .3, y + radius + 5, z], [x + .3, y + radius + 5, z], [x + .3, y + radius + 5.6, z],
+        [x - .3, y + radius + 5.6, z], 0xff9ed9);
+    }
+    halo(24.5, -108, 17.5, 7.6);
     tower(-15.5, -101, 1, 0xff62cb);
     tower(40, -111, .74, 0x5ff6ff);
     if (!lowMemory) {
-      tower(-60, -106, .79, 0x78caff);
-      tower(72, -100, .68, 0xde79ff);
+      tower(-60, -106, .79, 0x78caff, 24);
+      tower(72, -100, .68, 0xde79ff, 24);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
@@ -184,16 +245,16 @@
 
   // Paired expressways below the rail, curving through the clouds. Draw
   // lane markings and streams of tail lights in one pass for both sides.
-  function roads(THREE, clock) {
+  function roads(THREE, clock, lowMemory) {
     const pos = [], uv = [], indices = [], deck = [];
-    function pier(x, y, z) {
+    function pier(x, y, z, foot = -8, list = indices, drop = .82, stem = .33, cap = 1.17) {
       // The support cross-section flares out to meet the deck edges.
       const start = pos.length / 3;
-      for (const [height, width] of [[-8, .28], [y - .82, .33], [y, 1.17]]) {
+      for (const [height, width] of [[foot, stem - .05], [y - drop, stem], [y, cap]]) {
         pos.push(x - width, height, z, x + width, height, z);
         uv.push(2, height, 3, height);
       }
-      for (const i of [start, start + 2]) indices.push(i, i+1, i+2, i+2, i+1, i+3);
+      for (const i of [start, start + 2]) list.push(i, i+1, i+2, i+2, i+1, i+3);
     }
     for (const side of [-1, 1]) {
       let prev;
@@ -213,6 +274,9 @@
     }
     // Side-on elevated express lines. Keep the train and deck in the road batch.
     for (const side of [-1, 1]) {
+      // Columns stand on the expressway, so they paint over it, far to near.
+      for (let z = -82; z <= -10; z += lowMemory ? 18 : 12)
+        pier(side * (8.3 - .036*z), -.85 - .04*z, z, -3.3 + .55 * Math.sin(z * .14 + side), deck, .4, .17, .5);
       const start = pos.length / 3;
       for (const z of [-87, -8]) {
         for (const v of [0,1]) {
@@ -283,8 +347,8 @@
 
   function make(THREE, { lowMemory }) {
     const group = new THREE.Group(), clock = { value: 0 };
-    const moon = moonDisc(THREE, lowMemory);
-    group.add(moon, skyline(THREE, lowMemory), roads(THREE, clock));
+    const moon = moonDisc(THREE, lowMemory, clock);
+    group.add(moon, skyline(THREE, lowMemory), roads(THREE, clock, lowMemory));
     if (!lowMemory) group.add(beacon(THREE));
     function update(dt, rise, calm) {
       if (!calm) clock.value += dt;
