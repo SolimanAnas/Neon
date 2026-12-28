@@ -63,6 +63,27 @@
     }
   }
 
+  // A repeatable reward after six seconds of real powered flight. Partial
+  // holds accumulate; a hit (including a shield impact) loses only the fill.
+  // This never alters speed, the run clock, inputs or paid currency.
+  const RUSH_SECONDS = 6;
+  class Rush {
+    constructor() { this.reset(); }
+    reset(enabled = false) {
+      this.enabled = enabled;
+      this.seconds = 0;
+    }
+    hit() { this.seconds = 0; }
+    get progress() { return this.enabled ? Math.min(1, this.seconds / RUSH_SECONDS) : 0; }
+    advance(boostedSeconds, eligible) {
+      if (!this.enabled || !eligible || !Number.isFinite(boostedSeconds) || boostedSeconds <= 0) return 0;
+      this.seconds += boostedSeconds;
+      const rewards = Math.floor((this.seconds + 1e-9) / RUSH_SECONDS);
+      this.seconds = Math.max(0, this.seconds - rewards * RUSH_SECONDS);
+      return rewards;
+    }
+  }
+
   // Two seconds of rough stereo exhaust that loops without a click.
   function exhaust(context) {
     const rate = context.sampleRate;
@@ -261,7 +282,7 @@
   }
   const sweptHit = (...args) => clearance(...args) < 0;
 
-  const api = { Boost, createJet, hasChord, clearance, sweptHit };
+  const api = { Boost, Rush, RUSH_SECONDS, createJet, hasChord, clearance, sweptHit };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonRailBoost = api;
 })(typeof window !== "undefined" ? window : globalThis);

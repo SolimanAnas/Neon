@@ -51,6 +51,9 @@
     // In a run
     "BOOST": "تيربو", "Pause": "إيقاف مؤقت", "Boost at double speed": "تيربو بضعف السرعة",
     "CLOSE!": "قريبة!", "Shield used!": "الدرع أنقذك!", "Shield ready": "الدرع جاهز", "Shield recharged": "أُعيد شحن الدرع",
+    "Boost Rush": "اندفاع التيربو", "Boost Rush: 10 points and one shield gem": "اندفاع التيربو: ١٠ نقاط وجوهرة للدرع",
+    "Boost Rush: hold Boost whenever the track is safe. Six seconds of boosted flight fills the rocket meter and earns 10 bonus points and one shield gem. Release to steer; progress stays until a collision.":
+      "اندفاع التيربو: اضغط مطولًا للتيربو عندما يكون المسار آمنًا. ست ثوانٍ من التيربو تملأ مؤشر الصاروخ وتمنحك ١٠ نقاط إضافية وجوهرة للدرع. ارفع إصبعك للتوجيه؛ يبقى التقدّم حتى الاصطدام.",
     "BOOST NOW": "تيربو الآن", "Boost lane": "مسار التيربو", "+1 shield gem": "+1 جوهرة للدرع",
     "Hold both sides": "اضغط مطولًا على الجانبين", "Hold Space": "اضغط مطولًا على المسافة",
     "Hold R2": "اضغط مطولًا على R2", "Hold RT": "اضغط مطولًا على RT",

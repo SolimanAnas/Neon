@@ -100,7 +100,7 @@
         }
         const gate = ahead[0];
         line = pickup(gate) ?? gate.gap ?? line;
-        if (gate.at >= rest) {
+        if (course.rules < C.RUSH && gate.at >= rest) {
           const lane = fit(ahead, line);
           if (lane) {
             lanes.push(lane);

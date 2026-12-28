@@ -29,7 +29,7 @@ Pass within about 8° of a wall without touching it for a near miss. Chain them 
 
 ## Challenges and the Daily Rail
 
-Every run is planned from a seed by `course.js`. The same seed, level and rules version give the same gates, gems, hearts and power-ups at any frame rate, with or without Boost. Version 1/2 and 3 links retain their original layouts; version 4 has the same gates but different power-ups, with a few hearts and gems moved around them. New runs use version 5, the same course as version 4 with [Boost lanes](#boost-lanes) that pay. Daily Rail moves to version 3 on December 28, 2026 and to version 4 on December 30, so the current daily remains comparable. Because of this, any run can be sent to a friend:
+Every run is planned from a seed by `course.js`. The same seed, level and rules version give the same gates, gems, hearts and power-ups at any frame rate, with or without Boost. Version 1/2 and 3 links retain their original layouts; version 4 has the same gates but different power-ups, with a few hearts and gems moved around them. New runs use version 6, the same course as version 4 with [Boost Rush](#boost-rush). Version 5 links keep their original lane rewards. Daily Rail moves to version 3 on December 28, 2026 and to version 4 on December 30, so the current daily remains comparable. Because of this, any run can be sent to a friend:
 
 - **Challenge a friend** on the results screen makes a link such as `/Neon/#c=…`. It holds the seed, level, time and an optional nickname. The part after `#` stays in the browser and is never sent to the host.
 - **Daily** gives everyone one course per local day. Levels run from Starter on Monday to Rush on Sunday, and are playable even while locked.
@@ -90,9 +90,13 @@ Aurora and Acid recolour the painted sky and the city lights in the shader, and 
 
 Flight and steering run at 2× speed for as long as you hold opposite sides of the screen or hold B or Space. Lift either finger to steer with the other. Boost is available again immediately. From rules v5, a clean gate gives one extra point when one hold has lasted at least half the way to it, so tapping at the gate earns nothing. Earlier shared courses keep their original Boost gate scoring. Velocity unlock progress counts gates cleared. Results show total boosted time and bonus points. Boost missions earn one credit for every three seconds of actual boosted flight in a run (15 seconds for the daily goal and 105 seconds across runs for the weekly goal), including continuous holds. Rapid taps without flight earn nothing. Existing mission credits remain valid.
 
-The right-side 2× indicator lights up during Boost. The camera widens, theme-coloured streaks move outward, rail lights brighten and the engine trails extend. The boost sound layers an ignition thump, a rough roar, rushing air and a turbine that spools up while held and winds down on release. Reduced motion disables the new speed streaks and camera change. The jet effect follows the Sound switch and stays audible when only music is muted. Pause, a crash or losing focus cancels the hold. The Rabbit Hole suspends Boost along with the run clock.
+The single right-side 2× rocket meter lights up during Boost. The camera widens, theme-coloured streaks move outward, rail lights brighten and the engine trails extend. The boost sound layers an ignition thump, a rough roar, rushing air and a turbine that spools up while held and winds down on release. Reduced motion disables the new speed streaks and camera change. The jet effect follows the Sound switch and stays audible when only music is muted. Pause, a crash or losing focus cancels the hold. The Rabbit Hole suspends Boost along with the run clock.
 
-### Boost lanes
+### Boost Rush
+
+A single right-side segmented meter shows the rocket climbing toward a gold star, from cyan through lime to gold. Every six seconds of actual boosted flight earns 10 points and one shield gem (not spendable currency). Release Boost to steer and keep accumulated progress until a collision; a shield impact also empties the unfinished meter. The meter doesn't fill during pause, revives, the Rabbit Hole, invulnerability, or Phantom/Shockwave/Time Warp. There is no steering restriction, new physics, modified gate layout or change to the 60-second unlock. New v6 courses use this instead of marked lanes. Daily Rail and previous challenges retain their earlier reward mechanics and time rules.
+
+### Boost lanes (legacy v1–5)
 
 Cyan arrows mark a stretch where it is safe to hold Boost. A cyan arch shows where to start and an amber one where to let go. Lanes turn easy gaps into a choice: skipping one costs nothing.
 
@@ -102,7 +106,7 @@ Cyan arrows mark a stretch where it is safe to hold Boost. A cyan arch shows whe
 - Every third lane flown in a run adds one gem towards the shield. It is not a gem to spend.
 - **BOOST NOW** shows only when ship alignment and residual steering drift are within the safe line. Until the first Boost of a run it also says how, for touch, keyboard or controller.
 - `lanes.js` reads the lanes from the planned course and changes nothing in it. Survival time, records and the 60-second unlocks work as before. Expect six to nine lanes in two minutes on the first three levels, and very few late in the hard ones.
-- Lanes pay from rules version 5. Links from older versions and the Daily Rail show the arrows and arches only, preserving both their time and Boost gate scoring rules.
+- Lanes pay in rules version 5. Links from older versions and the Daily Rail show the arrows and arches only, preserving both their time and Boost gate scoring rules.
 
 Run `node scripts/check-lanes.js` to check that every lane is safe for a pilot who cannot steer while boosting, and the pay rules.
 

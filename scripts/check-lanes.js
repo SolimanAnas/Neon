@@ -51,10 +51,10 @@ for (const level of levels.order) {
   const profile = levels.get(level);
   let count = 0;
   for (let seed = 1; seed <= 20; seed++) {
-    const plain = course.create(profile, seed * 7919);
-    const run = lanes.follow(course.create(profile, seed * 7919));
-    const again = lanes.follow(course.create(profile, seed * 7919));
-    assert.equal(run.rules, course.RULES);
+    const plain = course.create(profile, seed * 7919, course.LANES);
+    const run = lanes.follow(course.create(profile, seed * 7919, course.LANES));
+    const again = lanes.follow(course.create(profile, seed * 7919, course.LANES));
+    assert.equal(run.rules, course.LANES);
     const gates = [];
     do {
       const known = run.lanes.length;
@@ -184,8 +184,8 @@ assert(run.held(gate(2)), "a new hold in the next step starts again");
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8").replace(/\r\n/g, "\n");
 const page = read("index.html");
 assert(page.indexOf('src="course.js"') < page.indexOf('src="lanes.js"') && read("sw.js").includes('"lanes.js"'));
-assert(page.includes("laneRun.reset(course.rules >= window.NeonCourse.LANES);"));
-assert(page.includes("boostRun.active(crossedAt) && (!laneRun.pays || laneRun.held(obstacle))"));
+assert(page.includes("laneRun.reset(course.rules === window.NeonCourse.LANES);"));
+assert(page.includes("boostRun.active(crossedAt) && (course.rules < window.NeonCourse.LANES || laneRun.held(obstacle))"));
 assert(page.includes("window.NeonLanes.ready(lane, theta, omega)"));
 // The gem goes towards the shield. It is never one to spend.
 const shieldGem = page.slice(page.indexOf("function addShieldGem()"), page.indexOf("const runTime ="));
