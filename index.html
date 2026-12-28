@@ -2861,6 +2861,7 @@
             obstacle,
             obstacle.hit ? "hit" : obstacle.broken || obstacle.phased ? "void" : "clear",
           );
+          course.guide(obstacle, theta);
           if (!reward) return;
           points += reward.points;
           boostPoints += reward.points;

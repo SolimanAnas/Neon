@@ -13,12 +13,13 @@ const near = (list, a) =>
 // Both sides are held to Boost on a touch screen, so this pilot cannot steer
 // while boosting. It lines up `react` seconds after the first gate, a little
 // off the line, and lets go of Boost `react` seconds after the lane has ended.
-function fly(lane, gates, profile, react, slip) {
+function fly(lane, gates, profile, react, slip, from) {
   const first = gates.findIndex((g) => g.distance >= lane.start) - 1;
   const dt = 1 / 240;
   let angle = 0;
   for (let i = 0; i <= first; i++)
     angle = gates[i].heart ?? gates[i].power?.angle ?? gates[i].gap ?? angle;
+  angle = from ?? angle;
   let at = gates[first].distance, omega = 0, wait = react, aim = null, braking = false;
   for (let i = first + 1; gates[i].number <= lane.gate; ) {
     const gate = gates[i];
@@ -45,7 +46,8 @@ function fly(lane, gates, profile, react, slip) {
   return null;
 }
 
-// v5 lanes pay. From v6 on they are guidance, only where the way is wide.
+// v5 lanes pay and belong to the course. From v6 on they are guidance, found
+// for a pilot who takes the nearest opening, and only where the way is wide.
 const counts = { 5: {}, 6: {} };
 let tested = 0, late = 0;
 for (const rules of [5, 6]) for (const level of levels.order) {
@@ -60,7 +62,8 @@ for (const rules of [5, 6]) for (const level of levels.order) {
     const run = lanes.follow(course.create(profile, seed * 7919, rules));
     const again = lanes.follow(course.create(profile, seed * 7919, rules));
     assert.equal(run.rules, rules);
-    const gates = [];
+    const gates = [], from = new Map();
+    let angle = 0, passed = 0;
     do {
       const known = run.lanes.length;
       const gate = run.next();
@@ -70,9 +73,20 @@ for (const rules of [5, 6]) for (const level of levels.order) {
       assert.equal(number, gates.length + 1);
       assert(Math.abs(length - (gate.distance - (gates.at(-1)?.distance ?? 0))) < 1e-9);
       // It is known before any of it can be in view, so it never pops in.
-      if (run.lanes.length > known) assert(run.lanes.at(-1).start > gate.distance);
+      if (run.lanes.length > known) assert(rules === 5 && run.lanes.at(-1).start > gate.distance);
       gates.push(gate);
       again.next();
+      if (rules === 5 || gates.length < 6) continue;
+      const here = gates[passed++], count = run.lanes.length, last = run.lanes.at(-1);
+      const follows = seed % 2 && last && here.distance > last.start && here.distance < last.end;
+      angle = follows ? last.angle : near(course.openAngles(here), angle);
+      run.guide(here, angle);
+      again.guide(here, angle);
+      if (run.lanes.length === count) continue;
+      const lane = run.lanes.at(-1);
+      assert(Math.abs(O.wrap(lane.angle - angle)) <= lanes.REACH, "in sight of the ship");
+      assert(lane.start - here.distance > 0.7 * here.pace, "time to see it coming");
+      from.set(lane, near(course.openAngles(gates[passed]), angle));
     } while (gates.at(-1).at < 130);
     assert.deepEqual(run.lanes, again.lanes);
     let rest = lanes.FIRST;
@@ -105,7 +119,7 @@ for (const rules of [5, 6]) for (const level of levels.order) {
       }
       assert(last.distance - lane.end >= lanes.BRAKE * last.pace - 1e-9, "room to brake");
       for (const [react, slip] of slips) {
-        const crash = fly(lane, gates, profile, react, slip);
+        const crash = fly(lane, gates, profile, react, slip, from.get(lane));
         assert.notEqual(crash, "inside", level + " seed " + seed + ": a lane is safe on its line");
         if (react < 0.2) assert.equal(crash, null, level + " seed " + seed + ": time to brake");
         else {
@@ -119,7 +133,7 @@ for (const rules of [5, 6]) for (const level of levels.order) {
 }
 assert(late / tested < 0.05, "a slow pilot can brake too");
 for (const found of Object.values(counts)) {
-  assert(found.starter > 5 && found.cruise > 4 && found.velocity > 3, "the easy levels have lanes");
+  assert(found.starter > 6 && found.cruise > 5 && found.velocity > 4, "the easy levels have lanes");
   assert(found.redline < found.starter / 3, "the hard ones stay a pure dodge");
 }
 

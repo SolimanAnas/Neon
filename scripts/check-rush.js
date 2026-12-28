@@ -44,18 +44,16 @@ for(const hz of [20,30,60,120,144]) {
   assert.equal(boost.takeMissionCredits(),4);
 }
 assert.equal(C.RUSH,6);assert.equal(C.RULES,challenge.VERSION);
-// All six levels: the plan is identical to v5. The marked stretches are only
-// guidance (check-lanes.js), so they neither pay nor prompt.
-let marked=0;
+// All six levels: the plan is identical to v5 and marks no lanes by itself.
+// Guidance is found from where the ship is (check-lanes.js) and never pays.
 for(const level of levels.order) {
  for(let seed=1;seed<=20;seed++){
    const v5=L.follow(C.create(levels.get(level),seed*7919,5));
    const v6=L.follow(C.create(levels.get(level),seed*7919,6));
    for(let i=0;i<100;i++)assert.deepEqual(v6.next(),v5.next());
-   marked+=v6.lanes.length;
+   assert.equal(v6.lanes.length,0);
  }
 }
-assert(marked>200);
 const page=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
 assert.equal((page.match(/id="flightActions"/g)||[]).length,1);
 assert.equal((page.match(/class="boost-track"/g)||[]).length,1);

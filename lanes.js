@@ -31,7 +31,7 @@
   const WARN = 0.7; // amber before the end, half of that when boosting
   const PACE = O.TURN * 0.7; // how fast a pilot is expected to turn
   const REACH = 1.2; // farthest a line may be from the last opening
-  // From v6 on lanes only show the way: wider, and near the way already flown.
+  // From v6 on lanes only show the way: wider, and near the ship.
   const GUIDE = { room: 0.3, reach: 0.8, stray: 1.5 };
   const PAID = { room: ROOM, reach: REACH, stray: 0 };
   const HOLD = 0.55; // share of a lane to fly in one hold
@@ -88,10 +88,18 @@
   }
 
   // The same course, read a few gates ahead so that a lane is known before
-  // any of it comes into view.
+  // any of it comes into view. Lanes that pay are part of the course, the same
+  // for everyone. Guidance is for the pilot: guide() finds it from where the
+  // ship is.
   function follow(course) {
     const ahead = [];
-    const need = course.rules >= C.RUSH ? GUIDE : PAID;
+    const guided = course.rules >= C.RUSH;
+    const coming = []; // gates handed out that the ship has not passed
+    const mark = (lane) => {
+      if (!lane) return;
+      lanes.push(lane);
+      rest = lane.until + EVERY;
+    };
     const lanes = [];
     let count = 0,
       line = 0,
@@ -109,14 +117,22 @@
         }
         const gate = ahead[0];
         line = pickup(gate) ?? gate.gap ?? line;
-        if (gate.at >= rest) {
-          const lane = fit(ahead, line, need);
-          if (lane) {
-            lanes.push(lane);
-            rest = lane.until + EVERY;
-          }
-        }
+        if (guided) coming.push(gate);
+        else if (gate.at >= rest) mark(fit(ahead, line, PAID));
         return ahead.shift();
+      },
+      // The ship has passed a gate at this angle. Marks a stretch behind the
+      // next one, if there is a good one near the way it will take.
+      guide(passed, angle) {
+        while (coming.length && coming[0].number <= passed.number) coming.shift();
+        const gates = [...coming, ...ahead].slice(0, MOST + 2);
+        if (!guided || gates.length < 3 || gates[0].at < rest) return;
+        const from = C.openAngles(gates[0], 0.06).reduce((a, b) => (a !== null && apart(a, angle) <= apart(b, angle) ? a : b), null);
+        const lane = from === null ? null : fit(gates, from, GUIDE);
+        // Farther round the rail than this it would be out of sight.
+        if (!lane || apart(lane.angle, angle) > REACH) return;
+        lane.seen = passed.distance; // it fades in from here
+        mark(lane);
       },
     };
   }
@@ -223,6 +239,7 @@
       zone: { value: 1 },
       flow: { value: 0 },
       power: { value: 0 },
+      fade: { value: 1 },
     };
     const material = new THREE.ShaderMaterial({
       uniforms,
@@ -236,7 +253,7 @@
           gl_Position = projectionMatrix * eye;
         }`,
       fragmentShader: `varying vec2 at; varying float away, kind;
-        uniform float size, zone, flow, power;
+        uniform float size, zone, flow, power, fade;
         void main() {
           float side = abs(at.x), core, glow, shade, shape, strength = .74 + .1 * power;
           vec3 cyan = vec3(.05, .82, 1.), hue = vec3(1., .62, .12);
@@ -270,7 +287,7 @@
           // making them brighter on dark ones.
           float light = max(core, glow), alpha = max(light, shade);
           vec3 tone = mix(hue, vec3(1.), core * (.22 + .13 * power));
-          gl_FragColor = vec4(tone * (light / max(alpha, .001)), alpha * shape * seen * strength);
+          gl_FragColor = vec4(tone * (light / max(alpha, .001)), alpha * shape * seen * strength * fade);
         }`,
       transparent: true,
       depthWrite: false,
@@ -293,11 +310,12 @@
         uniforms.span.value = Math.min(lane.room, SPAN);
         uniforms.zone.value = Math.min(0.38 * mesh.scale.z, WARN * lane.pace);
         uniforms.power.value = power;
+        uniforms.fade.value = lane.seen === undefined ? 1 : Math.min(1, Math.max(0, flown - lane.seen) / 5);
       },
     };
   }
 
-  const api = { FIRST, EVERY, SHORTEST, MOST, ROOM, GUIDE, SPAN, CUE, LINE, REACT, BRAKE, LATE, HOLD, GEM_EVERY, ready, clearance, follow, Run, createView };
+  const api = { FIRST, EVERY, SHORTEST, MOST, ROOM, GUIDE, REACH, SPAN, CUE, LINE, REACT, BRAKE, LATE, HOLD, GEM_EVERY, ready, clearance, follow, Run, createView };
   if (node) module.exports = api;
   else root.NeonLanes = api;
 })(typeof window !== "undefined" ? window : globalThis);
