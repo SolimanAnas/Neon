@@ -38,9 +38,11 @@
 
       // Thin banks of cirrus, with warm light caught under their edges.
       vec2 q = vec2(p.x * 4.7 + .007 * clock, h * 29.);
-      q.y += .43 * soft(q * .53) + p.x * .72;
-      float cloud = .60 * soft(q) + .28 * soft(q * 2.4) + .12 * soft(q * 5.);
-      #ifndef COMPACT
+      #ifdef COMPACT
+        float cloud = soft(q + vec2(0., p.x*.9));
+      #else
+        q.y += .43 * soft(q * .53) + p.x * .72;
+        float cloud = .71 * soft(q) + .29 * soft(q * 2.4);
         cloud += .056 * (soft(q * 11.) - .5);
       #endif
       float wisp = smoothstep(.47, .72, cloud) * (1. - smoothstep(.25, .63, h));
@@ -73,7 +75,11 @@
       vec2 uv = vec2(eye.x + p.x * range, range);
       float t = clock * .46;
       vec2 wave = vec2(uv.x * .92, uv.y * 4.4);
-      float swell = soft(wave * .23 + t);
+      #ifdef COMPACT
+        float swell = .5 + .36*sin(wave.y*.22 + t + .27*wave.x);
+      #else
+        float swell = soft(wave * .23 + t);
+      #endif
       float ripple = soft(wave + vec2(t, 2.1 * swell)) - .5;
       #ifndef COMPACT
         ripple += (soft(wave * 2.7 - t) - .5) * .47;
@@ -160,7 +166,7 @@
       float aa = clamp(depth * .00125, .008, .13);
       float window = (1. - smoothstep(.336 - aa, .358 + aa, box.x)) *
                      (1. - smoothstep(.255 - aa, .278 + aa, box.y));
-      float room = hash(floor(st) + floor(c.rb * 53.));
+      float room = hash(floor(st) + floor(c.rb * 53. + .5));
       vec3 glass = mix(vec3(.073, .074, .183), vec3(.258, .28, .433), pane.y);
       glass = mix(glass, mix(vec3(.98, .54, .405), vec3(1., .93, .63), room),
         smoothstep(.68, .83, room));
@@ -173,15 +179,23 @@
       wall *= 1. - .23 * step(.48, box.x);
       vec3 tube = kind < 1.5 ? vec3(.12, .89, 1.) : vec3(1., .20, .51);
       wall += tube*.14*window*smoothstep(.55,1.,pane.y);
-      float ribbon = abs(fract(st.y / (kind < 1.5 ? 2. : 4.)) - .03);
-      wall += tube * (.52 * exp(-12. * ribbon) + .96 * (1. - smoothstep(.004, .019, ribbon)));
+      // Deep horizontal balcony shadows alternate with sunlit plaster.
+      float lip = 1.-smoothstep(.055,.17,pane.y);
+      wall = mix(wall, c*1.07, lip);
+      wall *= .74+.26*smoothstep(.11,.32,pane.y);
+      float ribbon = abs(fract(st.y / (kind < 1.5 ? 3. : 5.)) - .03);
+      wall += tube * (.25 * max(0.,1.-ribbon*7.) + .71 * (1. - smoothstep(.004, .019, ribbon)));
       return wall;
     }
     void main() {
       vec3 c = colour;
-      if (kind > 4.5) {
+      if (kind > 5.5) {
+        // Wide canvas awnings carry alternating coral and ivory panels.
+        c=mix(vec3(.96,.33,.29),vec3(1.,.87,.69),step(.5,fract(st.x*8.)));
+        c*=.68+.32*st.y;
+      } else if (kind > 4.5) {
         vec2 edge=min(st,1.-st);
-        float water=soft(st*vec2(4.,17.)+vec2(clock*.28,-clock*.69));
+        float water=.5+.27*sin(67.*st.y-clock)+.19*sin(21.*st.x+44.*st.y+clock);
         c=mix(vec3(.02,.34,.47),vec3(.29,.93,.91),water);
         c+=vec3(.87,.46,.31)*smoothstep(.69,.83,water);
         c=mix(vec3(.98,.73,.61),c,smoothstep(.024,.053,min(edge.x,edge.y)));
@@ -263,7 +277,8 @@
         tint.push(r, g, bValue);
         tag.push(origin, kind);
       }
-      indices.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      indices.push(n, n + 1, n + 2);
+      if (c !== d) indices.push(n, n + 2, n + 3);
     }
 
     // Blocks only need the side facing the water and the end facing the
@@ -276,6 +291,8 @@
         colour, lit ? 1 : .72, kind, Math.round(w / 1.16), floors);
       quad([left,y,back], [left,y,front], [left,top,front], [left,top,back],
         colour, 1, kind, Math.round(d / 1.16), floors);
+      // Omit buried undersides and subpixel trim caps on small GPUs.
+      if (lowMemory && top > 1.62 && (lit || kind)) return;
       const cap = top < 1.62 ? top : y;
       quad([left,cap,front], [right,cap,front], [right,cap,back], [left,cap,back],
         colour, lit ? 1 : top < 1.62 ? 1.06 : .52);
@@ -285,10 +302,24 @@
       origin = z;
       const type = index % 3;
       const neon = index % 2 ? pink : aqua;
-      const colour = [0x93a6bc, 0xef9f93, 0xe2b8a9, 0x73babf, 0xd395ac][index % 5];
+      const colour = [0xffdebe, 0xff9784, 0xfac7aa, 0x64c8bd, 0xf096b1][index % 5];
       const w = far ? 10 : 7 + type, d = far ? 12 : 10 + type;
       const x = side * ((far ? 25 : 13.35) + w / 2 + random() * 1.45);
       const base = WATER + .64;
+      // Streamline Moderne corner suites. The two hotel wings step back
+      // behind a curved glass drum with a projecting ivory roof.
+      if (!far && type===1) {
+        const cx=x-side*(w/2-.48), cz=z+d/2-1.28, r=1.89;
+        const point=(a,y,radius)=>[cx-side*Math.cos(a)*radius,y,cz+Math.sin(a)*radius];
+        const crown=base+height+.72;
+        for (let i=0;i<5;i++) {
+          const a=-1.48+i*.77, b=a+.77;
+          quad(point(a,base,r),point(b,base,r),point(b,crown,r),point(a,crown,r),
+            0xffd4ac,.84+.15*Math.cos(a),1,1,Math.round(height/1.32));
+          quad(point(a,crown,r+.19),point(b,crown,r+.19),
+            point(b,crown+.31,r+.19),point(a,crown+.31,r+.19),0xffeddb);
+        }
+      }
       block(x, base, z, w, height, d, far ? 0x776b93 : colour, 1 + index % 2);
       const roof = base + height;
       // Cascade projecting suites toward the water. Alternate recessed
@@ -320,7 +351,10 @@
         ribbon(y + .68, width, depth, k === 2 ? gold : neon);
       }
       const edge = x - side * (w / 2 + .33);
-      const corner = z + d / 2 - 1.52;
+      const corner = type===1 ? z-d*.36 : z+d/2-1.52;
+      const street=edge-side*1.14;
+      quad([street,base+2.16,z-3.3],[street,base+2.16,z+2.4],
+        [edge,base+2.78,z+2.4],[edge,base+2.78,z-3.3],gold,1,6);
       const crown = roof + 1.3 + type;
       block(edge, base, corner, .82, crown - base, 1.72, 0x533354);
       const a = edge - .412, b = edge + .412, face = corner + .87;
@@ -331,7 +365,7 @@
         block(x, roof + 3.3, z, .105, 2.65, .105, 0x4a325e);
         block(x, roof + 5.92, z, .18, .16, .18, pink, 0, true);
       }
-      for (const offset of [-.59, 0, .59]) {
+      for (const offset of lowMemory ? [0] : [-.59, 0, .59]) {
         const top = crown + (offset ? -.24 : .36);
         block(edge - side * .45, base + 1, corner + offset, .11, top - base - 1, .135,
           offset ? neon : gold, 0, true);
@@ -361,7 +395,7 @@
         if (!lowMemory)
           quad(wood(t,-side), wood(t,-side * .63), wood(u,-side * .63), wood(u,-side), 0xb15c58);
       }
-      const leaves = lowMemory ? 8 : 12, steps = lowMemory ? 4 : 6;
+      const leaves = lowMemory ? 8 : 12, steps = lowMemory ? 3 : 5;
       const angle = random() * 6.28;
       for (let i = 0; i < leaves; i++) {
         const a = angle + i * 2.4;
@@ -437,8 +471,8 @@
       // Leave gaps in the street for the harbour, with taller towers
       // farther inland. Stagger the two banks of the channel.
       const heights = side > 0
-        ? [11, 20, 0, 12, 17, 8, 0, 19, 12, 0, 14, 10]
-        : [14, 0, 11, 15, 0, 0, 0, 0, 10, 16, 9, 0];
+        ? [8, 16, 0, 11, 24, 9, 0, 18, 10, 0, 14, 10]
+        : [14, 0, 8, 21, 0, 0, 0, 0, 10, 16, 9, 0];
       for (let i = 0; i < 12; i++) {
         const z = -14 * i + (side < 0 ? 6 : 0);
         const n = side < 0 ? i + 1 : i;
@@ -448,7 +482,7 @@
           continue;
         }
         origin = z;
-        block(side * 24.5, WATER, z, 28, .66, 14.02, 0x3c355c);
+        block(side * 24.5, WATER, z, 28, .66, 14.02, 0x985d66);
         block(side * 10.46, WATER + .46, z, .12, .09, 14.02, n % 2 ? pink : aqua, 0, true);
         // Lit paving, stepped seawalls and open-air pool clubs on vacant lots.
         if (!lowMemory) block(side*11.97,WATER+.66,z,2.86,.05,13.96,0xaa7480);
@@ -459,9 +493,14 @@
           block(side*16,WATER+.66,z,5.56,.15,9.86,0xffd6ad);
           quad([side*13.4,pool,z-4.75],[side*18.6,pool,z-4.75],
             [side*18.6,pool,z+4.75],[side*13.4,pool,z+4.75],aqua,1,5);
-          for (const dz of lowMemory ? [0] : [-3,0,3]) {
-            block(side*19,WATER+.66,z+dz,.14,2.8,.14,gold);
-            block(side*19,WATER+3.36,z+dz,3,.27,2.68,dz ? pink : gold);
+          for (const dz of [-3,0,3]) {
+            const x=side*13, y=WATER+2.85;
+            block(x,WATER+.66,z+dz,.105,2.19,.105,gold);
+            for (let j=0;j<6;j++) {
+              const rim=a=>[x+Math.cos(a)*1.16,y-.37,z+dz+Math.sin(a)*1.16];
+              const tip=[x,y,z+dz];
+              quad(rim(j*Math.PI/3),rim((j+1)*Math.PI/3),tip,tip,j%2 ? 0xff7056 : 0xffecce);
+            }
           }
         }
         if (i % (lowMemory ? 4 : 2) === 0)
