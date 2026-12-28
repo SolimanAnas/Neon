@@ -1,7 +1,7 @@
 {
-  "version": 89,
+  "version": 90,
   "minApp": 3,
-  "id": "bf12ef68",
+  "id": "67edd062",
   "files": {
     "acid.js": ["0d6f4a33b01e40932c139f165bf6d8ffa2a9a11f5e9bf7e10b27edcc492efde6",19503],
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
@@ -118,7 +118,7 @@
     "vendor/fonts/chakra-petch-700.woff2": ["ce5095dc1cb200aaa939e38067a0677018d10e9f26ec38cdcf1557ac524fc775",9900],
     "vendor/fonts/changa-arabic.woff2": ["19d8649a87ff19b7e69bf406122424c37e002a3a4cb9085e404132a7b9cb6bdf",23076],
     "vendor/three.min.js": ["9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2",603445],
-    "vice.js": ["e30740f96f63f7cbc83aa7b0117c968fc842e1fc360cfac2281cd2274d2b3b9c",23044],
+    "vice.js": ["caf20a6b39ac3302271fcadc8ad9664d1dad8f6488c368699edd6daf3a04419c",26154],
     "visuals.js": ["2a644a37d3d755fff1ecfc714d056c1869193309298ee229f3bbd2fd8a3ea4a2",12846],
     "wreck.js": ["79ccb9104ddc357b30154af949dde752f3001629670f04df22891cfa6545cb3b",13236]
   }
