@@ -1707,6 +1707,8 @@
       <header><strong>Settings</strong><form method="dialog">
         <button aria-label="Close Settings" autofocus>×</button>
       </form></header>
+      <button type="button" hidden id="checkUpdate" aria-describedby="updateFeedback">Check for updates</button>
+      <p id="updateFeedback" role="status"></p>
       <div id="language" role="group" aria-label="Language" translate="no">
         <button type="button" data-lang="en" lang="en">English</button>
         <button type="button" data-lang="ar" lang="ar">العربية</button>
@@ -1719,19 +1721,20 @@
             Music <span id="homeMusicState" aria-hidden="true">On</span>
           </button>
       <h3>How to play</h3>
-      <p>Hold one side to steer. Hold both sides for 2× speed. Lift either finger to stop. Boost again immediately. On a keyboard, use ← → to steer and hold B or Space to boost.</p>
-      <p>Boost Rush: hold Boost whenever the track is safe. Six seconds of boosted flight fills the rocket meter and earns 10 bonus points and one shield gem. Release to steer; progress stays until a collision.</p>
-      <p>Glowing blue arrows mark a wide, safe stretch for Boost. Let go at the amber arch. They are only a guide: Boost counts anywhere.</p>
-      <p>With a controller, steer with the left stick or D-pad and hold R2 or RT to Boost. Options or Menu pauses.</p>
-      <p>Collect a heart to continue after a crash. Five gems give you a shield.</p>
+      <ul class="quick-play">
+        <li>Touch: one side to steer, both for 2× Boost. Release to steer.</li>
+        <li>Boost Rush: 6s = 10 points + 1 shield gem. Impact resets progress.</li>
+        <li>Blue arrows mark safe gaps. Boost anywhere; release before turning.</li>
+        <li>Keyboard: ← → steer, B/Space Boost.</li>
+        <li>Controller: stick/D-pad steer, R2/RT Boost, Options/Menu pause.</li>
+        <li>1 heart = revive. 5 gems = shield.</li>
+      </ul>
       <label for="homeSensitivity">Tilt sensitivity <output id="homeValue" for="homeSensitivity"></output></label>
       <input type="range" id="homeSensitivity" min="0" max="100" step="5" value="50"/>
-      <p>Turn tilt on from the home screen. Recenter from Pause.</p>
+      <p>Enable tilt on Home. Recenter from Pause.</p>
       <button type="button" id="openProgress" aria-haspopup="dialog">Back up or restore progress</button>
       <a href="privacy.html" data-ar="privacy-ar.html">Privacy policy</a>
       <a href="testers.html" data-ar="testers-ar.html" id="joinTest">Become an Android test pilot</a>
-      <button type="button" hidden id="checkUpdate">Check for updates</button>
-      <p id="updateFeedback" role="status"></p>
     </dialog>
     <dialog class="sheet" id="progressSheet" aria-labelledby="progressTitle">
       <header><strong id="progressTitle">Transfer progress</strong><form method="dialog">

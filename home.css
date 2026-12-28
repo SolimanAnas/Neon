@@ -283,10 +283,34 @@ body.art-logo #menu #logo {
 .sheet .level-choices button[aria-disabled=true] span::after { color: #ffda80; }
 .sheet #levelHint { margin-top: 10px; font-size: 14px; }
 #settingsSheet { text-align: start; font-size: 14px; }
-#settingsSheet h3 { color: var(--a); }
+#settingsSheet h3 { color: var(--a); margin-block: 14px 6px; }
+#settingsSheet .quick-play {
+  margin: 6px 0 14px;
+  padding-inline-start: 18px;
+  line-height: 1.4;
+}
+#settingsSheet .quick-play li { margin-block: 5px; }
+#settingsSheet .quick-play li::marker { color: var(--a); }
+#settingsSheet #checkUpdate {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--a) 70%, white);
+  border-radius: 12px;
+  background: var(--a);
+  color: #061124;
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+}
+#settingsSheet #checkUpdate:disabled { opacity: .65; cursor: wait; }
+#settingsSheet #updateFeedback { margin: -5px 0 12px; }
 #homeSensitivity { width: 100%; height: 36px; accent-color: var(--a); touch-action: none; }
 #homeValue { float: inline-end; }
-#settingsSheet a, #settingsSheet #checkUpdate, #openProgress {
+#settingsSheet a, #openProgress {
   display: inline-block;
   color: var(--a);
   background: transparent;
