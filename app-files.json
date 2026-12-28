@@ -1,7 +1,7 @@
 {
   "version": 103,
   "minApp": 3,
-  "id": "1f53f99a",
+  "id": "7da441b3",
   "files": {
     "acid.js": ["ebe41ed22cce1d02798e12abb2fe51e1ab79b1742e1cec047f380e459915b26f",20713],
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
@@ -72,7 +72,7 @@
     "course.js": ["9b2db56e2b58bf70ea20fb8eb788cc0e73f0c0093c305430f0c581a04c4b7576",10854],
     "fleet.js": ["38780a8c4bea1963adc5f72479223c4f459d86a9a35f998c873d3d5175fac0fa",7276],
     "frost.js": ["ce1dc04e802464a8f6b1945c44234182d38bd7ac55b0cdf241ddeafba0ea39d7",28999],
-    "gamepad.js": ["7388e8afd586255a8e29ca6e53a308c6d619d10f9b8ee5c15fdec35cb73789d4",20977],
+    "gamepad.js": ["de64352c0e0d9b65474e32765bf0726e8c14fa733f8fe31c2b237a232b936092",21328],
     "ghost.js": ["21c0aba02b2821e460ae11d79d620350df10674f3be1649ce99dcf66d28d2ced",2759],
     "hangar.css": ["00b12cbe70dc6f165ac0110914e1f55d7925d7fd7b9327f6cb878547278edc27",14743],
     "hangar.js": ["711f4a7f1635bd182f6cbf751c960e671e43080ee516a65f7c9b5833994c38a8",16405],

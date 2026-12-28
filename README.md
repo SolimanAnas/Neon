@@ -246,7 +246,7 @@ DualShock 4, DualSense and Xbox pads work through the browser's standard Gamepad
 | Level on the home screen, Hangar tabs | L1, R1 | LB, RB |
 | Scroll long panels | Right stick | Right stick |
 
-On Android, Chrome and the app put every pad in the standard order but label only the models they know on that Android version; many Xbox pads need Android 11. Neon Rail accepts the others too. Their triggers may not come through, so ✕ / A also boosts on those pads. The same goes for the first Xbox One S firmware, whose Menu button Android loses: RB pauses there. On computers, a pad the browser doesn’t recognise is still refused, because its button order is unknown.
+On Android, Chromium and the app map common pad buttons to standard indices even when the pad is unlabelled. Neon Rail accepts full-size unlabelled pads on those confirmed Android platforms; ✕ / A can also Boost if the trigger is unavailable. Some driver combinations for the first Xbox One S firmware lose triggers and Menu: A also boosts and RB can pause. On other platforms only standard pads are supported. If Chrome's desktop-site mode hides Android as Linux, switch to the mobile site for an unlabelled pad; standard pads work in either mode.
 
 The stick has a dead zone and turns no faster than the arrow keys. Prompts show the right button names and hide as soon as you touch, click or type. If the pad in use disconnects during a run, the run pauses.
 

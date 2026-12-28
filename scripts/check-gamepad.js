@@ -1,6 +1,6 @@
 // Controller input: deadzone, presses, repeats, prompts and menu movement.
 const assert = require("node:assert/strict");
-const { brand, usable, spares, tip, steer, reader, nearest, words } = require("../gamepad.js");
+const { brand, androidMapping, usable, spares, tip, steer, reader, nearest, words } = require("../gamepad.js");
 const lang = require("../lang.js");
 
 // Whose button names to show.
@@ -40,7 +40,21 @@ const pad = ({ buttons = {}, x = 0, y = 0 } = {}) => ({
 });
 const at = (input, state, time) => input.read(pad(state), time);
 
-// Android labels only some pads, but puts all of them in the standard order.
+// Platform gating: Chrome/WebView on actual Android, never arbitrary Linux
+// touchscreens or non-Chromium browsers. Android tablets in desktop-site mode
+// can advertise Linux in both hints and UA, so only standard pads are safe.
+const desktop = { userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/145.0.0.0", platform: "Linux x86_64", maxTouchPoints: 10, userAgentData: { platform: "Linux", brands: [{ brand: "Chromium" }] } };
+const androidUA = { userAgent: "Mozilla/5.0 (Linux; Android 15) Chrome/145.0.0.0" };
+assert(androidMapping(androidUA));
+assert(androidMapping({ ...desktop, userAgentData: { platform: "Android", brands: [{ brand: "Chromium" }] } }));
+assert(androidMapping(desktop, { isNativePlatform: () => true, getPlatform: () => "android" }));
+assert(!androidMapping(desktop));
+assert(!androidMapping({ userAgent: "Mozilla/5.0 (Android 15; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0" }));
+assert(!androidMapping(desktop, { isNativePlatform: () => false, getPlatform: () => "web" }));
+assert(!androidMapping(desktop, { isNativePlatform: () => true, getPlatform: () => "ios" }));
+assert(!androidMapping({}));
+
+// Android's Chromium adapter maps common buttons even on unlabelled pads.
 const named = (id, mapping, state) => ({ ...pad(state), id, mapping });
 const eightBit = (state) => named("8BitDo Pro 2 (Vendor: 2dc8 Product: 6003)", "", state);
 const xbox = (state) => named("Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 02fd)", "standard", state);
@@ -48,6 +62,10 @@ const early = (state) => named("Xbox Wireless Controller (STANDARD GAMEPAD Vendo
 assert(usable(xbox(), false) && usable(xbox(), true));
 assert(usable(eightBit(), true));
 assert(!usable(eightBit(), false), "unknown order on a computer");
+assert(!usable(eightBit(), androidMapping(desktop)), "touchscreen Linux cannot enable fallback");
+assert(usable(xbox(), androidMapping(desktop)), "standard desktop pads are unaffected");
+assert(!usable({ ...eightBit(), mapping: "xr-standard" }, true));
+assert.deepEqual(spares(eightBit(), false), {}, "no fallback buttons on desktop");
 assert(!usable({ ...eightBit(), axes: [0, 0] }, true) && !usable({ ...eightBit(), buttons: [] }, true), "not a gamepad");
 
 // Where a trigger can be lost, A boosts too. Everywhere else it only chooses.
@@ -60,6 +78,14 @@ assert.deepEqual(pressed(xbox, { 0: 1 }), ["confirm"]);
 assert.deepEqual(pressed(xbox, { 7: 1 }), ["boost"]);
 assert.deepEqual(pressed(eightBit, { 0: 1 }), ["confirm", "boost"]);
 assert.deepEqual(pressed(eightBit, { 7: 1 }), ["boost"]);
+const alt = reader(true);
+alt.read(eightBit(), 0);
+assert.deepEqual(alt.read(eightBit({ buttons: { 0: 1 } }), 10).down, ["confirm", "boost"]);
+assert.deepEqual(alt.read(eightBit({ buttons: { 0: 1, 7: 1 } }), 20).down, []);
+assert(!alt.read(eightBit({ buttons: { 7: 1 } }), 30).up.includes("boost"));
+assert(alt.read(eightBit(), 40).up.includes("boost"), "either fallback hold releases correctly");
+alt.reset();
+assert.deepEqual(alt.read(eightBit({ buttons: { 0: 1 } }), 50).down, [], "reconnect does not activate held Boost");
 assert.deepEqual(pressed(early, { 0: 1 }), ["confirm", "boost"]);
 assert.deepEqual(pressed(early, { 8: 1 }), ["prev"]);
 assert.deepEqual(pressed(early, { 9: 1 }), ["next", "pause"]);

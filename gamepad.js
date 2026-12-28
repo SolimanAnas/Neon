@@ -30,18 +30,28 @@
   const brand = (id = "") =>
     /054c|sony|playstation|dualsense|dualshock|^wireless controller/i.test(id) ? "playstation" : "xbox";
 
-  // Chrome on Android puts every pad in the standard order, but labels only the
-  // models it knows on that Android version. Many Xbox pads need Android 11.
-  // Anywhere else, a pad without the label is in an order of its own.
+  // Chromium's Android input adapter maps common buttons to canonical indices
+  // even when it cannot label the pad standard. Do not guess that a Linux
+  // touchscreen is Android: desktop-site mode can mask the real platform.
+  function androidMapping(navigator = {}, capacitor) {
+    if (capacitor?.isNativePlatform?.() === true && capacitor?.getPlatform?.() === "android") return true;
+    const ua = navigator.userAgent || "";
+    const hints = navigator.userAgentData;
+    const chromium = /(?:Chrome|Chromium)\//i.test(ua) ||
+      hints?.brands?.some(({ brand }) => brand === "Chromium");
+    return !!chromium && (/\bAndroid\b/i.test(ua) || hints?.platform === "Android");
+  }
+
   const usable = (pad, android) =>
-    pad.mapping === "standard" || (android && pad.buttons.length >= 16 && pad.axes.length >= 4);
+    pad.mapping === "standard" || (android && pad.mapping === "" &&
+      pad.buttons.length >= 16 && pad.axes.length >= 4);
 
   // Buttons that count as well. Android can lose the triggers of a pad without
-  // the label, so A boosts too. With the first Xbox One S firmware they are
-  // always lost, and LB and RB arrive as View and Menu.
+  // the label, so A boosts too. Some Android driver combinations for the first
+  // Xbox One S firmware lose triggers and report LB/RB as View/Menu.
   function spares(pad, android) {
     if (android && /045e.*02e0/i.test(pad.id)) return { boost: 0, prev: 8, next: 9 };
-    return pad.mapping === "standard" ? {} : { boost: 0 };
+    return android && pad.mapping === "" ? { boost: 0 } : {};
   }
 
   function tip(pad, android) {
@@ -124,15 +134,13 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { brand, usable, spares, tip, steer, reader, nearest, words };
+    module.exports = { brand, androidMapping, usable, spares, tip, steer, reader, nearest, words };
     return;
   }
 
   const document = root.document;
   const $ = (id) => document.getElementById(id);
-  // A tablet asking for desktop sites calls itself Linux.
-  const { userAgent = "", platform = "", maxTouchPoints = 0 } = root.navigator;
-  const android = /Android/i.test(userAgent) || (/^Linux/.test(platform) && maxTouchPoints > 1);
+  const android = androidMapping(root.navigator, root.Capacitor);
   const input = reader(android);
   let game = null, active = null, running = false;
   let using = false, used = false, blurred = false, hinted = false;
