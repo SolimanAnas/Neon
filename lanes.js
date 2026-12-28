@@ -27,7 +27,9 @@
   const REACT = 0.2;
   const BRAKE = 0.5; // always free before the gate that ends the lane
   const LATE = 0.4; // to let go of Boost, before turning for that gate
-  const SPAN = 0.36; // widest the arrows are drawn, to each side
+  const SPAN = 0.36; // legacy arrows
+  const GUIDE_SPAN = 0.14; // visible safe line, leaving room for steering drift
+  const GUIDE_MARGIN = 0.13; // angular margin beyond the visible edge
   const WARN = 0.7; // amber before the end, half of that when boosting
   const PACE = O.TURN * 0.7; // how fast a pilot is expected to turn
   const REACH = 1.2; // farthest a line may be from the last opening
@@ -59,7 +61,9 @@
     const first = gates[0];
     let best = null;
     for (const angle of lines) {
-      const start = first.at + REACT + apart(angle, from) / PACE;
+      const guided = need === GUIDE;
+      const span = guided ? GUIDE_SPAN : SPAN;
+      const start = first.at + REACT + (apart(angle, from) + (guided ? span : 0)) / PACE;
       if (apart(angle, from) > need.reach || start > gates[1].at - 0.1) continue;
       let room = Infinity;
       for (let i = 2; i < gates.length; i++) {
@@ -67,7 +71,7 @@
         if (room < need.room) break;
         const last = gates[i];
         const turn = Math.min(...C.openAngles(last, 0.12).map((a) => apart(a, angle)));
-        const end = last.at - Math.max(BRAKE, LATE + turn / PACE);
+        const end = last.at - Math.max(BRAKE, LATE + (turn + (guided ? span : 0)) / PACE + (guided ? 0.07 : 0));
         if (end - start < SHORTEST || end < gates[i - 1].at + 0.05) continue;
         // Longer is better, and so is a line well clear of the walls.
         const score = end - start + 2 * Math.min(room, 0.4) - need.stray * apart(angle, from);
@@ -76,6 +80,7 @@
           score,
           angle,
           room,
+          span: guided ? Math.min(span, room - GUIDE_MARGIN) : Math.min(room, span),
           start: first.distance + (start - first.at) * first.pace,
           end: last.distance - (last.at - end) * last.pace,
           pace: last.pace,
@@ -307,7 +312,7 @@
         mesh.scale.z = uniforms.size.value = lane.end - lane.start;
         // The arrows also run on ahead a little, as if to lead the ship.
         uniforms.flow.value = still ? 0 : (flown * 0.12) % 1;
-        uniforms.span.value = Math.min(lane.room, SPAN);
+        uniforms.span.value = lane.span;
         uniforms.zone.value = Math.min(0.38 * mesh.scale.z, WARN * lane.pace);
         uniforms.power.value = power;
         uniforms.fade.value = lane.seen === undefined ? 1 : Math.min(1, Math.max(0, flown - lane.seen) / 5);
@@ -315,7 +320,7 @@
     };
   }
 
-  const api = { FIRST, EVERY, SHORTEST, MOST, ROOM, GUIDE, REACH, SPAN, CUE, LINE, REACT, BRAKE, LATE, HOLD, GEM_EVERY, ready, clearance, follow, Run, createView };
+  const api = { FIRST, EVERY, SHORTEST, MOST, ROOM, GUIDE, REACH, SPAN, GUIDE_SPAN, GUIDE_MARGIN, CUE, LINE, REACT, BRAKE, LATE, HOLD, GEM_EVERY, ready, clearance, follow, Run, createView };
   if (node) module.exports = api;
   else root.NeonLanes = api;
 })(typeof window !== "undefined" ? window : globalThis);

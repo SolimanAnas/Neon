@@ -49,7 +49,7 @@ function fly(lane, gates, profile, react, slip, from) {
 // v5 lanes pay and belong to the course. From v6 on they are guidance, found
 // for a pilot who takes the nearest opening, and only where the way is wide.
 const counts = { 5: {}, 6: {} };
-let tested = 0, late = 0;
+let tested = 0, late = 0, edgeCases = 0;
 for (const rules of [5, 6]) for (const level of levels.order) {
   const least = rules === 5 ? lanes.ROOM : lanes.GUIDE.room;
   const slips = rules === 5
@@ -101,7 +101,8 @@ for (const rules of [5, 6]) for (const level of levels.order) {
       for (const gate of inside) {
         assert(!gate.spin && lanes.clearance(gate, lane.angle) >= Math.max(least, lane.room));
         // The arrows are never drawn wider than the way is clear.
-        const edge = Math.min(lane.room, lanes.SPAN) - 1e-9;
+        const edge = lane.span - 1e-9;
+        if (rules === 6) assert(lane.span + lanes.GUIDE_MARGIN <= lane.room);
         for (const a of [lane.angle - edge, lane.angle + edge])
           assert(gate.parts.every((p) => Math.abs(O.wrap(a - p.c)) >= p.w + O.HIT), "safe anywhere on the arrows");
         // The outermost prompted location, including residual angular drift,
@@ -118,6 +119,11 @@ for (const rules of [5, 6]) for (const level of levels.order) {
         if (prize != null) assert(Math.abs(O.wrap(prize - lane.angle)) <= 0.12 + 1e-9);
       }
       assert(last.distance - lane.end >= lanes.BRAKE * last.pace - 1e-9, "room to brake");
+      if (rules === 6) for (const side of [-1,1]) for (const react of [0.1, 0.15]) {
+        const crash = fly(lane, gates, profile, react, side * lane.span, from.get(lane));
+        assert.equal(crash, null, `${level} seed ${seed}: visible guidance edge must permit entry, boost and braking`);
+        edgeCases++;
+      }
       for (const [react, slip] of slips) {
         const crash = fly(lane, gates, profile, react, slip, from.get(lane));
         assert.notEqual(crash, "inside", level + " seed " + seed + ": a lane is safe on its line");
@@ -218,5 +224,5 @@ assert(shieldGem.length > 100 && !shieldGem.includes("pilot."));
 console.log(
   Object.entries(counts).map(([rules, found]) => "v" + rules + " lanes in two minutes: " +
     Object.entries(found).map(([k, n]) => k + " " + n.toFixed(1)).join(", ")).join(". ") +
-    ". Safe without steering, braking room, holds, streaks, shield gems and older courses passed.",
+    ". Safe without steering, braking room, holds, streaks, shield gems and older courses passed. " + edgeCases + " full-edge guidance attempts passed.",
 );

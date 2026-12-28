@@ -98,13 +98,13 @@ A single right-side segmented meter shows the rocket climbing toward a gold star
 
 ### Boost lanes
 
-Cyan arrows mark a stretch where it is safe to hold Boost. They are drawn as wide as the way is clear, up to a limit, so the ship is safe anywhere on them. One cyan arrow stands over the start. Near the end four amber bars count down to an amber arch where to let go. Following a lane is optional and skipping one costs nothing.
+Cyan arrows mark a stretch where it is safe to hold Boost. They mark a narrower corridor inside the clear opening, leaving extra room for steering drift. One cyan arrow stands over the start. Near the end four amber bars count down to an amber arch where to let go. Following a lane is optional and skipping one costs nothing.
 
-In v6 courses lanes are guidance only, with no pay and no prompt, and need at least 0.3 radians (17°) clear on each side of the hull. They are found during the flight, near the opening the ship is heading for, so that they are always in sight. Older courses keep their lanes where they were, at 0.18 radians or more.
+In v6 courses lanes are guidance only, with no pay and no prompt, and need at least 0.3 radians (17°) clear on each side of the hull. They are found during flight near the opening the ship is heading for. Guidance is at most 0.14 radians (8°) either side of the center and reserves at least 0.13 radians beyond the drawn edge. Entry and exit timing include the drawn width, with extra release and turning time. Older courses keep their lanes where they were, at 0.18 radians or more.
 
 - With both sides of the screen held the ship cannot steer, so a lane is one straight line that stays open through one to five gates. It never crosses a spinner, and it leads through any heart or power-up on the way.
 - It ends early enough to let go, slow down and turn for the next gate at normal speed: at least 0.5 seconds, more when that gate needs a turn.
-- `lanes.js` reads the lanes from the planned course and changes nothing in it. Survival time, records and the 60-second unlocks work as before. Expect about six to nine marked stretches in two minutes on the first three levels, and very few late in the hard ones.
+- `lanes.js` reads the lanes from the planned course and changes nothing in it. Survival time, records and the 60-second unlocks work as before. Expect about six to eight marked stretches in two minutes on the first three levels, and very few late in the hard ones.
 
 Only v5 links pay for lanes:
 

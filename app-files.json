@@ -1,7 +1,7 @@
 {
   "version": 101,
   "minApp": 3,
-  "id": "f8abaaeb",
+  "id": "1d7a2809",
   "files": {
     "acid.js": ["ebe41ed22cce1d02798e12abb2fe51e1ab79b1742e1cec047f380e459915b26f",20713],
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
@@ -84,7 +84,7 @@
     "icons/icon-maskable-512.png": ["c4d45cbba81f26d9141ce5e5dff7b4a64dac0a6da0bfd5e3cae49e9c50a63a0b",176402],
     "index.html": ["b5beab0bbae5a675719efa836f39168c70fb6aec01050b18f4c37633c2398dda",270314],
     "info.css": ["364d2bab30a99fde1d6458e75a74ed020196c071fb6cb65be8080e7f50c9a83a",5170],
-    "lanes.js": ["71a178553f0e53c8cb11edc0992d7784c910a9d59a4c368ee244f5c9a4f14dd6",14284],
+    "lanes.js": ["edb59c2af05b82f072368d1e668ce57b4cf8dc9366c6e0cbcdd685f26624ef25",14657],
     "lang.js": ["b976f26adf1eab035a07aeba6b314608e452582c0a8c5a4859b21c300ec14a10",36588],
     "levels.js": ["25fab49a3b1f763c3d2ddaef1aae8d4535bb0cc0c40fbf7abc95b688564b7e9d",5580],
     "lives.js": ["653fbbdde7a752d8a6df6283e97c7e646e33a512a44137cbf2929a67d74f7cf4",2822],
