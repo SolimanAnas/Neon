@@ -94,28 +94,41 @@
       return texture2D(field,(floor(p)+f*f*(3.-2.*f)+.5)/256.).r;
     }
     float clouds(vec2 p) {
-      return .54*noiseAt(p)+.27*noiseAt(p*2.11)+.13*noiseAt(p*4.42)+.06*noiseAt(p*9.);
+      #ifdef COMPACT
+        return .66*noiseAt(p)+.34*noiseAt(p*2.11);
+      #else
+        return .56*noiseAt(p)+.29*noiseAt(p*2.11)+.15*noiseAt(p*4.42);
+      #endif
     }
     vec3 polar(vec2 p) {
       vec3 c=mix(vec3(1.,.63,.69),vec3(.27,.38,.89),smoothstep(.035,.31,p.y));
       c=mix(c,vec3(.022,.026,.22),smoothstep(.16,.64,p.y));
       float cloud=clouds(p*vec2(4.,22.)+time*.018);
       c+=vec3(.53,.29,.49)*smoothstep(.38,.81,cloud)*(1.-smoothstep(.12,.47,p.y));
-      float arc=.331+.107*sin(6.*p.x+time*.09)+.046*cos(p.x*13.);
-      float streak=noiseAt(vec2(p.x*81.+p.y*17.+time*.32,5.));
-      float glow=exp(-abs(p.y-arc)*mix(39.,7.,step(arc,p.y)));
-      c+=mix(vec3(.14,.88,.87),vec3(.53,.17,.85),smoothstep(-.39,.21,p.x))*glow*(.34+.43*streak);
-      vec2 star=p*56.;
+      vec2 star=p*64.;
       float power=texture2D(field,(floor(star)+.5)/256.).r;
       vec2 d=abs(fract(star)-.24-.52*texture2D(field,(floor(star)+.5)/256.).gb);
-      c+=vec3(.89,.97,1.)*smoothstep(.86,1.,power)*exp(-length(d)*11.)*1.8;
-      vec2 q=(p-vec2(.166,.337))/.101;
+      c+=vec3(.89,.97,1.)*smoothstep(.9,1.,power)*exp(-length(d)*17.)*1.7;
+      // Ice crystals bend the moonlight into a 22 degree halo, two moon dogs
+      // and a pillar: the Frozen Kingdom's own sky.
+      vec2 m=p-vec2(.166,.337), q=m/.082;
       float r=length(q);
-      c+=vec3(.33,.83,1.)*(.34*exp(-abs(r-1.)*2.8)+.045*exp(-abs(r-1.57)*64.));
+      // Everything here lives near the moon; the rest of the sky skips it.
+      if (abs(m.x)<.46 && m.y>-.32 && m.y<.29) {
+        float far=length(m), ring=(far-.232)*78.;
+        c+=mix(vec3(.36,.17,.22),vec3(.14,.3,.42),smoothstep(.224,.242,far))*exp(-ring*ring)*(.6+.4*smoothstep(-.1,.2,m.y));
+        vec2 dog=vec2((abs(m.x)-.236)*34.,m.y*52.);
+        c+=mix(vec3(1.,.66,.62),vec3(.62,.9,1.),smoothstep(.22,.256,abs(m.x)))*exp(-dot(dog,dog))*.85;
+        c+=vec3(.3,.46,.72)*exp(-abs(m.y)*120.)*exp(-abs(abs(m.x)-.29)*13.)*.55;
+        c+=vec3(.36,.45,.72)*exp(-abs(m.x)*55.)*smoothstep(-.3,-.04,m.y)*(1.-step(0.,m.y))*.5;
+        c+=vec3(.33,.83,1.)*.3*exp(-abs(r-1.)*2.6);
+      }
       if(r<1.02) {
         float z=sqrt(max(0.,1.-r*r));
-        float maria=clouds(q*3.+clouds(q*7.));
-        vec3 moon=mix(vec3(.29,.49,.83),vec3(.89,.97,1.),smoothstep(.27,.68,maria+.14*z-.12*q.x));
+        float maria=clouds(q*2.6+clouds(q*5.));
+        vec3 moon=mix(vec3(.4,.57,.86),vec3(.87,.93,1.),smoothstep(.24,.66,maria+.16*z-.14*q.x));
+        float pit=texture2D(field,q*.21+.37).g;
+        moon*=1.-.13*pit*smoothstep(.36,.6,clouds(q*9.));
         moon+=vec3(.25,.39,.65)*pow(1.-z,3.);
         c=mix(c,moon,1.-smoothstep(.99,1.02,r));
       }
@@ -135,7 +148,11 @@
         c+=vec3(.19,.62,.86)*crack*.59;
         float sheen=exp(-abs(p.x-.17+(ice.b-.5)*.09)*12.);
         c+=vec3(.19,.36,.5)*sheen*(.5+ice.g);
-        c+=vec3(.22,.32,.48)*clouds(hit*.085+time*.028)*exp(-abs(p.y)*9.);
+        #ifdef COMPACT
+          c+=vec3(.11,.16,.24)*exp(-abs(p.y)*9.);
+        #else
+          c+=vec3(.22,.32,.48)*clouds(hit*.085+time*.028)*exp(-abs(p.y)*9.);
+        #endif
         c=mix(vec3(.49,.56,.94),c,smoothstep(.01,.22,-p.y));
       }
       gl_FragColor=vec4(c,1.);
@@ -148,13 +165,13 @@
     const snow=0xe7fbff, blue=0x335999, deep=0x162155, gold=0xffaf48;
     const GLASS=1, LIT=2, CRYSTAL=3, ROOF=4, FIR=5, WALL=6, BANK=7;
     let anchor=0;
-    function quad(a,b,c,d,color,kind,shade) {
+    function quad(a,b,c,d,color,kind,shade,crest=color) {
       const i=positions.length/3;
-      for (const p of [a,b,c,d]) {
+      [a,b,c,d].forEach((p,k)=>{
         positions.push(...p);
         tags.push(anchor,kind);
-        for (const shift of [16,8,0]) colors.push(Math.min(255,((color>>shift)&255)*shade));
-      }
+        for (const shift of [16,8,0]) colors.push(Math.min(255,(((k>1?crest:color)>>shift)&255)*shade));
+      });
       uv.push(0,0,1,0,1,1,0,1);
       indices.push(i,i+1,i+2,i,i+2,i+3);
     }
@@ -196,6 +213,56 @@
       turret(side*13,-88,17,2.6);
       turret(side*4,-78,16,2.1);
       turret(side*17,-84,11,1.8);
+    }
+    // Kinds below zero are shaded by vertex colour alone and skip the mirror.
+    const ICE=-1, FALLS=-2;
+    // The keep's great window: the palace's focal point, clear above the gate.
+    const hub=LAKE+15.15, spoke=(r,a,z)=>[r*Math.cos(a),hub+r*Math.sin(a),z];
+    for (let k=0;k<8;k++) {
+      const a=k*Math.PI/4, b=a+Math.PI/4;
+      quad(spoke(0,a,-84),spoke(1.75,a,-84),spoke(1.75,b,-84),spoke(0,b,-84),0x0b1434,ICE,1);
+      quad(spoke(.28,a+.09,-83.97),spoke(1.2,a+.07,-83.97),spoke(1.2,b-.07,-83.97),spoke(.28,b-.09,-83.97),
+        k%2?0x8fe4ff:0xffc96a,ICE,1,k%2?0xd8f7ff:0xffe9b0);
+      quad(spoke(1.38,a,-83.94),spoke(1.62,a,-83.94),spoke(1.62,b,-83.94),spoke(1.38,b,-83.94),0xc4e4ff,ICE,1);
+    }
+    // A glacier front closes the valley behind the palace, a depth layer
+    // between the islands and the peaks, with two frozen waterfalls.
+    // Its own stream, so the islands keep the scenery they had before.
+    const carve=generator();
+    for (const side of [-1,1]) {
+      let near=21.5, front=-78.5, high=LAKE+8;
+      const step=lowMemory?6.4:2.7, slats=lowMemory?2:3, falls=side<0?25.4:28.2;
+      while (near<50) {
+        const pouring=near<=falls&&near+step>falls;
+        const far=near+step*(.75+.5*carve());
+        const next=-79+carve()*3.2;
+        const top=LAKE+8+carve()*4.5+9*Math.exp(-((far-28)**2)/34);
+        // Narrow facets, alternately proud and recessed, read as crevasses.
+        const rib=(t)=>({x:side*(near+(far-near)*t), h:high+(top-high)*t,
+          z:front+(next-front)*t+(t>0&&t<1?(Math.round(t*slats)%2?.75:-.35):0)});
+        for (let i=0;i<slats;i++) {
+          const a=rib(i/slats), b=rib((i+1)/slats);
+          const light=(i%2?.8:1.08)*(.9+.2*carve())*(side<0?1.04:.94);
+          quad([a.x,LAKE,a.z],[b.x,LAKE,b.z],[b.x,b.h,b.z-1.3],[a.x,a.h,a.z-1.3],
+            0x8a9fee,ICE,light,carve()<.3?0xa8dcf8:0x4f86cc);
+          quad([a.x,a.h-.7,a.z-1.2],[b.x,b.h-.45,b.z-1.2],[b.x,b.h,b.z-1.3],[a.x,a.h,a.z-1.3],0xcdeaff,ICE,light);
+          quad([a.x,a.h,a.z-1.3],[b.x,b.h,b.z-1.3],[b.x,b.h+.7,b.z-4.2],[a.x,a.h+.7,a.z-4.2],snow,ICE,1);
+        }
+        if (pouring) {
+          const lip=Math.min(high,top)+.3, strips=lowMemory?4:8, rows=lowMemory?3:4;
+          const at=(i,j)=>{
+            const u=i/strips, v=j/rows;
+            return [side*(near-.3+(far-near+.6)*u+(u-.5)*1.8*(1-v)*(1-v)), LAKE+(lip-LAKE)*v,
+              front+(next-front)*u+2.3-1.4*v*v-2*v*(1-v)*.2+(i%2?.3:0)];
+          };
+          for (let i=0;i<strips;i++) for (let j=0;j<rows;j++)
+            quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),j?(i%2?0xf2fcff:0x86cdf4):0x9aaef2,
+              FALLS,1,i%2?0xe6f8ff:0x74c0ee);
+          stack(side*(near+far)/2,LAKE,front+2,lowMemory?6:9,
+            [[0,3.2],[.9,2.4,0x94ddfa,BANK,.3],[1.8,.9,snow,BANK,.2],[2.3,.01,snow,BANK]]);
+        }
+        near=far; front=next; high=top;
+      }
     }
     function fir(x,y,z,h) {
       const profile=[[0,.22],[h*.21,.21,deep]];
@@ -243,6 +310,7 @@
   function scenery(THREE,group,lowMemory,uniforms) {
     const sky=new THREE.Mesh(new THREE.SphereGeometry(135,20,12),new THREE.ShaderMaterial({
       uniforms,side:THREE.BackSide,depthWrite:false,
+      defines:lowMemory?{COMPACT:1}:{},
       vertexShader:`
         varying vec3 ray, eye;
         void main() {
@@ -261,7 +329,7 @@
         uniforms, side:THREE.DoubleSide, defines:mirror?{MIRROR:1}:{},
         transparent:mirror, depthWrite:!mirror,
         vertexShader:`
-          uniform float distanceZ;
+          uniform float distanceZ, time;
           attribute vec2 tag;
           attribute vec3 tint;
           varying vec2 st, label;
@@ -276,10 +344,16 @@
               point.z=z+position.z-tag.x;
               point.y=${LAKE}+(position.y- (${LAKE}))*smoothstep(-110.,-79.,z);
             }
+            // Slow glints slide down the frozen falls, worked out per vertex.
+            if (tag.y<-1.5) base+=.28*smoothstep(.75,1.,sin(position.y*1.7+time*1.1+position.x*2.3));
             #ifdef MIRROR
               point.y=2.*${LAKE}-point.y;
             #endif
             gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
+            #ifdef MIRROR
+              // The far glacier's reflection is all cost and no picture.
+              if (tag.y<-.5) gl_Position=vec4(2.,2.,2.,1.);
+            #endif
           }`,
         fragmentShader:`
           varying vec2 st,label;
@@ -407,12 +481,25 @@
 
     // Carry folds downhill towards the cloud deck. Bake the sun-facing
     // snow, shaded rock and valley haze into one static vertex buffer.
-    const positions = [], colors = [];
+    const positions = [], colors = [], surface = [];
     const normal = new THREE.Vector3(), edge = new THREE.Vector3();
     const light = new THREE.Vector3(.75, .58, .32).normalize();
     const rock = new THREE.Color(0x282477), ice = new THREE.Color(0x7992ef);
     const powder = new THREE.Color(0xffe4fb), mist = new THREE.Color(0x9cabea);
     const tint = new THREE.Color(), shade = new THREE.Color();
+    // A second, paler range behind the first gives the valley real distance.
+    for (let i = 1; i < ridge.length; i += lowMemory ? 6 : 3) {
+      const at = ridge[i], was = ridge[Math.max(0, i - (lowMemory ? 6 : 3))];
+      const crest = (p) => p[1] * .72 + 9 + 4 * Math.sin(p[0] * .093) + 2.4 * Math.sin(p[0] * .31);
+      const quadrant = [[was[0] * 1.08 + 7, crest(was), -116], [at[0] * 1.08 + 7, crest(at), -116],
+        [at[0] * 1.08 + 7, 9, -116], [was[0] * 1.08 + 7, 9, -116]];
+      for (const k of [0, 3, 1, 1, 3, 2]) {
+        const [x, y, z] = quadrant[k], high = THREE.MathUtils.smoothstep(y, 3, 32);
+        positions.push(x, y, z);
+        colors.push(.45 - .12 * high, .52 - .14 * high, .88 - .1 * high, THREE.MathUtils.smoothstep(y, 9, 15));
+        surface.push(0, 0);
+      }
+    }
     function facet(a, b, c) {
       normal.subVectors(b, a).cross(edge.subVectors(c, a)).normalize();
       const sun = Math.max(0, normal.dot(light));
@@ -424,9 +511,11 @@
         const fog = 1 - THREE.MathUtils.smoothstep(v.y, 4, 31);
         shade.copy(tint).lerp(mist, .08 + .86 * fog);
         colors.push(shade.r, shade.g, shade.b, THREE.MathUtils.smoothstep(v.y, 0, 7));
+        // x: how readily snow settles; y: how much the mist leaves to see.
+        surface.push(snow, 1 - fog * .85);
       }
     }
-    const rows = lowMemory ? 5 : 9;
+    const rows = lowMemory ? 4 : 8; // the far range and the shader carry the detail
     let previous;
     for (let j = 0; j <= rows; j++) {
       const t = j / rows, row = [];
@@ -454,16 +543,46 @@
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 4));
-    const mountains = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-      vertexColors: true, fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    geo.setAttribute("surface", new THREE.Float32BufferAttribute(surface, 2));
+    const field = { value: frostField(THREE) };
+    const mountains = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      // Opaque, and drawn before the sky, so the sky shader skips these pixels.
+      uniforms: { field }, side: THREE.DoubleSide,
+      vertexShader: `
+        attribute vec4 color;
+        attribute vec2 surface;
+        varying vec4 tint;
+        varying vec2 lie;
+        varying vec3 at;
+        void main() {
+          tint = color;
+          lie = surface;
+          at = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        }`,
+      fragmentShader: `
+        uniform sampler2D field;
+        varying vec4 tint;
+        varying vec2 lie;
+        varying vec3 at;
+        void main() {
+          // Gullies run downhill; broken patches of rock show between them.
+          float gully = texture2D(field, vec2(at.x * .0135 + at.y * .0042, at.y * .0021)).r;
+          float blot = fract(gully * 5.3 + at.x * .019);
+          blot = abs(blot * 2. - 1.);
+          float bare = smoothstep(.5, .6, gully * .55 + blot * .45 + (.5 - lie.x) * .26) * lie.y;
+          vec3 c = mix(tint.rgb, tint.rgb * vec3(.34, .36, .62) + vec3(.015, .015, .06), bare * .88);
+          c += vec3(.09, .11, .17) * smoothstep(.56, .8, blot) * (1. - bare) * lie.y;
+          gl_FragColor = vec4(mix(vec3(.49, .56, .94), c, tint.a), 1.);
+        }`,
     }));
-    mountains.renderOrder = -2; // behind the snowfall
+    mountains.renderOrder = 1; // after the islands, before the sky: no hidden shading
     group.add(mountains);
 
     // Wrap a volume of snow with a soft boundary on each axis. Keep the
     // flakes sparse over the ship and incoming gates, even while banking.
     const flakes = new THREE.BufferGeometry(), points = [];
-    for (let i = 0; i < (lowMemory ? 560 : 1200); i++)
+    for (let i = 0; i < (lowMemory ? 440 : 1100); i++)
       points.push(random() * 32, random() * 26, random() * 42);
     flakes.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
     const uniforms = { time: { value: 0 }, travel: { value: 0 } };
@@ -499,7 +618,7 @@
     snow.renderOrder = 0.5;
     group.add(snow);
     const distanceZ = { value: 0 };
-    scenery(THREE, group, lowMemory, { time: uniforms.time, distanceZ, field: { value: frostField(THREE) } });
+    scenery(THREE, group, lowMemory, { time: uniforms.time, distanceZ, field });
     return {
       group,
       update(dt, dz, calm) {
