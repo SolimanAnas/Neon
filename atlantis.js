@@ -544,7 +544,7 @@
       indices.push(n,n+1,n+2,n,n+2,n+3);
     }
     // Manta swims above the gates, behind the nearest jellyfish.
-    sprite(-12,17,-55,5.1,0,2);
+    sprite(13,20,-55,5.1,0,2);
     for (const side of [-1,1]) {
       for (let i=0; i<(lowMemory?9:15); i++) {
         const t = random();
@@ -574,7 +574,7 @@
       kind = params.z;
       float phase = clock*.91+params.y;
       if (kind>1.5) {
-        p.x += 10.*sin(clock*.16);
+        p.x += 6.*sin(clock*.16);
         p.y += 1.8*sin(clock*.39);
         p.xy += st*params.x;
         light = sin(clock*1.8);

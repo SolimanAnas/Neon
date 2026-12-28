@@ -204,13 +204,13 @@
         profile.push([base,r,deep,0,.29],[base+.08*h,r*.89,0x095166,0,.26],
           [base+.31*h,.018,snow,FIR]);
       }
-      stack(x,y,z,lowMemory?5:6,profile);
+      stack(x,y,z,lowMemory?4:6,profile);
     }
     for (let i=0;i<16;i++) {
       anchor=-i*LOOP/16-8;
       const side=i%2?1:-1, x=side*14, z=anchor, y=LAKE+2.3;
       const shelf=6.4+.56*Math.sin(i*2.4);
-      stack(x,LAKE-.5,z,14,[[0,shelf+.5],[1.3,shelf-.3,0x194585,BANK,.47],
+      stack(x,LAKE-.5,z,lowMemory?11:14,[[0,shelf+.5],[1.3,shelf-.3,0x194585,BANK,.47],
         [1.95,shelf,0x409dc8,BANK,.35],[2.25,shelf+.24,0x94ddfa,BANK,.32],
         [2.69,shelf-.12,snow,BANK,.29],[3.24,shelf*.63,snow,BANK,.24],[3.4,.01,snow,BANK]]);
       for(let j=-3;j<=3;j++) {

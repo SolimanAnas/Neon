@@ -137,6 +137,7 @@
       gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
     }`;
   const surface = `
+    uniform float clock;
     varying vec3 colour;
     varying vec2 st;
     varying float kind, depth, distanceToWrap;
@@ -166,7 +167,13 @@
     }
     void main() {
       vec3 c = colour;
-      if (kind > 3.5) {
+      if (kind > 4.5) {
+        vec2 edge=min(st,1.-st);
+        float water=soft(st*vec2(4.,17.)+vec2(clock*.28,-clock*.69));
+        c=mix(vec3(.02,.34,.47),vec3(.29,.93,.91),water);
+        c+=vec3(.87,.46,.31)*smoothstep(.69,.83,water);
+        c=mix(vec3(.98,.73,.61),c,smoothstep(.024,.053,min(edge.x,edge.y)));
+      } else if (kind > 3.5) {
         // Neon blade on the corner, with a stepped sunburst inlay.
         float x = abs(st.x - .5), y = st.y;
         float stepTop = .97 - floor(8. * x) * .031;
@@ -436,7 +443,10 @@
         if (!lowMemory) block(side*10.72,WATER+.71,z,.27,.09,13.96,0xffc291);
         if (heights[i]) hotel(side, z, n, heights[i], false);
         else {
-          block(side*16,WATER+.66,z,5.2,.14,9.5,aqua,0,true);
+          const pool=WATER+.82;
+          block(side*16,WATER+.66,z,5.56,.15,9.86,0xffd6ad);
+          quad([side*13.4,pool,z-4.75],[side*18.6,pool,z-4.75],
+            [side*18.6,pool,z+4.75],[side*13.4,pool,z+4.75],aqua,1,5);
           for (const dz of lowMemory ? [0] : [-3,0,3]) {
             block(side*19,WATER+.66,z+dz,.14,2.8,.14,gold);
             block(side*19,WATER+3.36,z+dz,3,.27,2.68,dz ? pink : gold);
@@ -465,7 +475,7 @@
     geometry.setAttribute("tint", new THREE.Uint8BufferAttribute(tint, 3, true));
     geometry.setIndex(indices);
     const marina = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-      uniforms: { travel }, vertexShader: vertex, fragmentShader: surface,
+      uniforms: { travel, clock }, vertexShader: vertex, fragmentShader: surface,
       side: THREE.DoubleSide, transparent: true,
     }));
     marina.renderOrder = -2;

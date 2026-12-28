@@ -85,3 +85,45 @@ Keep one review branch per phase. Compare the same camera, gate, resolution and 
 - [ ] Profile sustained play on physical low and standard phones. Record frame times, draw calls, triangles, memory and thermal degradation.
 - [ ] Run all CI checks including scripts/check-art.js and scripts/check-shaders.js. Bump the service worker cache and regenerate app-files.json for each shipping change.
 - [ ] Review world-by-world before merging. Document any budget exceptions and remaining device checks.
+
+## Implementation review
+
+The first graphics pass ships procedural geometry and shader changes in the existing scene batches. There are no new texture downloads or changes to game rules. The renderer now applies the same sustained-pressure scaling to each world, with a 0.72 minimum and a fresh pixel budget on theme changes. Low-memory Frost uses simpler tree and ice shelf cross sections.
+
+|World|Implemented in this pass|Remaining art review|
+|---|---|---|
+|Midnight|Oval terraces, varied office grids, moon reflections and two elevated express lines|Roof gardens, airborne traffic and supports for elevated tracks|
+|Frost|Ice shelves, icicles, palace galleries, window mullions, moon balance and crystal glints|Deep cliff silhouettes, bridges and snow contact shading|
+|Acid|Drums, conduits, oxidation, pulsing reactor cells, bubbles and luminous outfall foam|Service gantries, escaping steam and controlled arcs|
+|Vice Coast|Projecting suites, tiled promenades, pool clubs, varied palms and turquoise reflections|Passing coastal traffic, wakes and richer yacht decks|
+|Sunset|Bird silhouettes, irregular shores, stepped falls, balloon fabric and burner glow|Denser villages and shore detail under the falls|
+|Aurora|Shifting mist, snowline, landing steps, tree variation and sweeping lighthouse|Chimney smoke and forest density in the middle distance|
+|Mars|Mineral seams and moving survey rovers with fewer scattered rocks|Wheel detail, rover dust trails and terrain transitions|
+|Atlantis|Rounded coral lobes and an animated manta in the existing shoal pass|Ruined stairs, fallen columns and richer tentacle motion|
+|Saturn Orbit|Orbital convoy, ring particles, lit docking berths, solar glints and asteroid veins|Check ring shimmer under fast steering and distant traffic visibility|
+|Tokyo|Fuji haze and gullies, rain breakup, lantern detailing, petal shapes and koi flex|Review rooftop density and train timing during extended runs|
+
+### Repeatable visual checks
+
+With Python 3.10+, Playwright and Chromium installed, run `python scripts/capture-worlds.py /tmp/neon-review`. The local test route injects a fixed course seed of 1000 and an identical foreground gate. It captures the initial menu and all ten worlds for each profile. It checks two additional cycles for stable geometry and texture counts, then renders boosted and reduced-motion passes. Each counts.json row contains draw calls, triangles, active texture count and geometry count in that order. Stable object counts do not establish a bound on GPU memory in bytes.
+
+The external review video samples the scenery clock and rail travel in a controlled gate view. It is a silent motion study. Evaluate frame pacing, input and thermal behavior separately on real hardware.
+
+### Matched measurements
+
+The comparison below uses 64a83f2 as the reference and the same seed, gate, viewport and memory setting on both revisions. It supersedes the initial exploratory samples for evaluating changes. No world added a draw call in this comparison.
+
+|World|Standard triangles before → after|Low triangles before → after|Calls standard / low|
+|---|---:|---:|---:|
+|Midnight|40,706 → 41,458|35,380 → 35,936|46 / 45|
+|Frost|77,358 → 68,510|44,764 → 43,092|42 / 41|
+|Acid|38,596 → 38,692|34,100 → 34,196|39 / 39|
+|Vice Coast|45,646 → 47,142|32,822 → 33,114|39 / 38|
+|Sunset|41,678 → 41,838|34,078 → 34,158|40 / 39|
+|Aurora|40,766 → 40,910|34,138 → 34,282|40 / 40|
+|Mars|44,554 → 44,598|35,165 → 35,265|41 / 41|
+|Atlantis|64,610 → 63,772|42,722 → 42,940|40 / 40|
+|Saturn Orbit|50,170 → 50,938|38,794 → 39,178|38 / 38|
+|Tokyo|48,042 → 48,042|32,890 → 32,890|46 / 43|
+
+Both profiles passed two warmed switching cycles, boosted rendering and reduced-motion rendering without reported browser errors. All 24 local CI commands passed, including 400 simulated Starter runs. These frames fit the proposed budgets. Other course layouts can exceed them, particularly the low-memory draw-call target. Physical device profiling and visual sign-off remain open.
