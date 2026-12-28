@@ -93,6 +93,7 @@
       if (p.x < 0.) glow *= smoothstep(26., 31., abs(mod(quay, ${LOOP}.0) - 77.));
       vec3 light = mix(vec3(.12, .89, .90), vec3(1., .33, .566), step(.5, fract(quay / 28.)));
       c = mix(c, vec3(.08, .114, .285), glow * .70);
+      c += vec3(.0,.21,.19)*smoothstep(.05,.32,h)*(.74+.46*ripple);
       c += light * glow * (.11 + .75 * smoothstep(.17, .57, ripple + .20 * chop)
             + .36 * exp(-27. * abs(stripe - .25)));
       float reflected = abs(p.x - SUN.x + ripple * .155 + chop * .064);
@@ -158,7 +159,8 @@
       wall += vec3(.19, .072, .018) * smoothstep(.75, 1., pane.y) * window;
       wall *= 1. - .23 * step(.48, box.x);
       vec3 tube = kind < 1.5 ? vec3(.12, .89, 1.) : vec3(1., .20, .51);
-      float ribbon = abs(fract(st.y / 3.) - .03);
+      wall += tube*.14*window*smoothstep(.55,1.,pane.y);
+      float ribbon = abs(fract(st.y / (kind < 1.5 ? 2. : 4.)) - .03);
       wall += tube * (.52 * exp(-12. * ribbon) + .96 * (1. - smoothstep(.004, .019, ribbon)));
       return wall;
     }
@@ -270,6 +272,18 @@
       const base = WATER + .64;
       block(x, base, z, w, height, d, far ? 0x776b93 : colour, 1 + index % 2);
       const roof = base + height;
+      // Cascade projecting suites toward the water. Alternate recessed
+      // penthouses with a broad pastel wing on the lower floors.
+      if (!far && type !== 1) {
+        for (let k=0; k<(lowMemory ? 2 : 3); k++) {
+          const h = height * (.32 - .05*k);
+          const floor = base + height * (.345*k - .025*k*k);
+          const cx = x - side*(w*.5 + .43 - k*.29);
+          const span = d*(.83-.19*k);
+          block(cx,floor,z-1,1.74,h,span,colour,type===2 ? 1 : 2);
+          block(cx,floor+h,z-1,1.93,.13,span+.23,k===1 ? gold : neon,0,true);
+        }
+      }
       const ribbon = (y, width, depth, col = neon) =>
         block(x, y, z, width + .18, .115, depth + .18, col, 0, true);
       ribbon(roof, w, d);
@@ -318,7 +332,7 @@
     // ribbons. Split leaflets are cut by the shader, not individual meshes.
     function palm(x, z, height, size) {
       origin = z;
-      const side = Math.sign(x), lean = side * (.6 + 1.04 * random());
+      const side = Math.sign(x), lean = side * (.42 + 1.11 * random());
       const base = WATER + .56;
       const bend = (t) => x - lean * (2 * t - t * t);
       const wood = (t, s) => [bend(t) + s * (.195 - .103 * t), base + t * height, z];
@@ -417,7 +431,17 @@
         origin = z;
         block(side * 24.5, WATER, z, 28, .66, 14.02, 0x3c355c);
         block(side * 10.46, WATER + .46, z, .12, .09, 14.02, n % 2 ? pink : aqua, 0, true);
+        // Lit paving, stepped seawalls and open-air pool clubs on vacant lots.
+        if (!lowMemory) block(side*11.97,WATER+.66,z,2.86,.05,13.96,0xaa7480);
+        if (!lowMemory) block(side*10.72,WATER+.71,z,.27,.09,13.96,0xffc291);
         if (heights[i]) hotel(side, z, n, heights[i], false);
+        else {
+          block(side*16,WATER+.66,z,5.2,.14,9.5,aqua,0,true);
+          for (const dz of lowMemory ? [0] : [-3,0,3]) {
+            block(side*19,WATER+.66,z+dz,.14,2.8,.14,gold);
+            block(side*19,WATER+3.36,z+dz,3,.27,2.68,dz ? pink : gold);
+          }
+        }
         if (i % (lowMemory ? 4 : 2) === 0)
           hotel(side, z - 5, n + 1, 18 + 12 * random(), true);
         if (i % 3 === (side > 0 ? 2 : 1))
