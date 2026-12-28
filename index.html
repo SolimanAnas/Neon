@@ -2851,6 +2851,10 @@
           undefined,
           navigator.locks,
         );
+        let runEffects = null, previousEffects = {};
+        // Keep cosmetic choices stable through revives and replay rendering.
+        const activeTrail = () => runEffects ? runEffects.trail : pilot.data.trail;
+        const activeWreck = () => runEffects ? runEffects.wreck : pilot.data.wreck;
         const worldOpen = (key) =>
           pilot.status().rank >= (window.NeonPilot.worlds[key]?.[1] ?? 0);
         if (!worldOpen(themeKey)) themeKey = "frost"; // a save from another pilot
@@ -2969,7 +2973,7 @@
           const ice = coat === null && collection.equipped.hull === "white";
           const trail = collection.equipped.trail;
           const hue = ice ? 0xe9faff : THEMES[themeKey].ship[0];
-          const effect = window.NeonPilot.trails[pilot.data.trail];
+          const effect = window.NeonPilot.trails[activeTrail()];
           const exhaust = effect
             ? parseInt(effect[1].slice(1), 16)
             : trail === "gold"
@@ -3433,6 +3437,8 @@
             duel ? duel.seed : Math.floor(Math.random() * 2 ** 32),
             duel?.rules ?? window.NeonCourse.RULES,
           );
+          runEffects = pilot.runEffects(previousEffects);
+          previousEffects = runEffects;
           passedTarget = false;
           if (duel?.own && duel.day === share.today())
             duel.time = share.record.get(duel.day).best;
@@ -3485,6 +3491,8 @@
           clearCrashTimers();
           clearWorld();
           state = "menu";
+          runEffects = null;
+          applyShipColour();
           duel = null;
           music?.reset();
           inv = boostPower = omega = 0;
@@ -3521,7 +3529,7 @@
 
         // The painted burst suits only the crashes that throw sparks.
         function sparkPuff() {
-          if (!reduceMotion.matches && [null, "fireworks"].includes(pilot.data.wreck))
+          if (!reduceMotion.matches && [null, "fireworks"].includes(activeWreck()))
             art.crash(crashedObstacle?.z ?? 0, impact?.strength ?? 0.5);
         }
 
@@ -4163,7 +4171,7 @@
 
         function impactSound(context = ac) {
           if (!sfxOn || (context === ac && ac?.state !== "running")) return;
-          const { wreck } = pilot.data;
+          const wreck = activeWreck();
           try {
             if (sounds.play(context, "crash")) {
               if (["pixels", "fireworks", "hole"].includes(wreck)) sounds.play(context, "crash_" + wreck);
@@ -6743,7 +6751,7 @@
             const age = Math.max(0, (now - hit.at) / 1000);
             if (!dead && age > 1.9) demo = null;
             ship.visible = false;
-            wreck.show(pilot.data.wreck, age, {
+            wreck.show(activeWreck(), age, {
               seed: hit.seed,
               strength: hit.strength,
               direction: hit.direction,

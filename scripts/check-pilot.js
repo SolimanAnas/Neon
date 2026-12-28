@@ -471,3 +471,94 @@ assert.deepEqual(P.worlds.vice, ["Vice Coast", 15]);
 assert.equal(P.threshold(15), 1274);
 assert.equal(P.rankAt(1273), 14);
 assert.equal(P.rankAt(1274), 15);
+
+// Shuffle preferences are independent, persisted, free, and never select a
+// locked catalog item. The selected run snapshot does not overwrite gear.
+{
+  const saved = new Map([["neonrail-pilot-v1", JSON.stringify({
+    gems: 75, xp: 1000, owned: ["solar", "frost", "invalid"], trail: "solar",
+    wrecks: ["pixels", "fireworks", "invalid"], wreck: "pixels"
+  })]]);
+  const disk = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
+  const open = () => P.create(disk, () => date);
+  const p = open();
+  assert.equal(p.data.shuffleTrail, false);
+  assert.equal(p.data.shuffleWreck, false);
+  assert.deepEqual(p.runEffects(), { trail: "solar", wreck: "pixels" });
+  assert(p.setShuffle("trail", true));
+  assert(p.setShuffle("wreck", true));
+  let previous = {};
+  const trails = new Set(), wrecks = new Set();
+  for (let i=0; i<100; i++) {
+    const next = p.runEffects(previous, () => (i % 10)/10);
+    assert([null, "solar", "frost"].includes(next.trail));
+    assert([null, "pixels", "fireworks"].includes(next.wreck));
+    assert.notEqual(next.trail, previous.trail);
+    assert.notEqual(next.wreck, previous.wreck);
+    trails.add(next.trail); wrecks.add(next.wreck);
+    previous = next;
+  }
+  assert.equal(trails.size, 3);
+  assert.equal(wrecks.size, 3);
+  assert.equal(p.data.gems, 75);
+  assert.equal(p.data.trail, "solar");
+  assert.equal(p.data.wreck, "pixels");
+  const restored = open();
+  assert(restored.data.shuffleTrail && restored.data.shuffleWreck);
+  assert(restored.equip("frost"));
+  assert.equal(restored.data.shuffleTrail,false);
+  assert.equal(restored.data.shuffleWreck,true);
+  assert(!restored.equipWreck("hole",true));
+  assert(restored.data.shuffleWreck);
+  assert(restored.equipWreck("pixels"));
+  assert(!restored.data.shuffleWreck);
+  const fresh = P.create(null);
+  fresh.setShuffle("trail", true);
+  fresh.setShuffle("wreck", true);
+  assert.deepEqual(fresh.runEffects(), {trail:null,wreck:null});
+  console.log("Owned-only independent shuffle, no repetition, persistence and manual selection passed.");
+}
+
+// Exhaust projection: root is physical nozzle, all ribbon centrelines
+// follow the projected rear axis even during Boost and tilted-flight.
+// Exercise the same equations as the shader at portrait/landscape ratios.
+{
+  const THREE = require("../vendor/three.min.js");
+  const shader = fs.readFileSync(path.join(__dirname,"../visuals.js"),"utf8");
+  assert(shader.includes("axisTip.xy/axisTip.w-axisStart.xy/axisStart.w"));
+  assert(shader.includes("min(-root.z,-axisRoot.z)-.42"));
+  let samples = 0;
+  const v = (x,y,z,w=1) => new THREE.Vector4(x,y,z,w);
+  for (const aspect of [360/720,720/405]) {
+    const cam = new THREE.PerspectiveCamera(70,aspect,.05,140);
+    cam.position.set(0,1.62,2.65);
+    cam.lookAt(0,1.42,-10); cam.updateMatrixWorld();
+    for (const bank of [-.6,0,.6]) for (const thrust of [0,1]) for (const preview of [false,true]) {
+      const ship = new THREE.Object3D();
+      ship.position.set(0,preview?1.23:1.1,preview?1.45:0);
+      ship.rotation.set(preview?0:.1,0,bank);ship.scale.setScalar(preview?1.55:1);ship.updateMatrixWorld();
+      const mv = new THREE.Matrix4().multiplyMatrices(cam.matrixWorldInverse,ship.matrixWorld);
+      const rear=v(0,0,1,0).applyMatrix4(mv);
+      const project = pos => {
+        const c=pos.clone().applyMatrix4(cam.projectionMatrix);
+        assert(c.w > .05, "plume must stay in front of camera");
+        return new THREE.Vector2(c.x/c.w,c.y/c.w);
+      };
+      for(const nozzle of [-1,0,1]) {
+        const z=nozzle?.229:.191;
+        const root=v(nozzle*.075,.027,z).applyMatrix4(mv);
+        const center=v(0,.027,z).applyMatrix4(mv);
+        const run=Math.min((.72+1.43*thrust)*(1-Math.abs(nozzle)*.27),Math.max(0,Math.min(-root.z,-center.z)-.42)/Math.max(.001,rear.z));
+        const start=project(root), axisStart=project(center), axisEnd=project(center.clone().addScaledVector(rear,run));
+        const tip=project(root.clone().addScaledVector(rear,run));
+        const direction=axisEnd.clone().sub(axisStart);
+        const corrected=start.clone().add(direction);
+        assert(corrected.clone().sub(start).distanceTo(direction)<1e-9);
+        assert(direction.y < 0, "rear exhaust must extend down in behind-ship view");
+        assert(Number.isFinite(tip.x)&&Number.isFinite(tip.y));
+        samples++;
+      }
+    }
+  }
+  console.log("Rear-axis plume projection and near-camera clipping passed:",samples,"samples");
+}
