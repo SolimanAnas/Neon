@@ -1,7 +1,7 @@
 {
-  "version": 102,
+  "version": 103,
   "minApp": 3,
-  "id": "b9f3b307",
+  "id": "7da441b3",
   "files": {
     "acid.js": ["ebe41ed22cce1d02798e12abb2fe51e1ab79b1742e1cec047f380e459915b26f",20713],
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
@@ -72,7 +72,7 @@
     "course.js": ["9b2db56e2b58bf70ea20fb8eb788cc0e73f0c0093c305430f0c581a04c4b7576",10854],
     "fleet.js": ["38780a8c4bea1963adc5f72479223c4f459d86a9a35f998c873d3d5175fac0fa",7276],
     "frost.js": ["ce1dc04e802464a8f6b1945c44234182d38bd7ac55b0cdf241ddeafba0ea39d7",28999],
-    "gamepad.js": ["976e2bbe24df9d8e0becec0fb129e1c95eb21c1a264f88bbac7cf9d6afed96ec",19077],
+    "gamepad.js": ["de64352c0e0d9b65474e32765bf0726e8c14fa733f8fe31c2b237a232b936092",21328],
     "ghost.js": ["21c0aba02b2821e460ae11d79d620350df10674f3be1649ce99dcf66d28d2ced",2759],
     "hangar.css": ["00b12cbe70dc6f165ac0110914e1f55d7925d7fd7b9327f6cb878547278edc27",14743],
     "hangar.js": ["711f4a7f1635bd182f6cbf751c960e671e43080ee516a65f7c9b5833994c38a8",16405],
@@ -85,7 +85,7 @@
     "index.html": ["e8fac413f261f6a4dbf9042481287b008407898a84dadd291aff33b7ad6c60f1",270068],
     "info.css": ["364d2bab30a99fde1d6458e75a74ed020196c071fb6cb65be8080e7f50c9a83a",5170],
     "lanes.js": ["699dad7720f7f3bb1c6970813f7e17af6e1e9ec228daa13862b0c72dafc912c4",14154],
-    "lang.js": ["1327702c6912597672c9228a7585f65c76229221c1815a7db0db8dda26264228",37844],
+    "lang.js": ["4f4a28dd5843bf531077fa2054c5441376b493d4388d15f765fd1d1aa2ad0751",38188],
     "levels.js": ["25fab49a3b1f763c3d2ddaef1aae8d4535bb0cc0c40fbf7abc95b688564b7e9d",5580],
     "lives.js": ["653fbbdde7a752d8a6df6283e97c7e646e33a512a44137cbf2929a67d74f7cf4",2822],
     "manifest.webmanifest": ["c50307eeca7908355a29062419eb764ee713a9fff58e2a43c5852fe400a1ba2d",560],

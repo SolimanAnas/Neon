@@ -246,6 +246,8 @@ DualShock 4, DualSense and Xbox pads work through the browser's standard Gamepad
 | Level on the home screen, Hangar tabs | L1, R1 | LB, RB |
 | Scroll long panels | Right stick | Right stick |
 
+On Android, Chromium and the app map common pad buttons to standard indices even when the pad is unlabelled. Neon Rail accepts full-size unlabelled pads on those confirmed Android platforms; ✕ / A can also Boost if the trigger is unavailable. Some driver combinations for the first Xbox One S firmware lose triggers and Menu: A also boosts and RB can pause. On other platforms only standard pads are supported. If Chrome's desktop-site mode hides Android as Linux, switch to the mobile site for an unlabelled pad; standard pads work in either mode.
+
 The stick has a dead zone and turns no faster than the arrow keys. Prompts show the right button names and hide as soon as you touch, click or type. If the pad in use disconnects during a run, the run pauses.
 
 A browser may not count a pad button as a gesture. When it keeps sound blocked, the prompt bar asks for one tap or key press. Full screen, sharing, copying and choosing a file can need a tap or a key for the same reason. Typing a nickname or pasting a backup needs a keyboard.

@@ -13,20 +13,51 @@
   const map = { confirm: 0, back: 1, prev: 4, next: 5, boost: 7, pause: 9, up: 12, down: 13, left: 14, right: 15 };
   const arrows = new Set(["up", "down", "left", "right"]);
   const keys = {
-    playstation: { confirm: "✕", back: "○", prev: "L1", next: "R1" },
-    xbox: { confirm: "A", back: "B", prev: "LB", next: "RB" },
+    playstation: { confirm: "✕", back: "○", prev: "L1", next: "R1", boost: "R2" },
+    xbox: { confirm: "A", back: "B", prev: "LB", next: "RB", boost: "RT" },
   };
+  // The second tip is for a pad whose trigger may not come through.
   const tips = {
-    playstation: "Hold R2 to Boost · Options to pause",
-    xbox: "Hold RT to Boost · Menu to pause",
+    playstation: ["Hold R2 to Boost · Options to pause", "Hold ✕ or R2 to Boost · Options to pause"],
+    xbox: ["Hold RT to Boost · Menu to pause", "Hold A or RT to Boost · Menu to pause"],
+    early: ["Hold A to Boost"], // the first Xbox One S firmware
   };
   // Every sentence written here, so the translation check can find them.
   const words = ["Select", "Back", "Continue", "Menu", "Level", "Tabs", "Tap or press a key for sound",
-    "Controller disconnected.", "This browser can’t read that controller.", ...Object.values(tips)];
+    "Controller disconnected.", "This browser can’t read that controller.", ...Object.values(tips).flat()];
 
   // Anything that isn't Sony's gets the A and B letters most pads carry.
   const brand = (id = "") =>
     /054c|sony|playstation|dualsense|dualshock|^wireless controller/i.test(id) ? "playstation" : "xbox";
+
+  // Chromium's Android input adapter maps common buttons to canonical indices
+  // even when it cannot label the pad standard. Do not guess that a Linux
+  // touchscreen is Android: desktop-site mode can mask the real platform.
+  function androidMapping(navigator = {}, capacitor) {
+    if (capacitor?.isNativePlatform?.() === true && capacitor?.getPlatform?.() === "android") return true;
+    const ua = navigator.userAgent || "";
+    const hints = navigator.userAgentData;
+    const chromium = /(?:Chrome|Chromium)\//i.test(ua) ||
+      hints?.brands?.some(({ brand }) => brand === "Chromium");
+    return !!chromium && (/\bAndroid\b/i.test(ua) || hints?.platform === "Android");
+  }
+
+  const usable = (pad, android) =>
+    pad.mapping === "standard" || (android && pad.mapping === "" &&
+      pad.buttons.length >= 16 && pad.axes.length >= 4);
+
+  // Buttons that count as well. Android can lose the triggers of a pad without
+  // the label, so A boosts too. Some Android driver combinations for the first
+  // Xbox One S firmware lose triggers and report LB/RB as View/Menu.
+  function spares(pad, android) {
+    if (android && /045e.*02e0/i.test(pad.id)) return { boost: 0, prev: 8, next: 9 };
+    return android && pad.mapping === "" ? { boost: 0 } : {};
+  }
+
+  function tip(pad, android) {
+    const also = spares(pad, android);
+    return also.prev ? tips.early[0] : tips[brand(pad.id)][also.boost === undefined ? 0 : 1];
+  }
 
   // A stick's sideways reading as steering, from -1 to 1.
   function steer(x) {
@@ -34,15 +65,13 @@
     return size > 0 ? Math.sign(x) * Math.min(1, size / (FULL - DEAD)) : 0;
   }
 
-  function holding(pad, held) {
-    const now = new Set();
+  function holding(pad, held, android) {
+    const now = new Set(), also = spares(pad, android);
     for (const [name, index] of Object.entries(map)) {
-      const button = pad.buttons[index];
-      if (!button) continue;
-      const down = name === "boost"
+      const down = (button) => !!button && (name === "boost"
         ? (button.value ?? Number(button.pressed)) > (held.has(name) ? EASE : PULL)
-        : button.pressed;
-      if (down) now.add(name);
+        : button.pressed);
+      if (down(pad.buttons[index]) || down(pad.buttons[also[name]])) now.add(name);
     }
     const x = pad.axes[0] || 0, y = pad.axes[1] || 0;
     const sideways = Math.abs(x) > Math.abs(y);
@@ -53,7 +82,7 @@
 
   // Turns snapshots of a pad into presses and releases. What is already held on
   // the first reading is not a press: it has to be let go first.
-  function reader() {
+  function reader(android) {
     let held = new Set(), fresh = true;
     const next = new Map();
     return {
@@ -63,7 +92,7 @@
         fresh = true;
       },
       read(pad, time) {
-        const now = holding(pad, held), down = [], up = [];
+        const now = holding(pad, held, android), down = [], up = [];
         for (const name of now) {
           if (!held.has(name)) {
             if (!fresh) down.push(name);
@@ -105,13 +134,14 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { brand, steer, reader, nearest, words };
+    module.exports = { brand, androidMapping, usable, spares, tip, steer, reader, nearest, words };
     return;
   }
 
   const document = root.document;
   const $ = (id) => document.getElementById(id);
-  const input = reader();
+  const android = androidMapping(root.navigator, root.Capacitor);
+  const input = reader(android);
   let game = null, active = null, running = false;
   let using = false, used = false, blurred = false, hinted = false;
   let padAt = -1e9, backAt = -1e9, nativeAt = -1e9, backHeld = false;
@@ -124,7 +154,7 @@
       return []; // blocked by the browser or an embedding page
     }
   }
-  const pads = () => allPads().filter((pad) => pad.mapping === "standard");
+  const pads = () => allPads().filter((pad) => usable(pad, android));
   const current = () => (active === null ? undefined : pads().find((pad) => pad.index === active));
   const touched = (pad, push) =>
     pad.buttons.some((button) => button.pressed) ||
@@ -366,9 +396,11 @@
       if (name === "back") backAt = time;
     }
     backHeld = held.has("back");
-    // The press that brings the cursor back does not also choose something.
+    // The press that brings the cursor back does not also choose something, and
+    // the one that starts a run does not also Boost.
+    const was = state();
     for (const name of down)
-      if (!woke || name === "pause" || name === "boost") press(name, time);
+      if (state() === was && (!woke || name === "pause" || name === "boost")) press(name, time);
 
     const now = state();
     const top = now === "play" || now === "boot" ? null : layer();
@@ -382,7 +414,7 @@
     }
     if (using && now === "play" && last !== "play" && !hinted) {
       hinted = true;
-      game.hint(tips[brand(pad.id)]);
+      game.hint(tip(pad, android));
     }
     last = now;
     prompts(now, top);
@@ -396,11 +428,14 @@
 
   style();
   root.addEventListener("gamepadconnected", ({ gamepad }) => {
-    if (gamepad.mapping !== "standard") {
+    if (!usable(gamepad, android)) {
       game?.notice("This browser can’t read that controller.");
       return;
     }
     notice("");
+    // A pad appears because it was pressed. On Android that press is often over
+    // by now, so answer it here with the cursor.
+    if (state() !== "play") use(true);
     run();
   });
   root.addEventListener("gamepaddisconnected", ({ gamepad }) => {
@@ -440,8 +475,13 @@
       game = handlers;
       run();
     },
-    // The trigger to name in a tip, or null when no pad is in use.
-    boostKey: () => (using ? (brand(current()?.id) === "playstation" ? "R2" : "RT") : null),
+    // The button to name in a tip, or null when no pad is in use.
+    boostKey() {
+      const pad = using ? current() : undefined;
+      if (!pad) return null;
+      const k = keys[brand(pad.id)];
+      return spares(pad, android).boost === undefined ? k.boost : k.confirm;
+    },
     // Sideways input for this frame, from -1 to 1.
     steering() {
       const pad = blurred || !using ? undefined : current();
