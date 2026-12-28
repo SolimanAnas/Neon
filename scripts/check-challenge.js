@@ -106,7 +106,7 @@ assert.deepEqual(C.decode(link, day), {
   level: "redline",
   time: 4723,
   from: "Sam",
-  rules: 4,
+  rules: 5,
 });
 for (const name of ["سليمان", "Zoë 7", ""])
   assert.equal(C.decode(C.encode({ ...run, name }), day).from, name);
@@ -123,6 +123,11 @@ assert.match(C.encode({ ...run, rules: 3 }), /^#c=3\./);
 assert.equal(C.decode(C.encode({ ...run, rules: 3 }), day).rules, 3);
 assert.equal(course.create(levels.get("redline"), 42, 3).rules, 3);
 assert.notDeepEqual(plan("redline", 42, 120, 3), plan("redline", 42, 120, 4));
+// A v4 link stays v4, where Boost lanes are only shown. v5 is the same course.
+assert.equal(C.decode(C.encode({ ...run, rules: 4 }), day).rules, 4);
+assert.equal(course.create(levels.get("redline"), 42, 4).rules, 4);
+assert.equal(course.create(levels.get("redline"), 42, 5).rules, course.LANES);
+assert.deepEqual(plan("redline", 42, 120, 5), plan("redline", 42, 120, 4));
 assert.equal(course.RULES, C.VERSION);
 const oldDay = C.BALANCED_DAY - 1;
 assert.equal(C.daily(oldDay).rules, 2);

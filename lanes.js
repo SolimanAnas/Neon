@@ -1,0 +1,283 @@
+/*
+ * Boost lanes: marked stretches of the rail that pay for holding Boost.
+ *
+ * On a touch screen both sides are held to Boost, so the ship cannot steer.
+ * A lane is therefore one straight line that stays open through every gate it
+ * passes, with room to line up before it and to brake and turn after it.
+ *
+ * Lanes are read from the course, never added to it, so gates, gems and
+ * power-ups stay where the seed put them. Distances are along the rail, as in
+ * course.js: frame rate, Boost and Time Warp cannot move a lane.
+ */
+(function (root) {
+  "use strict";
+  const node = typeof module !== "undefined" && module.exports;
+  const O = node ? require("./obstacles.js") : root.NeonRailObstacles;
+  const C = node ? require("./course.js") : root.NeonCourse;
+
+  // Seconds are at normal speed. Boost halves them.
+  const FIRST = 5; // only gates to learn before this
+  const EVERY = 5; // rest between two lanes
+  const SHORTEST = 0.8;
+  const MOST = 5; // gates inside one lane
+  const ROOM = 0.18; // least angle between the hull on the line and a wall
+  const CUE = 0.10; // include residual steering drift, safely inside ROOM
+  const LINE = 0.14; // paid hold tolerance, allowing bounded steering decay
+  const REACT = 0.2;
+  const BRAKE = 0.5; // always free before the gate that ends the lane
+  const LATE = 0.4; // to let go of Boost, before turning for that gate
+  const PACE = O.TURN * 0.7; // how fast a pilot is expected to turn
+  const REACH = 1.2; // farthest a line may be from the last opening
+  const HOLD = 0.55; // share of a lane to fly in one hold
+  const GEM_EVERY = 3;
+
+  const lines = Array.from({ length: 72 }, (_, i) => O.wrap((i * Math.PI) / 36));
+  const apart = (a, b) => Math.abs(O.wrap(a - b));
+  const pickup = (gate) => gate.heart ?? gate.power?.angle;
+  // With touch Boost there is no steering. Predict the residual angular
+  // displacement from steering decay (rate 12), not merely current angle.
+  const ready = (lane, angle, omega) =>
+    apart(lane.angle, angle) + Math.abs(omega) / 12 <= CUE;
+
+  // Angle left between the hull on this line and the nearest wall. A lane
+  // skips spinners, and does not fly past a heart or a power-up.
+  function clearance(gate, angle) {
+    const prize = pickup(gate);
+    if (gate.spin || (prize != null && apart(angle, prize) > 0.12)) return -1;
+    return Math.min(...gate.parts.map((p) => apart(angle, p.c) - p.w - O.HIT));
+  }
+
+  // The best lane that starts at the first of these gates, or null. `from` is
+  // the opening the pilot comes through there.
+  function fit(gates, from) {
+    const first = gates[0];
+    let best = null;
+    for (const angle of lines) {
+      const start = first.at + REACT + apart(angle, from) / PACE;
+      if (apart(angle, from) > REACH || start > gates[1].at - 0.1) continue;
+      let room = Infinity;
+      for (let i = 2; i < gates.length; i++) {
+        room = Math.min(room, clearance(gates[i - 1], angle));
+        if (room < ROOM) break;
+        const last = gates[i];
+        const turn = Math.min(...C.openAngles(last, 0.12).map((a) => apart(a, angle)));
+        const end = last.at - Math.max(BRAKE, LATE + turn / PACE);
+        if (end - start < SHORTEST || end < gates[i - 1].at + 0.05) continue;
+        // Longer is better, and so is a line well clear of the walls.
+        const score = end - start + 2 * Math.min(room, 0.4);
+        if (best && score <= best.score) continue;
+        best = {
+          score,
+          angle,
+          start: first.distance + (start - first.at) * first.pace,
+          end: last.distance - (last.at - end) * last.pace,
+          gate: last.number,
+          until: last.at,
+        };
+      }
+    }
+    return best;
+  }
+
+  // The same course, read a few gates ahead so that a lane is known before
+  // any of it comes into view.
+  function follow(course) {
+    const ahead = [];
+    const lanes = [];
+    let count = 0,
+      line = 0,
+      rest = FIRST;
+    return {
+      rules: course.rules,
+      seed: course.seed,
+      lanes,
+      next() {
+        while (ahead.length < MOST + 2) {
+          const gate = course.next();
+          gate.number = ++count;
+          gate.length = gate.distance - (ahead.at(-1)?.distance ?? 0);
+          ahead.push(gate);
+        }
+        const gate = ahead[0];
+        line = pickup(gate) ?? gate.gap ?? line;
+        if (gate.at >= rest) {
+          const lane = fit(ahead, line);
+          if (lane) {
+            lanes.push(lane);
+            rest = lane.until + EVERY;
+          }
+        }
+        return ahead.shift();
+      },
+    };
+  }
+
+  // What a run has made of its lanes. One unbroken hold has to cover most of a
+  // lane, so tapping Boost earns nothing.
+  class Run {
+    constructor() {
+      this.reset();
+    }
+    reset(pays = false) {
+      this.pays = pays; // older shared courses only show their lanes
+      this.next = this.done = this.streak = 0;
+      this.hold = this.since = null;
+      this.lose();
+    }
+    lose() {
+      this.best = 0;
+      this.hit = false;
+      this.voided = false;
+      this.alignedSince = null;
+    }
+    // The rail flown in one step. `hold` names the hold it was flown in.
+    fly(lane, from, to, hold = null, previousAngle, angle) {
+      if (hold !== this.hold) {
+        this.since = hold === null ? null : from;
+        this.alignedSince = null;
+      }
+      this.hold = hold;
+      // A long hold elsewhere on the rail is not a completed marked lane.
+      if (!lane || hold === null || !Number.isFinite(previousAngle) || !Number.isFinite(angle) ||
+          apart(lane.angle, previousAngle) > LINE || apart(lane.angle, angle) > LINE) {
+        this.alignedSince = null;
+        return;
+      }
+      if (this.alignedSince === null) this.alignedSince = from;
+      const covered = Math.min(to, lane.end) - Math.max(this.alignedSince, lane.start);
+      this.best = Math.max(this.best, covered / (lane.end - lane.start));
+    }
+    // Has this hold carried the ship over at least half the way to a gate?
+    held(gate) {
+      return this.since !== null && this.since <= gate.distance - gate.length / 2;
+    }
+    // A gate is behind the ship: "clear", "hit", or "void" when a power-up
+    // broke it or flew through it. Returns the reward if that ends a lane well.
+    pass(lane, gate, outcome) {
+      if (!lane || gate.distance < lane.start) return null;
+      if (outcome === "hit") this.hit = true;
+      if (outcome === "void") this.voided = true;
+      if (gate.number < lane.gate) return null;
+      const good = this.best >= HOLD && !this.hit;
+      const voided = this.voided;
+      this.next++;
+      this.lose();
+      if (!this.pays || (good && voided)) return null;
+      this.streak = good ? this.streak + 1 : 0;
+      if (!good) return null;
+      this.done++;
+      return { points: 2 + Math.min(3, this.streak), gem: this.done % GEM_EVERY === 0 };
+    }
+    // Back after a crash. A lane already begun is over.
+    revive(lane, flown) {
+      this.streak = 0;
+      this.hold = this.since = null;
+      this.lose();
+      if (!lane || flown < lane.start) return;
+      lane.over = true;
+      this.next++;
+    }
+  }
+
+  // Arrows along the line, flat on the rail, with a slim arch where to hold and
+  // another where to let go: the rail itself is too flat to read from afar.
+  // One mesh, moved to the lane in view.
+  function createView(THREE, radius) {
+    const HALF = 0.23; // radians to each side: inside the room every lane has
+    const TALL = 0.72;
+    const position = [],
+      uv = [],
+      part = [],
+      index = [];
+    // z runs from 0 at the start of the lane to -1 at its end.
+    const strip = (kind, low, high, near, far) => {
+      const base = part.length;
+      for (let i = 0; i <= 6; i++) {
+        const across = i / 3 - 1;
+        const x = Math.sin(across * HALF) * radius,
+          y = Math.cos(across * HALF) * radius;
+        position.push(x, y + low, near, x, y + high, far);
+        uv.push(across, 0, across, 1);
+        part.push(kind, kind);
+        const at = base + 2 * i;
+        if (i) index.push(at - 2, at, at - 1, at - 1, at, at + 1);
+      }
+    };
+    strip(2, 0, TALL, -1, -1);
+    strip(0, 0, 0, 0, -1);
+    strip(1, 0, TALL, 0, 0);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setAttribute("part", new THREE.Float32BufferAttribute(part, 1));
+    geometry.setIndex(index);
+    const uniforms = {
+      size: { value: 1 },
+      flow: { value: 0 },
+      power: { value: 0 },
+    };
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: `attribute float part; varying vec2 at; varying float away, kind; uniform float size;
+        void main() {
+          kind = part;
+          at = vec2(uv.x, part < .5 ? uv.y * size : uv.y);
+          vec4 eye = modelViewMatrix * vec4(position, 1.);
+          away = -eye.z;
+          gl_Position = projectionMatrix * eye;
+        }`,
+      fragmentShader: `varying vec2 at; varying float away, kind;
+        uniform float size, flow, power;
+        void main() {
+          float side = abs(at.x), core, glow, shape;
+          vec3 hue = vec3(.05, .82, 1.);
+          if (kind < .5) {
+            // Each arrow leads at the middle of the line and trails at its edges.
+            float beat = abs(fract((at.y + side * 1.5) / 2.6 - flow) - .5) * 2.;
+            core = 1. - smoothstep(.26, .40, beat);
+            glow = (1. - smoothstep(.2, .95, beat)) * .34;
+            shape = (1. - smoothstep(.78, 1., side)) * smoothstep(0., .8, at.y) * smoothstep(0., .8, size - at.y);
+          } else {
+            // A peaked arch, open in the middle for the ship and the view.
+            float roof = abs(at.y - (.93 - side * .30));
+            float wall = at.y < .93 - side * .30 ? abs(side - .93) * .3 : 1.;
+            float line = min(roof, wall);
+            core = 1. - smoothstep(.022, .05, line);
+            glow = (1. - smoothstep(.02, .17, line)) * .36;
+            shape = 1. - smoothstep(.965, 1., side);
+            if (kind > 1.5) hue = vec3(1., .62, .12);
+          }
+          // Clear of the camera behind the ship, and gone before the horizon.
+          float seen = smoothstep(1.7, 3.3, away) * (1. - smoothstep(52., 78., away));
+          // Retain cyan/amber identity during Boost, avoiding white wash
+          // against red obstacles and bright Frost/Atlantis backgrounds.
+          vec3 light = mix(hue, vec3(1.), core * (.28 + .13 * power));
+          gl_FragColor = vec4(light, max(core, glow) * shape * seen * (.72 + .10 * power));
+        }`,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    return {
+      mesh,
+      update(lanes, flown, power, still) {
+        const lane = lanes?.find((one) => !one.over && one.end > flown - 6);
+        mesh.visible = !!lane && lane.start < flown + 80;
+        if (!mesh.visible) return;
+        mesh.rotation.z = -lane.angle;
+        mesh.position.z = flown - lane.start;
+        mesh.scale.z = uniforms.size.value = lane.end - lane.start;
+        // The arrows also run on ahead a little, as if to lead the ship.
+        uniforms.flow.value = still ? 0 : (flown * 0.12) % 1;
+        uniforms.power.value = power;
+      },
+    };
+  }
+
+  const api = { FIRST, EVERY, SHORTEST, MOST, ROOM, CUE, LINE, REACT, BRAKE, LATE, HOLD, GEM_EVERY, ready, clearance, follow, Run, createView };
+  if (node) module.exports = api;
+  else root.NeonLanes = api;
+})(typeof window !== "undefined" ? window : globalThis);

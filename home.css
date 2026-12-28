@@ -21,6 +21,28 @@
   @keyframes close-call { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 }
 body:not(.in-run) #closeCall { visibility: hidden; }
+#laneCue {
+  top: 69%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: #d9fbff;
+  white-space: nowrap;
+  opacity: 0;
+  text-shadow: 0 1px 3px #020919, 0 0 12px #17d3ff;
+  transform: translateX(-50%);
+  transition: opacity .12s ease-out;
+}
+#laneCue.show { opacity: .92; }
+#laneCue b { font-size: 19px; letter-spacing: 2px; }
+#laneCue small { font-size: 13px; }
+#laneCue small:empty { display: none; }
+@container (orientation: landscape) {
+  #laneCue { top: 76%; gap: 0; }
+  #laneCue b { font-size: 16px; }
+}
+body:not(.in-run) #laneCue, body.in-burrow #laneCue { visibility: hidden; }
 /* A single clear lane between the selectors and the thumb controls. */
 #menu:not(.hide) {
   grid-template-rows: auto minmax(112px, 1fr) auto;
