@@ -45,16 +45,21 @@ function fly(lane, gates, profile, react, slip) {
   return null;
 }
 
-const found = {};
+// v5 lanes pay. From v6 on they are guidance, only where the way is wide.
+const counts = { 5: {}, 6: {} };
 let tested = 0, late = 0;
-for (const level of levels.order) {
+for (const rules of [5, 6]) for (const level of levels.order) {
+  const least = rules === 5 ? lanes.ROOM : lanes.GUIDE.room;
+  const slips = rules === 5
+    ? [[0.1, 0], [0.15, 0.05], [0.15, -0.05], [0.15, lanes.CUE], [0.15, -lanes.CUE], [0.2, 0.05]]
+    : [[0.1, 0], [0.15, 0.15], [0.15, -0.15], [0.2, 0.05]];
   const profile = levels.get(level);
   let count = 0;
   for (let seed = 1; seed <= 20; seed++) {
-    const plain = course.create(profile, seed * 7919, course.LANES);
-    const run = lanes.follow(course.create(profile, seed * 7919, course.LANES));
-    const again = lanes.follow(course.create(profile, seed * 7919, course.LANES));
-    assert.equal(run.rules, course.LANES);
+    const plain = course.create(profile, seed * 7919, rules);
+    const run = lanes.follow(course.create(profile, seed * 7919, rules));
+    const again = lanes.follow(course.create(profile, seed * 7919, rules));
+    assert.equal(run.rules, rules);
     const gates = [];
     do {
       const known = run.lanes.length;
@@ -80,7 +85,11 @@ for (const level of levels.order) {
       assert(gates.findLast((g) => g.distance < lane.start).at >= rest - 1e-9, "a rest between lanes");
       rest = last.at + lanes.EVERY;
       for (const gate of inside) {
-        assert(!gate.spin && lanes.clearance(gate, lane.angle) >= lanes.ROOM);
+        assert(!gate.spin && lanes.clearance(gate, lane.angle) >= Math.max(least, lane.room));
+        // The arrows are never drawn wider than the way is clear.
+        const edge = Math.min(lane.room, lanes.SPAN) - 1e-9;
+        for (const a of [lane.angle - edge, lane.angle + edge])
+          assert(gate.parts.every((p) => Math.abs(O.wrap(a - p.c)) >= p.w + O.HIT), "safe anywhere on the arrows");
         // The outermost prompted location, including residual angular drift,
         // must remain within the safe opening at every internal gate.
         for (const offset of [-lanes.CUE, lanes.CUE, -lanes.LINE, lanes.LINE]) {
@@ -95,7 +104,7 @@ for (const level of levels.order) {
         if (prize != null) assert(Math.abs(O.wrap(prize - lane.angle)) <= 0.12 + 1e-9);
       }
       assert(last.distance - lane.end >= lanes.BRAKE * last.pace - 1e-9, "room to brake");
-      for (const [react, slip] of [[0.1, 0], [0.15, 0.05], [0.15, -0.05], [0.15, lanes.CUE], [0.15, -lanes.CUE], [0.2, 0.05]]) {
+      for (const [react, slip] of slips) {
         const crash = fly(lane, gates, profile, react, slip);
         assert.notEqual(crash, "inside", level + " seed " + seed + ": a lane is safe on its line");
         if (react < 0.2) assert.equal(crash, null, level + " seed " + seed + ": time to brake");
@@ -106,11 +115,13 @@ for (const level of levels.order) {
       }
     }
   }
-  found[level] = count / 20;
+  counts[rules][level] = count / 20;
 }
 assert(late / tested < 0.05, "a slow pilot can brake too");
-assert(found.starter > 7 && found.cruise > 5 && found.velocity > 4, "the easy levels have lanes");
-assert(found.redline < found.starter / 3, "the hard ones stay a pure dodge");
+for (const found of Object.values(counts)) {
+  assert(found.starter > 5 && found.cruise > 4 && found.velocity > 3, "the easy levels have lanes");
+  assert(found.redline < found.starter / 3, "the hard ones stay a pure dodge");
+}
 
 // ---------- pay ----------
 const gate = (number) => ({ number, distance: number * 10, length: 10 });
@@ -191,6 +202,7 @@ assert(page.includes("window.NeonLanes.ready(lane, theta, omega)"));
 const shieldGem = page.slice(page.indexOf("function addShieldGem()"), page.indexOf("const runTime ="));
 assert(shieldGem.length > 100 && !shieldGem.includes("pilot."));
 console.log(
-  "Boost lanes in two minutes: " + Object.entries(found).map(([k, n]) => k + " " + n.toFixed(1)).join(", ") +
+  Object.entries(counts).map(([rules, found]) => "v" + rules + " lanes in two minutes: " +
+    Object.entries(found).map(([k, n]) => k + " " + n.toFixed(1)).join(", ")).join(". ") +
     ". Safe without steering, braking room, holds, streaks, shield gems and older courses passed.",
 );

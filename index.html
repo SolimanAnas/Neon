@@ -832,6 +832,7 @@
         position: absolute;
         right: 30px;
         top: 4px;
+        width: max-content;
         display: grid;
         gap: 1px;
         text-align: right;
@@ -843,7 +844,7 @@
         text-shadow: 0 1px 3px #031020, 0 0 5px #031020;
       }
       .rush-prize small { color: #9ffbff; font-size: 9px; display: flex; align-items: center; gap: 2px; }
-      .rush-prize small svg { width: 10px; height: 12px; }
+      .rush-prize small svg { flex: none; width: 10px; height: 12px; }
       .boost-track {
         position: relative;
         border: 1px solid #90c9d9b8;
@@ -1720,6 +1721,7 @@
       <h3>How to play</h3>
       <p>Hold one side to steer. Hold both sides for 2× speed. Lift either finger to stop. Boost again immediately. On a keyboard, use ← → to steer and hold B or Space to boost.</p>
       <p>Boost Rush: hold Boost whenever the track is safe. Six seconds of boosted flight fills the rocket meter and earns 10 bonus points and one shield gem. Release to steer; progress stays until a collision.</p>
+      <p>Glowing blue arrows mark a wide, safe stretch for Boost. Let go at the amber arch. They are only a guide: Boost counts anywhere.</p>
       <p>With a controller, steer with the left stick or D-pad and hold R2 or RT to Boost. Options or Menu pauses.</p>
       <p>Collect a heart to continue after a crash. Five gems give you a shield.</p>
       <label for="homeSensitivity">Tilt sensitivity <output id="homeValue" for="homeSensitivity"></output></label>

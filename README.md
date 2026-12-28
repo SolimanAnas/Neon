@@ -94,19 +94,24 @@ The single right-side 2× rocket meter lights up during Boost. The camera widens
 
 ### Boost Rush
 
-A single right-side segmented meter shows the rocket climbing toward a gold star, from cyan through lime to gold. Every six seconds of actual boosted flight earns 10 points and one shield gem (not spendable currency). Release Boost to steer and keep accumulated progress until a collision; a shield impact also empties the unfinished meter. The meter doesn't fill during pause, revives, the Rabbit Hole, invulnerability, or Phantom/Shockwave/Time Warp. There is no steering restriction, new physics, modified gate layout or change to the 60-second unlock. New v6 courses use this instead of marked lanes. Daily Rail and previous challenges retain their earlier reward mechanics and time rules.
+A single right-side segmented meter shows the rocket climbing toward a gold star, from cyan through lime to gold. Every six seconds of actual boosted flight earns 10 points and one shield gem (not spendable currency). Release Boost to steer and keep accumulated progress until a collision; a shield impact also empties the unfinished meter. The meter doesn't fill during pause, revives, the Rabbit Hole, invulnerability, or Phantom/Shockwave/Time Warp. There is no steering restriction, new physics, modified gate layout or change to the 60-second unlock. It fills anywhere on the rail: the marked stretches below are only a guide. Daily Rail and previous challenges retain their earlier reward mechanics and time rules.
 
-### Boost lanes (legacy v1–5)
+### Boost lanes
 
-Cyan arrows mark a stretch where it is safe to hold Boost. A cyan arch shows where to start and an amber one where to let go. Lanes turn easy gaps into a choice: skipping one costs nothing.
+Cyan arrows mark a stretch where it is safe to hold Boost. They are drawn as wide as the way is clear, up to a limit, so the ship is safe anywhere on them. One cyan arrow stands over the start. Near the end four amber bars count down to an amber arch where to let go. Following a lane is optional and skipping one costs nothing.
+
+In v6 courses lanes are guidance only, with no pay and no prompt, and need at least 0.3 radians (17°) clear on each side of the hull, within 0.8 radians of the way the pilot already flies. Older courses keep their lanes where they were, at 0.18 radians or more.
 
 - With both sides of the screen held the ship cannot steer, so a lane is one straight line that stays open through one to five gates. It never crosses a spinner, and it leads through any heart or power-up on the way.
 - It ends early enough to let go, slow down and turn for the next gate at normal speed: at least 0.5 seconds, more when that gate needs a turn.
+- `lanes.js` reads the lanes from the planned course and changes nothing in it. Survival time, records and the 60-second unlocks work as before. A v6 course marks about four to six stretches in two minutes on the first three levels, and very few late in the hard ones.
+
+Only v5 links pay for lanes:
+
 - Hold Boost once while aligned on 55% of the marked lane and clear the gates safely without phasing or shattering: 3 points, then 4, then 5 for lanes in a row. A skipped or failed lane only resets the row. Several short holds do not add up.
 - Every third lane flown in a run adds one gem towards the shield. It is not a gem to spend.
 - **BOOST NOW** shows only when ship alignment and residual steering drift are within the safe line. Until the first Boost of a run it also says how, for touch, keyboard or controller.
-- `lanes.js` reads the lanes from the planned course and changes nothing in it. Survival time, records and the 60-second unlocks work as before. Expect six to nine lanes in two minutes on the first three levels, and very few late in the hard ones.
-- Lanes pay in rules version 5. Links from older versions and the Daily Rail show the arrows and arches only, preserving both their time and Boost gate scoring rules.
+- Links from versions 1 to 4 and the Daily Rail show the arrows and the arch only, preserving both their time and Boost gate scoring rules.
 
 Run `node scripts/check-lanes.js` to check that every lane is safe for a pilot who cannot steer while boosting, and the pay rules.
 

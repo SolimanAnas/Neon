@@ -44,19 +44,22 @@ for(const hz of [20,30,60,120,144]) {
   assert.equal(boost.takeMissionCredits(),4);
 }
 assert.equal(C.RUSH,6);assert.equal(C.RULES,challenge.VERSION);
-// All six levels: new plan is identical to v5, without generating marked
-// lanes. Gate numbers and lengths remain available to held-gate scoring.
+// All six levels: the plan is identical to v5. The marked stretches are only
+// guidance (check-lanes.js), so they neither pay nor prompt.
+let marked=0;
 for(const level of levels.order) {
  for(let seed=1;seed<=20;seed++){
    const v5=L.follow(C.create(levels.get(level),seed*7919,5));
    const v6=L.follow(C.create(levels.get(level),seed*7919,6));
    for(let i=0;i<100;i++)assert.deepEqual(v6.next(),v5.next());
-   assert.equal(v6.lanes.length,0);
+   marked+=v6.lanes.length;
  }
 }
+assert(marked>200);
 const page=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
 assert.equal((page.match(/id="flightActions"/g)||[]).length,1);
 assert.equal((page.match(/class="boost-track"/g)||[]).length,1);
+assert(page.includes('laneRun.reset(course.rules === window.NeonCourse.LANES)'));
 assert(page.includes('rushRun.reset(course.rules >= window.NeonCourse.RUSH)'));
 assert(page.includes('state === "play" && !rushHit'));
 assert(page.indexOf("rushRun.advance(boostRun.total - beforeBoost, rushEligible)")>page.indexOf("rushHit = true"));
