@@ -37,7 +37,7 @@
     }
     vec3 water(vec2 hit,float h,float current) {
       float angle=hit.x/max(1.,-hit.y);
-      float beam=exp(-abs(angle+.67*(current-.5))*3.3);
+      float beam=exp(-abs(angle+.39*(current-.5))*4.6);
       float glints=smoothstep(.55,.77,current)*smoothstep(.045,.3,h);
       vec3 c=mix(haze,vec3(.065,.054,.19),smoothstep(.03,.45,h));
       c+=vec3(.34,.1,.21)*(1.-smoothstep(.13,.65,h))*current;
@@ -71,6 +71,15 @@
       float gap=1.-smoothstep(.01,.05,abs(fract((q.y+.02)*5.)-.5)-max(0.,-q.y)*.39);
       float disc=(1.-smoothstep(.984,1.,r))*(1.-gap*step(q.y,0.));
       c=mix(c,mix(vec3(1.,.55,.14),vec3(1.,1.,.8),smoothstep(-1.,.41,q.y)),disc);
+      // Migrating silhouettes bank across the bright part of the sky.
+      vec2 flock=p-vec2(.07+.15*sin(clock*.16),.246+.02*cos(clock*.21));
+      if (abs(flock.y)<.07 && abs(flock.x)<.1) {
+        float bird=floor(flock.x/.032+.5);
+        vec2 wing=vec2(abs(flock.x-.032*bird),flock.y-.012*abs(bird)-.006*sin(bird*3.7));
+        float curl=wing.x*(.41+.38*sin(clock*3.+bird))-24.*wing.x*wing.x;
+        c=mix(c,vec3(.23,.076,.17),.88*(1.-smoothstep(.0006,.002,abs(wing.y-curl)))
+          *(1.-smoothstep(.009,.014,wing.x)));
+      }
       float bank=smoothstep(.04,.6,side);
       float farHill=.015+(.103+.22*bank)*ridge(p.x*6.,11.);
       float nearHill=.003+(.075+.19*bank)*ridge(p.x*8.,91.);
@@ -171,7 +180,7 @@
         [.69,.81,0x91445d],[1,.69,0x472043]]) {
         const row=circle(axis,LAKE+h*level,origin,7*r,11*r,n);
         row.forEach((p,k)=>{
-          const variation=1+.094*Math.sin(k*14+i*12);
+          const variation=1+.14*Math.sin(k*14+i*12)+.08*Math.cos(k*3+i);
           p[0]=axis+(p[0]-axis)*variation;
           p[2]=origin+(p[2]-origin)*variation;
         });
@@ -179,6 +188,15 @@
         prev=row;
       }
       const y=LAKE+level;
+      if (i%3===0) {
+        // Short stepped falls on the inward shore. Negative UV marks spray.
+        for (let j=0;j<5;j++) {
+          const lip=axis-s*3.6, foot=axis-s*(7.6+.25*Math.sin(j));
+          const z=origin+(j-2)*.45;
+          quad([lip,y+.08,z,j,-1],[lip,y+.08,z+.45,j+1,-1],
+            [foot,LAKE,z+.45,j+1,-2],[foot,LAKE,z,j,-2],0xffce9d);
+        }
+      }
       for (let k=0;k<n;k++) tri(prev[k],prev[(k+1)%n],[axis,y,origin],0x382042);
       if (i%3!==2) cabin(axis-s*1.7,y,origin+1);
       else fir(axis-1.7*s,y,origin+1,6.4);
@@ -214,7 +232,7 @@
       const ring=(h,w)=>circle(x,y+h*r,z,w*r,w*r,6);
       const iron=0x291532;
       band(ring(-1.44,.17),ring(-1.35,.165),iron);
-      band(ring(-1.87,.11),ring(-1.68,.16),iron);
+      band(ring(-1.87,.11),ring(-1.68,.16),0x955134);
       band(ring(-1.7,.165),ring(-1.66,.165),0xf38942);
       const bottom=ring(-1.87,.11);
       for (let j=0;j<6;j++) tri(bottom[j],bottom[(j+1)%6],[x,y-1.87*r,z],iron);
@@ -287,11 +305,18 @@
           c=mix(c,gold,1.-smoothstep(.026,.044,abs(band-.255)));
           c=mix(c,vec3(.18,.052,.22),1.-smoothstep(.014,.03,abs(band-.31)));
           c*=.54+.23*fold+.18*cos(a)*sign(-point.x);
-          c+=vec3(.63,.16,.04)*exp(-h*2.)*(1.+.13*sin(clock*4.));
+          float burner=pow(max(0.,sin(clock*1.6+point.x*.23)),6.);
+          c*=.73+.27*smoothstep(.01,.145,fold);
+          c+=vec3(.94,.36,.07)*exp(-h*2.)*(.64+burner*1.45);
           c+=vec3(.47,.21,.04)*pow(abs(cos(a)),9.);
           c+=vec3(.11,.02,.09);
         }
       #endif
+      if (panel.y<0.) {
+        float spray=noiseAt(vec2(panel.x*2.,panel.y*4.+clock*3.));
+        c=mix(vec3(.55,.25,.38),vec3(1.,.75,.54),spray);
+        c+=.3*smoothstep(1.78,2.,-panel.y);
+      }
       float fog=smoothstep(17.,125.,length(point-eye));
       #ifdef BALLOON
         c=mix(c,haze,.58*fog);
