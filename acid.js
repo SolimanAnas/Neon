@@ -128,7 +128,7 @@
     const steel = 0x25203f, black = 0x100e26, violet = 0x9060ff;
     const acid = 0xd4ff32, amber = 0xff964a;
     const RIBS = 1, STRIPES = 2, FLOW = 3, WINDOWS = 4, SHELL = 5, CORE = 6;
-    const vents = [];
+    const vents = [], flares = [];
     function ring(x,y,z,r,n,turn=0) {
       return Array.from({length:n}, (_,i) => {
         const a = i*2*Math.PI/n;
@@ -206,35 +206,77 @@
       origin = -14-i*20;
       const x = side*(i%3 ? 16.2 : 17.5);
       const scale = [1,.87,1.12,.76,1.24,1,.84,1.11][i];
-      const n = lowMemory ? 9 : 12;
+      const n = lowMemory ? 8 : 12;
       stack(x,origin,[[0,7.3],[.23,7.3,acid],[1.55,7.3,black],
         [1.84,7.2,violet],[2,7.1,steel],[2,.01,steel]],n);
       const condenser = i === 1 || i === 4 || i === 7;
       stack(x,origin,condenser ? tank : tower,n,scale,Math.min(scale,1));
-      stack(x+side*5.15,origin-3.5,flue,lowMemory ? 6 : 8,.9+(i%3)*.31,.78);
+      stack(x+side*5.15,origin-3.5,flue,lowMemory ? 5 : 8,.9+(i%3)*.31,.78);
       if (!lowMemory) stack(x+side*5.25,origin+3.1,flue,8,.68+(i%4)*.18,.76);
       // Horizontal service conduits between stack and flue, plus pressure drums.
       for (const h of lowMemory ? [7] : [6,8,12]) {
         const flange = dx => ring(x+side*dx,h*scale,origin-.6*dx,.33,6,Math.PI/2);
         join(flange(2),flange(5.2),h===8 ? violet : steel,RIBS);
       }
-      if (!lowMemory) {
-        for (const offset of [-1,1]) {
-          stack(x-side*3.45,origin+offset*4.26,[[2,.94],[2.5,.94,black],
-            [2.68,.96,amber],[6.1,.88,steel,RIBS],[6.45,.93,steel,STRIPES],
-            [6.92,.52,violet],[7,.02,black]],6);
-        }
+      if (!lowMemory && !condenser) {
+        const gx = x-side*3.6, gz = origin+4.3;
+        for (const [dx,dz] of [[-1.25,0],[.62,1.08],[.62,-1.08]])
+          stack(gx+dx,gz+dz,[[2,.17],[5.6,.14,black]],3);
+        stack(gx,gz,[[3.85,.05],[4.3,1.15,black],[5.15,1.72,steel,RIBS],[5.75,1.84,steel,RIBS],
+          [5.95,1.86,acid],[6.75,1.66,steel,SHELL],[7.55,1.08,steel],[8,.05,black]],8);
       }
       pipe(side,origin+2);
       if (!condenser) vents.push([x,20.5*scale,origin,scale]);
     }
+    {
+      const x = -16, z = -118, n = lowMemory ? 9 : 12;
+      origin = z;
+      const FIXED = 10, fixed = rows => rows.map(([h,r,hex,kind = 0]) => [h,r,hex,kind+FIXED]);
+      stack(x,z,fixed([[0,7.7,black],[3,7.4,black],[3.5,7.7,acid],[4.1,6.5,black],[18.4,6.2,steel,SHELL],
+        [20.4,6.3,steel,WINDOWS],[21.2,7.3,violet],[22.2,6.9,black]]),n);
+      stack(x,z,fixed([[22.2,6.7,steel],[25.4,6.1,steel,SHELL],[28,4.7,steel,SHELL],[29.8,2.7,steel,SHELL],
+        [30.6,1.4,violet],[31.8,1.2,black],[32.3,1.6,acid],[33,.05,acid]]),n);
+      // Molten light through the cracked shell, facing the rail.
+      const shell = (h,a) => {
+        const r = h < 25.4 ? 6.75-(h-22.2)*.19 : h < 28 ? 6.15-(h-25.4)*.54 : 4.75-(h-28)*1.1;
+        return [x+(r+.16)*Math.sin(a),h,z+(r+.16)*Math.cos(a)];
+      };
+      // Jagged bolts: each sliver starts where the one below it ended.
+      for (const [h,rise,at,to,wide] of [[22.3,3.1,.14,.42,.15],[25.3,2.7,.4,.14,.11],[27.9,1.9,.15,.34,.07],
+        [25.2,1.7,.42,.72,.08],[22.3,2.9,.9,.66,.1],[25.1,2.3,.67,.86,.06],[22.3,1.8,-.34,-.2,.08]]) {
+        color.setHex(acid);
+        for (const [point,v] of [[shell(h,at-wide),0],[shell(h,at+wide),0],[shell(h+rise,to),1]]) {
+          pos.push(...point);
+          uv.push(point[0]*.11,v);
+          tint.push(color.r,color.g,color.b);
+          params.push(origin,FLOW+FIXED);
+        }
+      }
+      for (const [dx,dz,top] of [[-11,2,29],[7.3,3.8,37]]) {
+        stack(x+dx,z+dz,fixed([[0,1.2,black],[top*.3,.62,black],[top*.64,.56,steel,STRIPES],
+          [top-.8,.5,black],[top-.4,.86,acid],[top,.8,black]]),lowMemory ? 5 : 7);
+        flares.push([x+dx,top,z+dz,origin]);
+      }
+    }
     const end = pos.length/3;
     for (const [x,y,z,s] of vents) {
-      for (const [u,v] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]) {
+      // The plume shader is zero outside this outline, so don't rasterise there.
+      for (const [u,v] of [[-.56,0],[.56,0],[1,.55],[-.56,0],[1,.55],[1,1],[-.56,0],[1,1],[-.86,1]]) {
         pos.push(x+u*7*s,y-.18+14*s*v,z);
         tint.push(1,1,1);
         uv.push(u,v);
         params.push(z,0);
+      }
+    }
+    // Toxic flares: two short plumes stacked make each flame burn brighter.
+    for (const [x,y,z,home] of flares) {
+      for (const [wide,tall] of lowMemory ? [[2,9]] : [[2,9],[1.5,6.2],[1.1,4]]) {
+        for (const [u,v] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]) {
+          pos.push(x+u*wide*.75,y-.6+tall*v,z);
+          tint.push(1,1,1);
+          uv.push(u*.72,v*.5);
+          params.push(home,10);
+        }
       }
     }
     const mesh = new THREE.BufferGeometry();
@@ -258,6 +300,14 @@
       tag = plant;
       base = tint;
       point = position;
+      if (plant.y > 9.5) {
+        tag.y -= 10.;
+        point.y += ${LEVEL.toFixed(1)};
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
+        // Only the mist reads point.x and point.z: the far dome sits in less.
+        point.xz *= .45;
+        return;
+      }
       float home = mod(plant.x + travel + 126.,${LOOP}.0) - 126.;
       // Collapse the deck footprint too, so a flat disc never pops into view.
       float reveal = smoothstep(-126.,-108.,home);
