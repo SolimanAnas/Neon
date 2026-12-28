@@ -1,9 +1,9 @@
 {
-  "version": 88,
+  "version": 89,
   "minApp": 3,
-  "id": "cf178bee",
+  "id": "bf12ef68",
   "files": {
-    "acid.js": ["b3c3567d21d10f1c91d1616f92fc7ed8c2cb75bdbb6a273b3335a8d46066d5df",16837],
+    "acid.js": ["0d6f4a33b01e40932c139f165bf6d8ffa2a9a11f5e9bf7e10b27edcc492efde6",19503],
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
     "art.js": ["acd47b33b4e3458ed0c4eee82af179f24f95915d19d0509f49a6e76a3c8171f7",8815],
     "assets/audio/sounds.mp3": ["b2f15c472eedac88b44844b6bc3d897cf2fa31644e4759bbe35944b4eb9c9eb9",397081],

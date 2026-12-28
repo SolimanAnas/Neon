@@ -614,7 +614,9 @@ for (const lowMemory of [false, true]) {
     assert(Math.abs(position.getZ(i) - tag.getX(i)) < 8, "detached refinery part");
     assemblies.add(tag.getX(i));
   }
-  assert.equal(assemblies.size, 8);
+  assert.equal(assemblies.size, 9, "eight moving plants and the fixed dome");
+  for (let i = 0; i < position.count; i++)
+    if (tag.getY(i) >= 10) assert(position.getZ(i) < -90, "the fixed dome stays far behind the gate");
   const { clock, travel } = sky.material.uniforms;
   for (const material of plant.material) {
     assert.equal(material.uniforms.clock, clock);
