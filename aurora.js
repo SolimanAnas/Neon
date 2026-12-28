@@ -108,7 +108,7 @@
     function glow(x,y,z,size) {
       for (const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]) {
         lamps.push(x+u*size,y+v*size,z);
-        lampUV.push(u,v);
+        lampUV.push(u+(size===6 ? 4 : 0),v);
         lampHome.push(home);
       }
     }
@@ -249,7 +249,7 @@
         const px = x + Math.sign(x)*r*.58*Math.sin(angle);
         const pz = z - r*.56*Math.cos(angle);
         if (pz>z && Math.abs(px)<Math.abs(x)+1.2) continue;
-        const height = 2.2 + 4.2*random();
+        const height = 1.85 + 5.5*random();
         // Leave a clearing for the smaller cabin on the outer bank.
         const clear = !station && !lowMemory && pz > z && Math.abs(px-x)<3.3;
         fir(clear ? x+Math.sign(x)*r*.63 : px,y,clear ? z+.42 : pz,height);
@@ -276,7 +276,14 @@
         }
         glow(x,y+9.52,z+1.43,6);
       } else {
-        cabin(x-Math.sign(x)*1.8,y,z+.7,1.18);
+        // A stepped timber landing follows the cabin down to the water.
+        const side=Math.sign(x), end=x-side*(r-.5);
+        for(let j=0;j<6;j++){
+          const x0=end+side*j*.65, x1=x0+side*.62, dy=.33+j*(y-.33)/5;
+          quad([x0,dy,z+.23],[x1,dy,z+.23],[x1,dy,z+1.3],[x0,dy,z+1.3],
+            j%2 ? 0x975f42 : 0xc18354,1);
+        }
+        cabin(x-side*1.8,y,z+.7,1.18);
         if (!lowMemory) cabin(x+Math.sign(x)*1.45,y,z+1.83,.72);
       }
     }
@@ -320,7 +327,10 @@
             float distanceFade = smoothstep(24.,131.,length(point-eye));
             vec3 c = mix(color,vec3(.14,.35,.56),.49*distanceFade);
             float mist = distanceFade * exp(-abs(point.y-(${WATER}))*.23);
-            c += vec3(.03,.26,.29)*mist;
+            float drift=texture2D(field,point.xz*.008+clock*.009).r;
+            c += vec3(.07,.29,.33)*mist*(.68+.73*drift);
+            float snow=smoothstep(14.,24.,abs(point.y)+drift*6.);
+            c=mix(c,vec3(.68,.85,.96),snow*.52);
             #ifdef MIRROR
               vec3 d = normalize(point-eye);
               vec2 p = eye.xz + d.xz * ((eye.y-(${WATER}))/max(-d.y,.015));
@@ -357,14 +367,24 @@
           v = uv;
           gain = smoothstep(-89.,-71.,z);
           vec3 p = position + vec3(0.,${WATER},z-home);
+          if (uv.x>2.) p.x += (uv.x-4.)*7.;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
         }`,
       fragmentShader: `
+        uniform float clock;
         varying vec2 v;
         varying float gain;
         void main(){
-          float bloom = exp(-4.9*length(v));
-          float streak = exp(-3.6*abs(v.x)-46.*abs(v.y));
+          bool beacon=v.x>2.;
+          vec2 local=beacon ? vec2((v.x-4.)*2.17,v.y) : v;
+          float bloom = exp(-4.9*length(local));
+          float streak = exp(-3.6*abs(local.x)-46.*abs(local.y));
+          if (beacon) {
+            float sweep=sin(clock*.74);
+            float reach=local.x*sweep;
+            float beam=exp(-abs(local.y-.06*local.x)/(.024+.12*abs(local.x)));
+            streak+=.56*beam*smoothstep(0.,.36,reach)*(1.-smoothstep(.1,2.1,abs(local.x)));
+          }
           gl_FragColor = vec4(1.,.52,.16,gain*(.76*bloom+.48*streak));
         }`,
     }));
