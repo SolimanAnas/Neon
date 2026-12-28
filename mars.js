@@ -172,8 +172,8 @@
             vec2 delta = p - SUN;
             float off = length(delta);
             // Authentic Martian Mie forward-scattered blue sunset aureole!
-            c = mix(c, BLUE, .94 * exp(-off * off * 54.));
-            c += vec3(.26, .14, .055) * exp(-5.2 * off);
+            c = mix(c, vec3(.12, .42, 1.05), .97 * exp(-off * off * 27.));
+            c += vec3(.26, .14, .055) * exp(-5.2 * off) * min(1., off * 5.);
 
             // Subtle crepuscular twilight shafts radiating upward from the setting sun.
             if (h > .02 && h < .48) {
@@ -204,7 +204,7 @@
             }
 
             // Limb-darkened Martian sun disc & horizontal atmospheric ice-crystal glare.
-            c += vec3(.58, .70, .92) * exp(-off * 24.);
+            c += vec3(.16, .46, .86) * exp(-off * 19.);
             c += BLUE * .24 * exp(-abs(delta.y) * 360. - abs(delta.x) * 6.5);
             if (off < .042) {
               float sr = off / .037;
@@ -369,6 +369,8 @@
     // grounded research stations, solar arrays, comms dishes and beacons.
     const ROCK = 0, GLASS = 1, METAL = 2, LAMP = 3;
     const HULL = 4, WINDOWS = 5, SHADOW = 6, AMBER = 7, GLOW = 8, SOLAR = 9, PAD = 10, ROVER = 11;
+    // SKIN is the rocket's ceramic; kinds from ROCKET up ride the launch.
+    const SKIN = 2, FLAME = 31, SMOKE = 32, ROCKET = 40, FIXED = 999;
     const pos = [], normal = [], uv = [], kinds = [], origin = [];
     let seed = 11, home = 0;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -377,10 +379,10 @@
       const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
       const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
       const size = Math.hypot(...n);
-      if (size < 1e-7) return;
+      if (size < 1e-7 && kind !== SMOKE) return;
       [a, b, c].forEach((p, i) => {
         pos.push(...p);
-        normal.push(n[0] / size, n[1] / size, n[2] / size);
+        normal.push(n[0] / (size || 1), n[1] / (size || 1), n[2] / (size || 1));
         uv.push(...(uvs ? uvs[i] : [0, 0]));
         kinds.push(kind);
         origin.push(home);
@@ -598,7 +600,7 @@
     }
     rocks.forEach(rock);
 
-    const rubbleCount = lowMemory ? 13 : 40;
+    const rubbleCount = lowMemory ? 6 : 27; // the launch complex takes their triangles
     for (let i = 0; i < rubbleCount; i++) {
       const size = 0.5 + rnd() * rnd() * 2.6, x = (i % 2 ? 1 : -1) * (9.2 + rnd() * 26);
       home = FAR + ((i + rnd()) / rubbleCount) * LOOP;
@@ -631,6 +633,53 @@
       if (i < (lowMemory ? 1 : 3)) rover(row);
       if (!lowMemory || i < 3) base(row, i);
     });
+
+    // A launch pad on a butte: a fixed landmark above the gate. The rocket
+    // lifts off every 24 seconds and the next one rises up into its place.
+    function launchSite() {
+      const x = 11.4, z = -91, deck = 6.4, round = lowMemory ? 6 : 10;
+      const H = 1.1, W = 1.25; // the rocket's height and girth, clear of the moon
+      home = FIXED;
+      lathe(x, z, 1, round, [[-.1, 3.9], [2.2, 3.1], [deck - .8, 2.7, ROCK], [deck - .3, 3.6, ROCK],
+        [deck, 3.6, PAD]]);
+      const box = (dx, y, w, h, kind) => {
+        const ring = (t) => [[-w, -w], [w, -w], [w, w], [-w, w]].map(([u, v]) => [x + dx + u, GROUND + t, z + v]);
+        join(ring(y), ring(y + h), kind);
+        cap(ring(y + h), kind);
+      };
+      // Service tower on the far side from the rail.
+      for (const dx of [2.7, 3.9]) box(dx, deck, .15, 23 * H, METAL);
+      for (let i = 0; i < (lowMemory ? 5 : 9); i++) {
+        const up = (lowMemory ? 4.4 : 2.5) * H, y = GROUND + deck + i * up;
+        const [a, b] = i % 2 ? [2.7, 3.9] : [3.9, 2.7];
+        triangle([x + a, y, z], [x + a, y + .42, z], [x + b, y + up, z], METAL);
+      }
+      box(2.2, deck + 16.4 * H, .6, .4, METAL);
+      box(3.3, deck + 23 * H, .85, .6, HULL);
+      beacons.push([x + 3.3, GROUND + deck + 23 * H + 1.6, z, FIXED]);
+      // The ascent vehicle itself.
+      lathe(x, z, 1, round, [[.2, .75], [1.1, 1.05, METAL], [1.5, 1.45, HULL], [12.6, 1.45, SKIN],
+        [13.4, 1.47, AMBER], [15.4, 1.43, SKIN], [16.4, 1.36, WINDOWS], [19.6, .98, SKIN], [22.6, .06, SKIN]]
+        .map(([y, r, kind = 0]) => [deck + y * H, r * W, ROCKET + kind]));
+      for (const side of [-1, 1]) {
+        const root = x + side * 1.35 * W, tip = x + side * 2.7 * W, y = GROUND + deck;
+        triangle([root, y + 1.2, z], [tip, y + .2, z], [root, y + 7, z], ROCKET + SKIN);
+      }
+      // Exhaust flame under the nozzle, and clouds that roll off the pad.
+      const nozzle = GROUND + deck + .5;
+      // A broad tongue with a narrow core laid over it.
+      for (const [wide, long, ahead] of [[4.4, 17, 1.9], [1.8, 10, 2]]) {
+        const tongue = (side, up) => [x + side * wide, nozzle + (up ? long * .18 : -long), z + ahead];
+        triangle(tongue(-1, false), tongue(1, false), tongue(1, true), FLAME, [[-1, -1], [1, -1], [1, .28]]);
+        triangle(tongue(-1, false), tongue(1, true), tongue(-1, true), FLAME, [[-1, -1], [1, .28], [-1, .28]]);
+      }
+      for (let i = 0; i < (lowMemory ? 3 : 6); i++) {
+        const side = i % 2 ? 1 : -1, c = [x + side * (.6 + i * .25), GROUND + deck + 1.6 + (i % 3) * .7, z + 2 + i * .1];
+        triangle(c, c, c, SMOKE, [[-1, -1], [1, -1], [-1, 1]]);
+        triangle(c, c, c, SMOKE, [[-1, 1], [1, -1], [1, 1]]);
+      }
+    }
+    launchSite();
     for (const [x, y, z, anchor] of beacons) {
       home = anchor;
       const a = [x - 1, y - 1, z], b = [x + 1, y - 1, z], c = [x - 1, y + 1, z], d = [x + 1, y + 1, z];
@@ -643,6 +692,7 @@
       uniform float travel;
       varying float near;
       vec3 carry(vec3 p) {
+        if (origin > 500.) { near = 1.; return p; }
         float home = mod(origin + travel - (${FAR.toFixed(1)}), ${LOOP.toFixed(1)}) + (${FAR.toFixed(1)});
         near = smoothstep(${(FAR + 3).toFixed(1)}, ${(FAR + 46).toFixed(1)}, home);
         p.z += home - origin;
@@ -675,13 +725,39 @@
             cells = uv;
             what = kind;
             vec3 local = position;
-            if (kind >= 11.) {
+            // Ignition at 12 s, gone by 20 s, the next rocket is up by 23.5 s.
+            float cycle = mod(clock, 24.), go = max(0., cycle - 12.);
+            float lift = go < 8. ? 2.6 * go * go : -30.5 * (1. - smoothstep(20., 23.5, cycle));
+            float thrust = clamp(go * 1.6, 0., 1.) * step(cycle, 20.);
+            bool gone = false;
+            if (kind >= 40.) {
+              what -= 40.;
+              local.y += lift;
+            } else if (kind >= 31.5) {
+              float age = (cycle - 11.6) / 7.4;
+              gone = age <= 0. || age >= 1.;
+              float spread = 2. + 5.8 * sqrt(max(0., age));
+              local.x += sign(position.x - 11.4) * age * 5.;
+              local.y += age * 7.;
+              local.xy += uv * spread;
+              // Both effects use the soft glow material; shrinking it fades it.
+              what = 8.;
+              cells = uv * .62 / max(.08, smoothstep(0., .12, age) * (1. - age));
+            } else if (kind >= 30.5) {
+              gone = thrust <= 0.;
+              local.y += lift;
+              if (uv.y < -.5) local.y += (1. - thrust) * 9. + sin(clock * 41.) * .8;
+              what = 8.;
+              cells = uv * .66 / max(.08, thrust);
+            } else if (kind >= 11.) {
               what -= 11.;
               local.z += 3.6*sin(clock*.54+origin);
             }
             vec4 p = modelViewMatrix * vec4(carry(local), 1.);
-            eye = p.xyz;
-            gl_Position = projectionMatrix * p;
+            // Haze reads eye's length, lighting only its direction: the fixed
+            // launch site sits behind less dust than the scrolling rock.
+            eye = origin > 500. ? p.xyz * .65 : p.xyz;
+            gl_Position = gone ? vec4(2., 2., 2., 1.) : projectionMatrix * p;
           }`,
         fragmentShader: `
           varying vec3 face, stone, eye;
