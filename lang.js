@@ -32,6 +32,9 @@
     "Options to pause": "Options للإيقاف المؤقت",
     "Hold RT to Boost": "اضغط مطولًا على RT للتيربو",
     "Menu to pause": "Menu للإيقاف المؤقت",
+    "Hold ✕ or R2 to Boost": "اضغط مطولًا على ✕ أو R2 للتيربو",
+    "Hold A to Boost": "اضغط مطولًا على A للتيربو",
+    "Hold A or RT to Boost": "اضغط مطولًا على A أو RT للتيربو",
     "With a controller, steer with the left stick or D-pad and hold R2 or RT to Boost. Options or Menu pauses.": "مع ذراع التحكم، وجّه بالعصا اليسرى أو أزرار الاتجاهات، واضغط مطولًا على R2 أو RT للتيربو. زر Options أو Menu للإيقاف المؤقت.",
     // Levels
     "Starter": "البداية", "Cruise": "انسياب", "Velocity": "سرعة", "Rush": "اندفاع",
@@ -57,6 +60,7 @@
     "BOOST NOW": "تيربو الآن", "Boost lane": "مسار التيربو", "+1 shield gem": "+1 جوهرة للدرع",
     "Hold both sides": "اضغط مطولًا على الجانبين", "Hold Space": "اضغط مطولًا على المسافة",
     "Hold R2": "اضغط مطولًا على R2", "Hold RT": "اضغط مطولًا على RT",
+    "Hold ✕": "اضغط مطولًا على ✕", "Hold A": "اضغط مطولًا على A",
     "Glowing blue arrows mark a wide, safe stretch for Boost. Let go at the amber arch. They are only a guide: Boost counts anywhere.":
       "الأسهم الزرقاء المضيئة تحدد مسافة واسعة وآمنة للتيربو. توقف عن الضغط عند القوس الكهرماني. هي للإرشاد فقط: التيربو يُحتسب في أي مكان.",
     "Boost clear": "عبور بالتيربو", "Steer into the next gap": "وجّه السفينة نحو الفتحة التالية",

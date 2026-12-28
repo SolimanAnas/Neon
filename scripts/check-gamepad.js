@@ -1,6 +1,6 @@
 // Controller input: deadzone, presses, repeats, prompts and menu movement.
 const assert = require("node:assert/strict");
-const { brand, steer, reader, nearest, words } = require("../gamepad.js");
+const { brand, usable, spares, tip, steer, reader, nearest, words } = require("../gamepad.js");
 const lang = require("../lang.js");
 
 // Whose button names to show.
@@ -31,6 +31,7 @@ assert.equal(steer(1), 1);
 assert.equal(steer(-1), -1);
 
 const pad = ({ buttons = {}, x = 0, y = 0 } = {}) => ({
+  mapping: "standard",
   axes: [x, y, 0, 0],
   buttons: Array.from({ length: 17 }, (_, i) => {
     const value = Number(buttons[i] ?? 0);
@@ -38,6 +39,36 @@ const pad = ({ buttons = {}, x = 0, y = 0 } = {}) => ({
   }),
 });
 const at = (input, state, time) => input.read(pad(state), time);
+
+// Android labels only some pads, but puts all of them in the standard order.
+const named = (id, mapping, state) => ({ ...pad(state), id, mapping });
+const eightBit = (state) => named("8BitDo Pro 2 (Vendor: 2dc8 Product: 6003)", "", state);
+const xbox = (state) => named("Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 02fd)", "standard", state);
+const early = (state) => named("Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 02e0)", "standard", state);
+assert(usable(xbox(), false) && usable(xbox(), true));
+assert(usable(eightBit(), true));
+assert(!usable(eightBit(), false), "unknown order on a computer");
+assert(!usable({ ...eightBit(), axes: [0, 0] }, true) && !usable({ ...eightBit(), buttons: [] }, true), "not a gamepad");
+
+// Where a trigger can be lost, A boosts too. Everywhere else it only chooses.
+const pressed = (make, buttons, android = true) => {
+  const input = reader(android);
+  input.read(make(), 0);
+  return input.read(make({ buttons }), 10).down;
+};
+assert.deepEqual(pressed(xbox, { 0: 1 }), ["confirm"]);
+assert.deepEqual(pressed(xbox, { 7: 1 }), ["boost"]);
+assert.deepEqual(pressed(eightBit, { 0: 1 }), ["confirm", "boost"]);
+assert.deepEqual(pressed(eightBit, { 7: 1 }), ["boost"]);
+assert.deepEqual(pressed(early, { 0: 1 }), ["confirm", "boost"]);
+assert.deepEqual(pressed(early, { 8: 1 }), ["prev"]);
+assert.deepEqual(pressed(early, { 9: 1 }), ["next", "pause"]);
+assert.deepEqual(pressed(early, { 0: 1 }, false), ["confirm"], "read correctly on a computer");
+assert.deepEqual(spares(xbox(), true), {});
+assert.equal(tip(xbox(), true), "Hold RT to Boost · Menu to pause");
+assert.equal(tip(eightBit(), true), "Hold A or RT to Boost · Menu to pause");
+assert.equal(tip(early(), true), "Hold A to Boost");
+assert.equal(tip(named("Wireless Controller", "", {}), true), "Hold ✕ or R2 to Boost · Options to pause");
 
 // What is held when the pad appears is not a press.
 let input = reader();
