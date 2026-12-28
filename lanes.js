@@ -21,6 +21,8 @@
   const SHORTEST = 0.8;
   const MOST = 5; // gates inside one lane
   const ROOM = 0.18; // least angle between the hull on the line and a wall
+  const CUE = 0.10; // include residual steering drift, safely inside ROOM
+  const LINE = 0.14; // paid hold tolerance, allowing bounded steering decay
   const REACT = 0.2;
   const BRAKE = 0.5; // always free before the gate that ends the lane
   const LATE = 0.4; // to let go of Boost, before turning for that gate
@@ -32,6 +34,10 @@
   const lines = Array.from({ length: 72 }, (_, i) => O.wrap((i * Math.PI) / 36));
   const apart = (a, b) => Math.abs(O.wrap(a - b));
   const pickup = (gate) => gate.heart ?? gate.power?.angle;
+  // With touch Boost there is no steering. Predict the residual angular
+  // displacement from steering decay (rate 12), not merely current angle.
+  const ready = (lane, angle, omega) =>
+    apart(lane.angle, angle) + Math.abs(omega) / 12 <= CUE;
 
   // Angle left between the hull on this line and the nearest wall. A lane
   // skips spinners, and does not fly past a heart or a power-up.
@@ -121,13 +127,24 @@
     lose() {
       this.best = 0;
       this.hit = false;
+      this.voided = false;
+      this.alignedSince = null;
     }
     // The rail flown in one step. `hold` names the hold it was flown in.
-    fly(lane, from, to, hold = null) {
-      if (hold !== this.hold) this.since = hold === null ? null : from;
+    fly(lane, from, to, hold = null, previousAngle, angle) {
+      if (hold !== this.hold) {
+        this.since = hold === null ? null : from;
+        this.alignedSince = null;
+      }
       this.hold = hold;
-      if (!lane || hold === null) return;
-      const covered = Math.min(to, lane.end) - Math.max(this.since, lane.start);
+      // A long hold elsewhere on the rail is not a completed marked lane.
+      if (!lane || hold === null || !Number.isFinite(previousAngle) || !Number.isFinite(angle) ||
+          apart(lane.angle, previousAngle) > LINE || apart(lane.angle, angle) > LINE) {
+        this.alignedSince = null;
+        return;
+      }
+      if (this.alignedSince === null) this.alignedSince = from;
+      const covered = Math.min(to, lane.end) - Math.max(this.alignedSince, lane.start);
       this.best = Math.max(this.best, covered / (lane.end - lane.start));
     }
     // Has this hold carried the ship over at least half the way to a gate?
@@ -139,11 +156,13 @@
     pass(lane, gate, outcome) {
       if (!lane || gate.distance < lane.start) return null;
       if (outcome === "hit") this.hit = true;
+      if (outcome === "void") this.voided = true;
       if (gate.number < lane.gate) return null;
       const good = this.best >= HOLD && !this.hit;
+      const voided = this.voided;
       this.next++;
       this.lose();
-      if (!this.pays || (good && outcome === "void")) return null;
+      if (!this.pays || (good && voided)) return null;
       this.streak = good ? this.streak + 1 : 0;
       if (!good) return null;
       this.done++;
@@ -230,8 +249,10 @@
           }
           // Clear of the camera behind the ship, and gone before the horizon.
           float seen = smoothstep(1.7, 3.3, away) * (1. - smoothstep(52., 78., away));
-          vec3 light = mix(hue, vec3(1.), core * (.42 + .4 * power));
-          gl_FragColor = vec4(light, max(core, glow) * shape * seen * (.80 + .2 * power));
+          // Retain cyan/amber identity during Boost, avoiding white wash
+          // against red obstacles and bright Frost/Atlantis backgrounds.
+          vec3 light = mix(hue, vec3(1.), core * (.28 + .13 * power));
+          gl_FragColor = vec4(light, max(core, glow) * shape * seen * (.72 + .10 * power));
         }`,
       transparent: true,
       depthWrite: false,
@@ -256,7 +277,7 @@
     };
   }
 
-  const api = { FIRST, EVERY, SHORTEST, MOST, ROOM, REACT, BRAKE, LATE, HOLD, GEM_EVERY, clearance, follow, Run, createView };
+  const api = { FIRST, EVERY, SHORTEST, MOST, ROOM, CUE, LINE, REACT, BRAKE, LATE, HOLD, GEM_EVERY, ready, clearance, follow, Run, createView };
   if (node) module.exports = api;
   else root.NeonLanes = api;
 })(typeof window !== "undefined" ? window : globalThis);
