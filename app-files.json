@@ -1,7 +1,7 @@
 {
-  "version": 83,
+  "version": 84,
   "minApp": 3,
-  "id": "1bed86d6",
+  "id": "a73affa8",
   "files": {
     "acid.js": ["b3c3567d21d10f1c91d1616f92fc7ed8c2cb75bdbb6a273b3335a8d46066d5df",16837],
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
@@ -108,7 +108,7 @@
     "support.html": ["ac9b8081ab08e6ce22673ccfbe7dda8792398af0f9ee05fe5db0c42cfa126682",8553],
     "tester-flow.js": ["b84297275b56e82f6253ded120d537fa04299ccd2413b47fbc435f4dd4619294",3380],
     "tilt.js": ["20ab313d02e65a4cdbc405e4cd28696977e3f1cda7d6e5ba62bf7997eb8cddf4",2239],
-    "tokyo.js": ["9e23272f9fbcf880fcb42eb7b7352b80c06c3629d55be260b20b1cfa75cb313c",97215],
+    "tokyo.js": ["ab88ef17d4f50dfe41dcd2edf7ec73c20e30e8b8ac0bfa67cc29fe0ee2cd0ab7",98017],
     "updates.js": ["805992a5c9623d4e25bf06ea7826192fbf95ad4185f0767d613f4d832c93e2ed",4697],
     "vault-view.js": ["fdbbad522bbfb89ae3136fca5a5fb5167d5523827422943f1fce1a2f854b775f",10139],
     "vault.css": ["e4472522eefc4951c7d01bfe84333744aeb586eb88703f97f1890b5b6ea0e780",4330],
