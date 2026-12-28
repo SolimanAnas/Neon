@@ -203,7 +203,7 @@
       for (let k=0;k<n;k++) tri(prev[k],prev[(k+1)%n],[axis,y,origin],0x382042);
       if (i%3!==2) cabin(axis-s*1.7,y,origin+1);
       else fir(axis-1.7*s,y,origin+1,6.4);
-      for (let j=0;j<(lowMemory?7:12);j++) {
+      for (let j=0;j<(lowMemory?6:11);j++) {
         const a=j*2.4+i;
         const h=2.5+Math.sin(j*41+i*14)*1.72+(j%3)*1.31;
         fir(axis+s*(1.72+1.36*Math.cos(a)),y,origin+4.11*Math.sin(a),h);
@@ -216,7 +216,7 @@
     function balloon([x,y,z,r,palette]) {
       axis=x;
       origin=z;
-      const n=lowMemory?12:24;
+      const n=lowMemory||z<-90?12:24;
       const [main,other]=palette;
       const profile=[[-1.35,.16],[-1.18,.24],[-.62,.73],[-.27,.94],
         [.06,1],[.43,.93],[.74,.73],[.94,.38],[1,.08]];
@@ -247,6 +247,56 @@
       tri([x-.08*r,y-1.44*r,z],[x+.08*r,y-1.44*r,z],[x,y-1.62*r,z],0xffdc67,1.4);
     }
 
+    function temple() {
+      const x=-19, z=-108, n=lowMemory?7:13;
+      axis=x;
+      origin=999;
+      function peak(cx,cz,r,h,seed) {
+        let prev;
+        for (const [t,w,col] of lowMemory?[[0,1,0],[.55,.55,0x97405a],[1,.28,0x481a42]]
+          :[[0,1,0],[.3,.72,0x4f1c43],[.55,.58,0x97405a],[.8,.38,0x481a42],[1,.3,0x8d3b57]]) {
+          const row=circle(cx,LAKE+h*t,cz,r*w,r*w*.7,n);
+          row.forEach((p,k)=>{
+            const v=1+.2*Math.sin(k*9+seed+t*7)+.1*Math.cos(k*4+seed);
+            p[0]=cx+(p[0]-cx)*v;
+            p[2]=cz+(p[2]-cz)*v;
+            if (t&&t<1) p[1]+=.9*Math.sin(k*5+seed+t*3);
+          });
+          if (prev) band(prev,row,col);
+          prev=row;
+        }
+        for (let k=0;k<n;k++) tri(prev[k],prev[(k+1)%n],[cx,LAKE+h,cz],0x5a2246);
+      }
+      peak(x,z,8.4,19,2);
+      peak(x-10,z-4,8,13,5);
+      if (!lowMemory) peak(x+5,z-7,5,11,9);
+      // Three lacquered storeys under flared golden roofs.
+      let y=LAKE+18.6;
+      for (let k=0;k<3;k++) {
+        const w=3.6-k*.85, h=2.7-k*.3, ry=y+h;
+        const box=(r,at)=>[[x-r,at,z+r*.6],[x+r,at,z+r*.6],[x+r,at,z-r*.6],[x-r,at,z-r*.6]];
+        const foot=box(w,y), head=box(w,ry), eave=box(w*1.85,ry-.15), ridge=box(w*.72,ry+1.15);
+        for (let i=0;i<4;i++) {
+          const j=(i+1)%4;
+          quad(foot[i],foot[j],head[j],head[i],0x8e2740,i?0.7:1);
+          quad(eave[i],eave[j],ridge[j],ridge[i],0xffb04a,i===0?1.15:i===3?.95:.68);
+        }
+        for (const off of lowMemory?[0]:[-.55,0,.55]) {
+          const wx=x+off*w, f=z+w*.6+.06;
+          quad([wx-.14*w,y+.35,f],[wx+.14*w,y+.35,f],[wx+.14*w,ry-.45,f],[wx-.14*w,ry-.45,f],0xffd766,1.3);
+        }
+        y=ry+1.05;
+      }
+      tri([x-.35,y,z],[x+.35,y,z],[x,y+3.4,z],0xffd766,1.2);
+      // The fall leaps from under the temple and fans out into the lake.
+      const fall=[[.82,-1.2,3.4,.5],[.55,-1.7,4.9,.85],[.3,-1.4,6.2,1.2],[0,-2,8.6,2.1]];
+      for (let j=0;j<fall.length-1;j++) {
+        const [a,b]=[fall[j],fall[j+1]];
+        const at=([t,dx,dz,w],side,u)=>[x+dx+side*w,LAKE+19*t,z+dz,u,-1-j/3-(t===b[0]?1/3:0)];
+        quad(at(a,-1,0),at(a,1,3),at(b,1,3),at(b,-1,0),0xffce9d);
+      }
+    }
+
     if (balloons) {
       const rose=[0xd52852,0xff9144], teal=[0x115471,0x38ddc4], plum=[0x5f245f,0xff5973];
       [[-10.6,15.9,-46,3.62,rose],[13.7,14.2,-62,3.48,teal],
@@ -255,6 +305,7 @@
        [-16,12,-157,2.7,rose],[28,21,-175,4.64,plum]].forEach(balloon);
     } else {
       for (let i=0;i<10;i++) island(i);
+      temple();
     }
     const geo=new THREE.BufferGeometry();
     for (const [name,data,size] of [["position",positions,3],["tint",colors,3],
@@ -285,9 +336,13 @@
         point.y+=sin(clock*.42+anchor.y)*.38;
         point.x+=cos(clock*.25+anchor.y)*.49;
       #endif
+      if (anchor.y>500.) point=position;
       #ifdef REFLECTION
         point.y=2.*lake-point.y;
       #endif
+      // The landmark holds still. Shortening its view ray thins the mist, so
+      // it pools at the foot and not the summit.
+      if (anchor.y>500.) eye+=(point-eye)*.52*smoothstep(lake+1.,lake+14.,position.y);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
     }`;
 
