@@ -104,7 +104,11 @@
       vec3 c = mix(vec3(.028,.018,.092),vec3(.056,.096,.065),bank);
       c += vec3(.18,.075,.34)*(1.-nearWater);
       c += lime*(.12*warp.y+.49*foam*current+.08*swirl)*nearWater*(.43+.72*bank);
-      c += lime*spread*(.63+.72*crest);
+      // Broken foam rings and gas bubbles cling to the outfalls.
+      vec2 cell = fract(p*8.+warp*.6)-.5;
+      float bubble = 1.-smoothstep(.018,.07,abs(length(cell)-.27*current));
+      c += lime*spread*(.47+.68*crest);
+      c += vec3(.72,.93,.34)*nearWater*spread*(bubble+.83*foam+pow(crest,8.)*.64);
       float wake = abs(abs(hit.x)-8.58 + .53*(warp.y-.5));
       c += lime * exp(-wake*1.8)*spread*.35;
       c += vec3(.35,.14,.70)*pow(warp.x,4.) + lime*.2*bank*current;
@@ -202,13 +206,25 @@
       origin = -14-i*20;
       const x = side*(i%3 ? 16.2 : 17.5);
       const scale = [1,.87,1.12,.76,1.24,1,.84,1.11][i];
-      const n = lowMemory ? 9 : 16;
+      const n = lowMemory ? 9 : 12;
       stack(x,origin,[[0,7.3],[.23,7.3,acid],[1.55,7.3,black],
         [1.84,7.2,violet],[2,7.1,steel],[2,.01,steel]],n);
       const condenser = i === 1 || i === 4 || i === 7;
       stack(x,origin,condenser ? tank : tower,n,scale,Math.min(scale,1));
       stack(x+side*5.15,origin-3.5,flue,lowMemory ? 6 : 8,.9+(i%3)*.31,.78);
       if (!lowMemory) stack(x+side*5.25,origin+3.1,flue,8,.68+(i%4)*.18,.76);
+      // Horizontal service conduits between stack and flue, plus pressure drums.
+      for (const h of lowMemory ? [7] : [6,8,12]) {
+        const flange = dx => ring(x+side*dx,h*scale,origin-.6*dx,.33,6,Math.PI/2);
+        join(flange(2),flange(5.2),h===8 ? violet : steel,RIBS);
+      }
+      if (!lowMemory) {
+        for (const offset of [-1,1]) {
+          stack(x-side*3.45,origin+offset*4.26,[[2,.94],[2.5,.94,black],
+            [2.68,.96,amber],[6.1,.88,steel,RIBS],[6.45,.93,steel,STRIPES],
+            [6.92,.52,violet],[7,.02,black]],6);
+        }
+      }
       pipe(side,origin+2);
       if (!condenser) vents.push([x,20.5*scale,origin,scale]);
     }
@@ -273,16 +289,20 @@
         if (tag.y > 5.5) {
           // Recessed reaction cells, with heavy ribs and violet bus bars.
           float rib = smoothstep(.25-6.*aa,.34+6.*aa,abs(fract(v.x*16.)-.5));
+          float scan = pow(max(0.,cos(a*3.-clock*1.8)),12.);
           float level = .68 + .055*sin(a*8.+clock);
           float liquid = 1.-smoothstep(level-.03,level,v.y);
           float edge = smoothstep(.0,.2,v.y)*(1.-smoothstep(.7,1.,v.y));
           float gas = valueNoise(vec2(v.x*49.,v.y*8.-clock*.72));
           vec3 core = mix(vec3(.24,.08,.55),vec3(.49,.83,.035),liquid);
-          core *= .46+edge*(.42+.55*gas);
+          core *= .42+edge*(.42+.55*gas+.4*scan);
           core += lime*.62*exp(-abs(v.y-level)*53.);
           c = mix(core,base*(.59+rim),rib);
           c += vec3(.24,.12,.66)*exp(-abs(v.y-.3)*36.);
         } else if (tag.y > 4.5) {
+          float grime = valueNoise(vec2(v.x*61.,point.y*.62));
+          c *= .54+.65*grime;
+          c += vec3(.33,.11,.015)*smoothstep(.63,.91,grime);
           float part = fract(v.x*32.);
           float seam = 1.-smoothstep(.0,.05,min(v.y,1.-v.y));
           float rib = 1.-smoothstep(.04,.19+aa*13.,abs(part-.5));
@@ -314,7 +334,7 @@
           c = mix(vec3(.22,.65,.025),vec3(.96,1.,.52),flow);
         } else if (tag.y > 3.5) {
           float pane = smoothstep(.0,.25,fract(v.x*34.))*step(.13,v.y)*step(v.y,.87);
-          c = mix(c,vec3(1.,.57,.18),pane*(.69+.31*sin(a*13.)));
+          c = mix(c,vec3(1.,.57,.18),pane*(.59+.26*sin(a*13.)+.15*sin(clock*3.+tag.x)));
         }
         c += vec3(.46,.18,.86)*pow(max(0.,cos(a+.29)),12.)*.29;
         c += lime*.21*exp(-v.y*4.)*step(tag.y,.5);
