@@ -3,7 +3,7 @@
   "use strict";
   // wall, sky reflection, neon trim, warm rooms, distance haze, sign light
   const palette = {
-    mid: [0x060e28, 0x455ad8, 0x42daff, 0xffcf99, 0x433c92, 0x985aff],
+    mid: [0x060e28, 0x3961b1, 0x59c8ea, 0xffca89, 0x534997, 0x886ae2],
     frost: [0x0c1d39, 0x75b9ec, 0x84eeff, 0xffda99, 0x5279ac, 0xb499ff],
     aurora: [0x051a24, 0x37c79c, 0x46ffb4, 0xe8f2bd, 0x1d6660, 0x9a78ff],
     acid: [0x170d2c, 0xb9d94a, 0xc6ff3d, 0xd9b4ff, 0x40305c, 0x8d5cff],
@@ -106,10 +106,24 @@
       seed++;
       home = z;
       const y = GROUND;
-      if (style === 4) {
+      if (style === 5) {
+        // A terraced observatory with a cantilevered viewing deck. The
+        // staggered volumes leave a dark recess under each occupied storey.
+        const base=cut(w,d,.18);
+        block(x,z,y,h*.52,base,GLASS,.96);
+        const tilt=Math.sign(x);
+        for (let k=0; k<3; k++) {
+          const cx=x+tilt*k*.13*w, level=y+h*(.52+.14*k);
+          const terrace=box(w*(.96-.21*k),d*(.88-.12*k));
+          block(cx,z,level,h*.14,terrace,GLASS,.97);
+          band(cx,z,level+h*.133,terrace,1.09);
+        }
+        block(x+tilt*w*.27,z,y+h*.94,h*.06,box(w*.24,d*.39),METAL,.7);
+        mast(x+tilt*w*.27,z,y+h,h*.14);
+      } else if (style === 4) {
         // Offset oval terraces taper into a split antenna crown.
-        const oval = Array.from({ length: 10 }, (_, i) => {
-          const a = i * Math.PI / 5;
+        const oval = Array.from({ length: 8 }, (_, i) => {
+          const a = i * Math.PI / 4;
           return [w * .49 * Math.cos(a), d * .5 * Math.sin(a)];
         });
         for (let i = 0; i < 3; i++) {
@@ -177,10 +191,10 @@
       [15.6, -17, 5.6, 5.4, 17, 0],
       [-14.7, -27, 6.4, 5.8, 26, 4],
       [15.9, -37, 6.4, 5, 16, 2],
-      [-15.4, -46, 6, 5.6, 21, 2],
+      [-16.2, -46, 6.6, 6.1, 22, 5],
       [13.8, -56, 6.2, 5.2, 29, 4],
-      [-13.8, -66, 4.6, 5, 17, 3],
-      [14.2, -76, 5, 5, 18, 1],
+      [-14.2, -66, 5.6, 5, 21, 3],
+      [14.2, -76, 5.5, 5, 17, 5],
       [-17.2, -87, 6.4, 5.4, 32, 4],
       [15.4, -97, 5, 5, 23, 0],
       [-14.2, -107, 5.2, 5, 20, 0],
@@ -189,8 +203,8 @@
       [15.2, 16, 5.2, 5, 21, 3],
       [-24, -18, 6.6, 6.4, 28, 3],
       [25, -28, 6.8, 6.2, 30, 4],
-      [-26, -52, 7, 6.4, 33, 0],
-      [24.5, -66, 6.4, 6.4, 31, 2],
+      [-26, -52, 7, 6.4, 30, 5],
+      [26.5, -66, 7, 6.4, 33, 2],
       [-24.5, -80, 6.8, 6.4, 30, 2],
       [26, -92, 6.6, 6.6, 35, 0],
       [-26, -112, 6.6, 6.6, 34, 1],
@@ -301,12 +315,14 @@
           } else if (finish == 2.) {
             // Smooth moon reflection on blue glass above the express line.
             float moon = max(0., dot(reflect(-look,n), normalize(vec3(.28,.42,.86))));
-            c *= .68 + .27 * smoothstep(4.,18.,up);
+            c *= .5 + .37 * smoothstep(6.,21.,up);
+            float sky = clamp(.44+1.5*look.y,0.,1.);
+            c += vec3(.13,.28,.64)*sky*(.21+.35*glass);
             c += vec3(.29,.46,.92) * pow(moon, 18.) * (.22 + .58*glass);
             float horizon = 1. - smoothstep(.0, .44, abs(look.y - .09));
             vec3 sunset = mix(signs, reflection, smoothstep(-.7, .7, look.x + n.x));
-            c += sunset * (.07 + .22*horizon) * (.35 + glass * .65);
-            c += reflection * (.21 * rim + .12 * sheen) + neon * bevel * .22;
+            c += sunset * (.024 + .12*horizon) * (.35 + glass * .65);
+            c += reflection * (.17 * rim + .066 * sheen) + neon * bevel * .14;
             float strip = 1. - smoothstep(.04, .16 + w.y, abs(f.y - .62));
             c += signs * service * (.08 + .36 * strip);
           } else if (finish == 3.) {
