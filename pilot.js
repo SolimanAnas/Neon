@@ -87,10 +87,12 @@
       wins: 0,
       owned: [],
       trail: null,
+      shuffleTrail: false,
       paints: [],
       paint: null,
       wrecks: [],
       wreck: null,
+      shuffleWreck: false,
       badge: null,
       streak: { day: 0, days: 0, best: 0 },
     };
@@ -136,6 +138,7 @@
               (id) => Array.isArray(saved?.owned) && saved.owned.includes(id),
             );
             data.trail = data.owned.includes(saved?.trail) ? saved.trail : null;
+            data.shuffleTrail = saved?.shuffleTrail === true;
             data.paints = Object.keys(paints).filter(
               (id) => Array.isArray(saved?.paints) && saved.paints.includes(id),
             );
@@ -146,6 +149,7 @@
               (id) => Array.isArray(saved?.wrecks) && saved.wrecks.includes(id),
             );
             data.wreck = data.wrecks.includes(saved?.wreck) ? saved.wreck : null;
+            data.shuffleWreck = saved?.shuffleWreck === true;
             // Older saves recorded balance and permanent purchases, not earnings.
             const spent = [...data.owned.map(id => trails[id][3]),
               ...data.paints.map(id => paints[id][1] || 0),
@@ -362,6 +366,7 @@
         const purchased = id !== null && !data.owned.includes(id);
         if (purchased && (!allowPurchase || !buyTrail(id))) return false;
         data.trail = id;
+        data.shuffleTrail = false;
         save();
         if (purchased) onPurchase?.();
         return true;
@@ -393,10 +398,32 @@
           data.wrecks.push(id);
         }
         data.wreck = id;
+        data.shuffleWreck = false;
         save();
         if (purchased) onPurchase?.();
         return true;
       });
+    }
+    // Shuffle is a preference, not an item purchase. Keep manual selections
+    // and resolve an owned-only cosmetic snapshot at the start of each run.
+    function setShuffle(slot, enabled) {
+      if (slot !== "trail" && slot !== "wreck") return false;
+      return change(() => {
+        data[slot === "trail" ? "shuffleTrail" : "shuffleWreck"] = enabled === true;
+        save();
+        return true;
+      });
+    }
+    function runEffects(previous = {}, random = Math.random) {
+      const pick = (owned, last) => {
+        const all = [null, ...owned];
+        const choices = all.length > 1 ? all.filter(id => id !== last) : all;
+        return choices[Math.min(choices.length - 1, Math.max(0, Math.floor(random() * choices.length)))];
+      };
+      return {
+        trail: data.shuffleTrail ? pick(data.owned, previous.trail) : data.trail,
+        wreck: data.shuffleWreck ? pick(data.wrecks, previous.wreck) : data.wreck,
+      };
     }
     function wear(id) {
       return change(() => {
@@ -409,6 +436,8 @@
       ownsPaint,
       equipPaint,
       equipWreck,
+      setShuffle,
+      runEffects,
       playDaily,
       streak,
       wear,

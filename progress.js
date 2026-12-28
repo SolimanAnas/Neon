@@ -45,6 +45,7 @@
         data[field] === undefined || count(data[field])) &&
         (data.gemsEarned === undefined || (count(data.gemsEarned) && data.gemsEarned >= (data.gems || 0))) &&
         (data.earningsEstimated === undefined || typeof data.earningsEstimated === "boolean") &&
+        ["shuffleTrail", "shuffleWreck"].every(field => data[field] === undefined || typeof data[field] === "boolean") &&
         ["owned", "paints", "wrecks"].every((field) => data[field] === undefined ||
           (Array.isArray(data[field]) && data[field].every((value) => typeof value === "string"))) &&
         ["trail", "paint", "wreck", "badge"].every((field) => data[field] == null || typeof data[field] === "string") &&

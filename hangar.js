@@ -81,8 +81,16 @@ window.NeonHangar = function (pilot, ships, loadout) {
       .join("");
   }
 
+  function shuffleControls() {
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c5 0 7-12 12-12h3m-4-4 4 4-4 4"/></svg>';
+    return '<div class="shuffle-controls">' +
+      [["trail", "Exhaust shuffle", pilot.data.shuffleTrail], ["wreck", "Crash shuffle", pilot.data.shuffleWreck]]
+        .map(([slot, label, on]) => `<button class="shuffle-toggle" data-shuffle="${slot}" aria-pressed="${on}">
+          ${icon}<span><strong>${label}</strong><small>${on ? "On · owned only" : "Off · manual"}</small></span></button>`).join("") +
+      '</div>';
+  }
   function engines() {
-    const active = pilot.data.trail;
+    const active = pilot.data.shuffleTrail ? undefined : pilot.data.trail;
     const base = loadout.vaultTrail() || "Theme";
     const shapes = {
       solar: "M4 19Q27 -6 90 19Q40 11 29 24L40 30Z",
@@ -109,8 +117,8 @@ window.NeonHangar = function (pilot, ships, loadout) {
         </svg><strong>${title}</strong><small>${action}</small></button>`;
     };
     return (
-      "<h3>Exhaust</h3>" +
-      row("", base, "#a8ecff", true, 0, !active) +
+      shuffleControls() + "<h3>Exhaust</h3>" +
+      row("", base, "#a8ecff", true, 0, active === null) +
       Object.entries(trails)
         .map(([id, [title, color, , price]]) =>
           row(
@@ -128,7 +136,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
     );
   }
   function crashes() {
-    const active = pilot.data.wreck;
+    const active = pilot.data.shuffleWreck ? undefined : pilot.data.wreck;
     const shapes = {
       "": "M8 28 24 20 28 30ZM32 8 42 6 38 18ZM44 24 60 20 56 32ZM64 8 78 12 68 18ZM80 24 94 22 88 32Z",
       pixels: "M44 14H56V26H44ZM30 4H38V12H30ZM62 4H70V12H62ZM26 26H34V34H26ZM66 26H74V34H66ZM12 14H18V20H12ZM82 14H88V20H82Z",
@@ -137,7 +145,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
     };
     return Object.entries({ "": ["Break-up", 0, "#ffb14a"], ...wrecks })
       .map(([id, [title, price, color]]) => {
-        const selected = (active || "") === id;
+        const selected = active === (id || null);
         const owned = !id || pilot.data.wrecks.includes(id);
         return `<button data-wreck="${id}" style="--jet:${color}" aria-pressed="${selected}"
         ${!owned && price > pilot.data.gems ? "disabled" : ""}>
@@ -223,7 +231,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
       paints: "Paints fit every ship. Earn them with gems, ranks or a Daily streak.",
       badges: "Your badge appears on the picture you send to friends.",
       engines:
-        "Spend saved gems to unlock an effect for good. Preview effects on your ship.",
+        "Shuffle owned effects each run, or pick a favorite.",
       goals: "Rewards are automatic. Missions follow your device’s local time.",
     }[tab];
   }
@@ -262,7 +270,19 @@ window.NeonHangar = function (pilot, ships, loadout) {
   content.onclick = async (event) => {
     const b = event.target.closest("button");
     if (!b || b.disabled || buying) return;
-    const { ship, engine, paint, wreck, badge } = b.dataset;
+    const { ship, engine, paint, wreck, badge, shuffle } = b.dataset;
+    if (shuffle) {
+      buying = true;
+      try {
+        const enabled = shuffle === "trail" ? pilot.data.shuffleTrail : pilot.data.shuffleWreck;
+        await pilot.setShuffle(shuffle, !enabled);
+      } finally { buying = false; }
+      render();
+      content.querySelectorAll("[data-shuffle]").forEach(control => {
+        if (control.dataset.shuffle === shuffle) control.focus({ preventScroll: true });
+      });
+      return;
+    }
     if (ship) loadout.pick(ship);
     else if (badge) await pilot.wear(badge);
     else if ([engine, paint, wreck].some((id) => id !== undefined)) {

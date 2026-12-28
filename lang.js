@@ -71,6 +71,9 @@
     "Follow the White Rabbit through a violet ring.": "اتبع الأرنب الأبيض عبر الحلقة البنفسجية.",
     "Equip": "استخدام", "Equipped": "مستخدَم", "Unequip": "إلغاء",
     // Hangar
+    "Exhaust shuffle": "عادم عشوائي", "Crash shuffle": "تحطم عشوائي",
+    "On · owned only": "مفعّل · المتاح فقط", "Off · manual": "متوقف · يدوي",
+    "Shuffle owned effects each run, or pick a favorite.": "بدّل مؤثراتك المتاحة عشوائيًا كل جولة، أو اختر مؤثرك المفضل.",
     "Pilot hangar": "مرآب الطيار", "Close Hangar": "إغلاق المرآب", "Pilot sections": "أقسام الطيار",
     "Ships": "السفن", "Paint": "الطلاء", "Effects": "المؤثرات", "Badges": "الشارات", "Badge": "شارة",
     "Exhaust": "العادم", "Crash": "التحطم", "Buy": "شراء", "gems": "جواهر", "Theme colours": "ألوان العالم",

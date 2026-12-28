@@ -549,3 +549,26 @@ html:has(#over:not(.hide)) {
   #over .tab { flex-direction: row; justify-content: center; font-size: 12px; padding: 4px; }
   #over .tab svg { width: 18px; height: 18px; flex: none; }
 }
+
+/* Independent cosmetic shuffle controls; never consume gems. */
+#gearList .shuffle-controls {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#gearList .shuffle-toggle {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 7px;
+  text-align: start;
+  min-height: 48px;
+  padding: 6px 8px;
+}
+#gearList .shuffle-toggle svg {
+  width: 22px; height: 22px; flex: 0 0 22px;
+  fill: none; stroke: #86edff; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+#gearList .shuffle-toggle strong { font-size: 12px; }
+#gearList .shuffle-toggle small { font-size: 10.5px; }

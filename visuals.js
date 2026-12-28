@@ -103,11 +103,25 @@ window.NeonRailVisuals = (() => {
           jet = uv;
           float t = uv.y;
           float outer = abs(position.x);
-          float run = t * (.72 + 1.43 * thrust) * (1. - outer*.27);
           float center = position.x * width;
           float spread = (.048 + .015*thrust - outer*.011) * (1.-(.46-.14*thrust)*t);
-          vec3 pos = vec3(center + uv.x*spread, position.y, position.z+run);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos,1.);
+          // Project the ship's rear axis once per ribbon so that a wide,
+          // near-camera plume cannot fan sideways as its depth approaches
+          // the camera. The root stays attached to each physical nozzle.
+          vec4 root = modelViewMatrix * vec4(center,position.y,position.z,1.);
+          vec4 axisRoot = modelViewMatrix * vec4(0.,position.y,position.z,1.);
+          vec4 rear = modelViewMatrix * vec4(0.,0.,1.,0.);
+          float maxRun = max(0.,min(-root.z,-axisRoot.z)-.42)/max(.001,rear.z);
+          float run = t*min((.72+1.43*thrust)*(1.-outer*.27),maxRun);
+          vec4 tip = projectionMatrix * (root + rear*run);
+          vec4 nozzle = projectionMatrix * root;
+          vec4 axisStart = projectionMatrix * axisRoot;
+          vec4 axisTip = projectionMatrix * (axisRoot + rear*run);
+          vec4 edge = projectionMatrix * (modelViewMatrix * vec4(center+uv.x*spread,position.y,position.z,1.));
+          vec2 direction = axisTip.xy/axisTip.w-axisStart.xy/axisStart.w;
+          vec2 ribbonWidth = edge.xy/edge.w-nozzle.xy/nozzle.w;
+          vec2 screen = nozzle.xy/nozzle.w+direction+ribbonWidth;
+          gl_Position = vec4(screen*tip.w,tip.z,tip.w);
         }`,
       fragmentShader: `
         uniform vec3 tint;
