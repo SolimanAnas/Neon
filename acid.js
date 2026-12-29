@@ -3,7 +3,8 @@
 (function (root) {
   "use strict";
   const LOOP = 160,
-    LEVEL = -5;
+    LEVEL = -5,
+    HAZE = [-104, -76];
 
   function noiseMap(THREE) {
     let seed = 771;
@@ -153,7 +154,8 @@
       WINDOWS = 4,
       SHELL = 5,
       CORE = 6;
-    const vents = [],
+    const runs = [],
+      vents = [],
       flares = [];
     function ring(x, y, z, r, n, turn = 0) {
       return Array.from({ length: n }, (_, i) => {
@@ -280,6 +282,7 @@
     for (let i = 0; i < 8; i++) {
       const side = i % 2 ? 1 : -1;
       origin = -14 - i * 20;
+      const start = pos.length / 3;
       const x = side * (i % 3 ? 16.2 : 17.5);
       const scale = [1, 0.87, 1.12, 0.76, 1.24, 1, 0.84, 1.11][i];
       const n = lowMemory ? 7 : 11;
@@ -382,7 +385,9 @@
       );
       pipe(side, origin + 2);
       if (!condenser) vents.push([x, 20.5 * scale, origin, scale]);
+      runs.push({ home: origin, start, count: pos.length / 3 - start });
     }
+    const fixedStart = pos.length / 3;
     {
       const x = -16,
         z = -126,
@@ -474,6 +479,7 @@
       }
     }
     const end = pos.length / 3;
+    runs.push({ fixed: true, start: fixedStart, count: end - fixedStart });
     for (const [x, y, z, s] of vents) {
       // The plume shader is zero outside this outline, so don't rasterise there.
       for (const [u, v] of [
@@ -522,11 +528,34 @@
     mesh.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     mesh.setAttribute("tint", new THREE.Float32BufferAttribute(tint, 3));
     mesh.setAttribute("plant", new THREE.Float32BufferAttribute(params, 2));
-    // Solid plants, then the hazy ones: depth first so walls never show through.
-    for (const layer of lowMemory ? [0] : [0, 1, 2])
-      mesh.addGroup(0, end, layer);
-    mesh.addGroup(end, pos.length / 3 - end, lowMemory ? 1 : 3);
-    return mesh;
+    const show = layers(mesh, runs, [end, pos.length / 3 - end, 3]);
+    show(0);
+    return { mesh, show };
+  }
+
+  // Each plant is one run of vertices. Send the GPU only those in view, and
+  // give the extra depth and blend passes only to the few still in the haze.
+  function layers(geometry, runs, tail) {
+    const spans = [[], []];
+    return (travel) => {
+      for (const span of spans) span.length = 0;
+      for (const { home, start, count, fixed } of runs) {
+        const z = fixed
+          ? 0
+          : ((((home + travel + 122) % LOOP) + LOOP) % LOOP) - 122;
+        if (z <= HAZE[0] || z > 20) continue;
+        const span = spans[z < HAZE[1] ? 1 : 0];
+        const last = span[span.length - 1];
+        if (last && last[0] + last[1] === start) last[1] += count;
+        else span.push([start, count]);
+      }
+      geometry.clearGroups();
+      for (const [start, count] of spans[0]) geometry.addGroup(start, count, 0);
+      for (const layer of [1, 2])
+        for (const [start, count] of spans[1])
+          geometry.addGroup(start, count, layer);
+      if (tail) geometry.addGroup(...tail);
+    };
   }
 
   const vertex = `
@@ -546,27 +575,19 @@
         tag.y -= 10.;
         point.y += ${LEVEL.toFixed(1)};
         gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
-        #ifdef HAZE
-          gl_Position = vec4(2.,2.,2.,1.);
-        #endif
         // Only the mist reads point.x and point.z: the far dome sits in less.
         point.xz *= .45;
         return;
       }
       // Structures keep their full size and clear the haze as they approach.
       float home = mod(plant.x + travel + 122.,${LOOP}.0) - 122.;
-      haze = smoothstep(-104.,-76.,home);
+      haze = smoothstep(${HAZE.map((z) => z.toFixed(1))},home);
       point.z += home - plant.x;
       point.y += ${LEVEL.toFixed(1)};
       gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
-      #if defined(VAPOUR) || defined(DITHER_HAZE)
-        bool drawn = haze > 0.;
-      #elif defined(HAZE)
-        bool drawn = haze > 0. && haze < 1.;
-      #else
-        bool drawn = haze == 1.;
+      #ifdef VAPOUR
+        if (haze == 0.) gl_Position = vec4(2.,2.,2.,1.);
       #endif
-      if (!drawn) gl_Position = vec4(2.,2.,2.,1.);
     }`;
   const fragment =
     common +
@@ -644,19 +665,7 @@
         c += vec3(.43,.29,.18)*pow(max(0.,cos(a+.29)),12.)*.29;
         c += lime*.21*exp(-v.y*4.)*step(tag.y,.5);
         c += lime * .31 * exp(-max(0.,point.y-(${LEVEL.toFixed(1)}))*.86);
-        #ifdef DITHER_HAZE
-        // Screen-door fade: the compact path writes depth and color together.
-        // All surfaces share the same four-by-four mask, avoiding see-through walls.
-        vec2 pixel = floor(gl_FragCoord.xy);
-        vec2 lo = mod(pixel,2.);
-        vec2 hi = mod(floor(pixel*.5),2.);
-        float threshold = (4.*mod(2.*lo.x+3.*lo.y,4.) +
-          mod(2.*hi.x+3.*hi.y,4.)+.5)/16.;
-        if (haze <= threshold) discard;
-        gl_FragColor = vec4(mix(c,mist,fog*.9),1.);
-        #else
         gl_FragColor = vec4(mix(c,mist,fog*.9),haze);
-        #endif
       #endif
     }`;
 
@@ -695,19 +704,14 @@
     };
     const hazy = {
       ...shell,
-      defines: { ...defines, HAZE: 1 },
       transparent: true,
     };
-    const plant = new THREE.Mesh(refinery(THREE, lowMemory), [
-      new THREE.ShaderMaterial(
-        lowMemory ? { ...shell, defines: { ...defines, DITHER_HAZE: 1 } } : shell,
-      ),
-      ...(lowMemory
-        ? []
-        : [
-            new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
-            new THREE.ShaderMaterial(hazy),
-          ]),
+    const { mesh, show } = refinery(THREE, lowMemory);
+    // Depth first, so walls never show through a plant in the haze.
+    const plant = new THREE.Mesh(mesh, [
+      new THREE.ShaderMaterial(shell),
+      new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
+      new THREE.ShaderMaterial(hazy),
       new THREE.ShaderMaterial({
         ...shell,
         defines: { ...defines, VAPOUR: 1 },
@@ -722,6 +726,7 @@
       group,
       update(dt, dz, calm) {
         travel.value = (travel.value + dz) % LOOP;
+        if (dz) show(travel.value);
         if (!calm) clock.value += dt;
       },
     };

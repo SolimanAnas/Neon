@@ -2,7 +2,8 @@
 (function (root) {
   "use strict";
   const WATER = -3.6,
-    LOOP = 160;
+    LOOP = 160,
+    HAZE = [-94, -68];
   const waves = `
     uniform sampler2D field;
     uniform float clock;
@@ -64,6 +65,31 @@
       }
       gl_FragColor = vec4(color,1.);
     }`;
+
+  // Each island is one run of vertices. Send the GPU only those in view, and
+  // give the extra depth and blend passes only to the few still in the haze.
+  function layers(geometry, runs, tail) {
+    const spans = [[], []];
+    return (travel) => {
+      for (const span of spans) span.length = 0;
+      for (const { home, start, count, fixed } of runs) {
+        const z = fixed
+          ? 0
+          : ((((home + travel + 122) % LOOP) + LOOP) % LOOP) - 122;
+        if (z <= HAZE[0] || z > 20) continue;
+        const span = spans[z < HAZE[1] ? 1 : 0];
+        const last = span[span.length - 1];
+        if (last && last[0] + last[1] === start) last[1] += count;
+        else span.push([start, count]);
+      }
+      geometry.clearGroups();
+      for (const [start, count] of spans[0]) geometry.addGroup(start, count, 0);
+      for (const layer of [1, 2])
+        for (const [start, count] of spans[1])
+          geometry.addGroup(start, count, layer);
+      if (tail) geometry.addGroup(...tail);
+    };
+  }
 
   function make(THREE, { lowMemory }) {
     const group = new THREE.Group();
@@ -483,6 +509,7 @@
         if (!lowMemory) cabin(x + Math.sign(x) * 1.45, y, z + 1.83, 0.72);
       }
     }
+    const runs = [{ fixed: true, start: 0, count: positions.length / 3 }];
     for (const [x, z, r, h, station] of [
       [-16, -21, 7, 1.7],
       [17, -36, 8, 1.8],
@@ -492,8 +519,11 @@
       [15, -116, 6, 2.6, true],
       [-16, -135, 7, 1.8],
       [14, -152, 6, 1.9],
-    ])
+    ]) {
+      const start = positions.length / 3;
       island(x, z, r, h, station);
+      runs.push({ home: z, start, count: positions.length / 3 - start });
+    }
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute(
@@ -502,14 +532,13 @@
     );
     geo.setAttribute("tint", new THREE.Float32BufferAttribute(colors, 3));
     geo.setAttribute("home", new THREE.Float32BufferAttribute(origins, 1));
-    for (const layer of lowMemory ? [0] : [0, 1, 2])
-      geo.addGroup(0, positions.length / 3, layer);
+    const show = layers(geo, runs);
+    show(0);
     for (const reflected of [false, true]) {
-      const mirror = reflected ? { MIRROR: 1 } : {};
       const solid = {
         uniforms,
         side: THREE.DoubleSide,
-        defines: lowMemory ? { ...mirror, DITHER_HAZE: 1 } : mirror,
+        defines: reflected ? { MIRROR: 1 } : {},
         vertexShader: `
           attribute vec3 tint;
           attribute float home;
@@ -522,7 +551,7 @@
             if (home != 0.) {
               float z = mod(home+travel+122.,${LOOP}.0)-122.;
               point.z += z-home;
-              haze = smoothstep(-94.,-68.,z);
+              haze = smoothstep(${HAZE.map((z) => z.toFixed(1))},z);
             }
             color = tint;
             eye = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);
@@ -531,14 +560,6 @@
             #endif
             point.y += ${WATER};
             gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
-            #if defined(DITHER_HAZE)
-              bool drawn = haze > 0.;
-            #elif defined(HAZE)
-              bool drawn = haze > 0. && haze < 1.;
-            #else
-              bool drawn = haze == 1.;
-            #endif
-            if (!drawn) gl_Position = vec4(2.,2.,2.,1.);
           }`,
         fragmentShader:
           waves +
@@ -565,35 +586,18 @@
               c = mix(trough,c,(.84-.33*chop+.29*n)*(1.-.92*broken));
               c += vec3(.015,.072,.079)*chop + vec3(.07,.30,.34)*smoothstep(.34,.66,n);
             #endif
-            #ifdef DITHER_HAZE
-            // Screen-door fade: the compact path writes depth and color together.
-            // All surfaces share the same four-by-four mask, avoiding see-through walls.
-            vec2 pixel = floor(gl_FragCoord.xy);
-            vec2 lo = mod(pixel,2.);
-            vec2 hi = mod(floor(pixel*.5),2.);
-            float threshold = (4.*mod(2.*lo.x+3.*lo.y,4.) +
-              mod(2.*hi.x+3.*hi.y,4.)+.5)/16.;
-            if (haze <= threshold) discard;
-            gl_FragColor = vec4(c,1.);
-            #else
             gl_FragColor = vec4(c,haze);
-            #endif
           }`,
       };
       // Depth first, so nothing shows through an island in the mist.
       const hazy = {
         ...solid,
-        defines: { ...mirror, HAZE: 1 },
         transparent: true,
       };
       const shore = new THREE.Mesh(geo, [
         new THREE.ShaderMaterial(solid),
-        ...(lowMemory
-          ? []
-          : [
-              new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
-              new THREE.ShaderMaterial(hazy),
-            ]),
+        new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
+        new THREE.ShaderMaterial(hazy),
       ]);
       shore.renderOrder = -1;
       shore.frustumCulled = false;
@@ -620,7 +624,7 @@
         void main(){
           float z = mod(home+travel+122.,${LOOP}.0)-122.;
           v = uv;
-          gain = smoothstep(-94.,-68.,z);
+          gain = smoothstep(${HAZE.map((z) => z.toFixed(1))},z);
           vec3 p = position + vec3(0.,${WATER},z-home);
           if (uv.x>2.) p.x += (uv.x-4.)*7.;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
@@ -651,6 +655,7 @@
       update(dt, dz, calm) {
         if (!calm) clock.value += dt;
         travel.value = (travel.value + dz) % LOOP;
+        if (dz) show(travel.value);
       },
     };
   }

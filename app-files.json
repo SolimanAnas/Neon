@@ -1,9 +1,9 @@
 {
-  "version": 104,
+  "version": 105,
   "minApp": 3,
-  "id": "64352f65",
+  "id": "bd6bfc76",
   "files": {
-    "acid.js": ["0b73f7aabd5fafcd15e82fe55863264605858b25220bfd12147f6f246bae4a6e",25176],
+    "acid.js": ["595a3567a7dfa63fc953c146692928a3763336dc854e1d21c7296df635a03510",25493],
     "app-update.js": ["4d601022d3eddc383d06049ea3f6f74e7fd5d31da3d65147ab666a1a93e211c6",10964],
     "art.js": ["acd47b33b4e3458ed0c4eee82af179f24f95915d19d0509f49a6e76a3c8171f7",8815],
     "assets/audio/sounds.mp3": ["b2f15c472eedac88b44844b6bc3d897cf2fa31644e4759bbe35944b4eb9c9eb9",397081],
@@ -62,7 +62,7 @@
     "assets/ui/wordmark.svg": ["a9805054de7a8609616ef5fe3904dcd31b2eb98b0225e19b0057c161fadff654",1249],
     "assets/ui/worlds.webp": ["df58f648c47a311835b78712ea14b71138d7dc3b4c6e7377c03aff11a0ae014a",82222],
     "atlantis.js": ["d59ef3a095e9fd256987741a600ba7f0c01ec4b1b617da6faf830d100d4ffc51",27985],
-    "aurora.js": ["1e05bf4796ea8d6ff597beb79ac215dcfb9d332d146e23adb72bbb5e61f44992",21809],
+    "aurora.js": ["12bedeb6fd0faa3b767a1e671750b80c7fb82a5e1f5d052d32e7908a64776c59",22025],
     "badges.js": ["c5fa2f5e714e1205d9dcf2004d2d99af7e25ca327b530fe85530f66323fa1180",3168],
     "boost.js": ["6493c9b8b1bd292668760577a9d5213b537d3351b69dfd4b43c3e7d7dce50b59",10390],
     "challenge.js": ["1e73cf1c5f2f133b5545fba2bca6fe6f52354a4e1017cbe1beb6e49d9fa46d40",7905],

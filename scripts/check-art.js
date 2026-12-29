@@ -568,17 +568,10 @@ for (const lowMemory of [false, true]) {
 
 // Streamed scenery may only fade in at full size. Growing it out of the
 // ground, or bringing it through a fixed landmark, reads as a pop-up.
-function emerges(mesh, name, origin, fixed, lowMemory) {
+function emerges(mesh, name, origin, fixed, travelTo, streamed = () => true) {
   const { position } = mesh.geometry.attributes;
   const [solid, depth, hazy] = mesh.material;
-  assert(!solid.transparent && solid.depthWrite);
-  if (lowMemory) {
-    assert.equal(solid.defines.DITHER_HAZE, 1);
-    assert(solid.fragmentShader.includes("if (haze <= threshold) discard"));
-  } else {
-    assert(!solid.defines.DITHER_HAZE);
-    assert(hazy.transparent && depth.transparent && !depth.colorWrite);
-  }
+  assert(!solid.transparent && hazy.transparent && depth.transparent && !depth.colorWrite);
   const source = solid.vertexShader;
   assert(!/point\.[xyz]+ (\*=|= point\.[xyz]+ \*)[^;]*smoothstep/.test(source), name + " scenery changes size");
   const start = Number(source.match(/haze = smoothstep\((-[\d.]+),/)[1]);
@@ -586,6 +579,22 @@ function emerges(mesh, name, origin, fixed, lowMemory) {
   for (let i = 0; i < position.count; i++) {
     if (fixed(i)) front = Math.max(front, position.getZ(i));
     else back = Math.min(back, position.getZ(i) - origin(i));
+  }
+  // At every point of the loop each piece in view is drawn exactly once, and
+  // only pieces in the haze take the extra passes.
+  const full = Number(source.match(/haze = smoothstep\(-[\d.]+,(-[\d.]+),/)[1]);
+  for (let travel = 0; travel < 160; travel += 5) {
+    travelTo(travel);
+    const drawn = [0, 1, 2].map(() => new Uint8Array(position.count));
+    for (const { start: from, count, materialIndex } of mesh.geometry.groups)
+      if (materialIndex < 3)
+        for (let i = from; i < from + count; i++) drawn[materialIndex][i]++;
+    for (let i = 0; i < position.count; i++) {
+      const z = fixed(i) ? 0 : (((origin(i) + travel + 122) % 160) + 160) % 160 - 122;
+      if (z > 12 || !streamed(i)) continue;
+      const hazy = z > start && z < full ? 1 : 0;
+      assert.deepEqual([drawn[0][i], drawn[1][i], drawn[2][i]], [z >= full ? 1 : 0, hazy, hazy]);
+    }
   }
   assert(front < start + back, name + " scenery emerges inside a landmark");
 }
@@ -618,12 +627,9 @@ for (const lowMemory of [false, true]) {
     if (home.getX(i) === 0) assert(position.getZ(i) < -75, "distant ridge in the course");
     else assert(Math.abs(position.getX(i)) > 7, "island inside the flight corridor");
   }
-  assert.equal(land.material.length, lowMemory ? 1 : 3);
-  assert.equal(mirror.material.length, land.material.length);
-  assert.equal(land.geometry.groups.length, land.material.length);
-  for (const layer of land.geometry.groups)
-    assert.deepEqual([layer.start, layer.count], [0, position.count]);
-  emerges(land, "Aurora", (i) => home.getX(i), (i) => home.getX(i) === 0, lowMemory);
+  emerges(land, "Aurora", (i) => home.getX(i), (i) => home.getX(i) === 0,
+    (at) => fjord.update(0, at - travel.value, true));
+  fjord.update(0, -travel.value, true);
   fjord.update(.25, aurora.LOOP + 2, false);
   assert.equal(travel.value, 2);
   fjord.update(.4, 3, true);
@@ -640,17 +646,14 @@ for (const lowMemory of [false, true]) {
   const [sky, plant] = world.group.children;
   assert.equal(world.group.children.length, 2);
   const { position, plant: tag } = plant.geometry.attributes;
-  const [solid, ...layers] = plant.geometry.groups;
-  const vapour = layers.pop();
-  assert.equal(plant.geometry.groups.length, lowMemory ? 2 : 4);
-  assert.equal(plant.material.length, plant.geometry.groups.length);
-  for (const layer of layers)
-    assert.deepEqual([layer.start, layer.count], [solid.start, solid.count]);
-  emerges(plant, "Acid", (i) => tag.getX(i), (i) => tag.getY(i) > 9.5, lowMemory);
-  assert.equal(solid.count, vapour.start);
-  assert.equal(solid.count + vapour.count, position.count);
+  const { clock, travel } = sky.material.uniforms;
+  const vapour = plant.geometry.groups.find((group) => group.materialIndex === 3);
+  assert.equal(vapour.start + vapour.count, position.count);
+  emerges(plant, "Acid", (i) => tag.getX(i), (i) => tag.getY(i) > 9.5,
+    (at) => world.update(0, at - travel.value, true), (i) => i < vapour.start);
+  world.update(0, -travel.value, true);
   assert.equal(plant.material[vapour.materialIndex].depthWrite, false);
-  assert.equal(plant.material[solid.materialIndex].depthWrite, true);
+  assert.equal(plant.material[0].depthWrite, true);
   assert(position.count / 3 < (lowMemory ? 5100 : 9600));
   for (const attr of Object.values(plant.geometry.attributes)) {
     assert(attr.array.every(Number.isFinite));
@@ -665,7 +668,6 @@ for (const lowMemory of [false, true]) {
   assert.equal(assemblies.size, 9, "eight moving plants and the fixed dome");
   for (let i = 0; i < position.count; i++)
     if (tag.getY(i) >= 10) assert(position.getZ(i) < -90, "the fixed dome stays far behind the gate");
-  const { clock, travel } = sky.material.uniforms;
   for (const material of plant.material) {
     assert.equal(material.uniforms.clock, clock);
     assert.equal(material.uniforms.travel, travel);
