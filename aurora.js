@@ -1,7 +1,8 @@
 // The fjord uses one sky/water shader and two views of one shoreline mesh.
 (function (root) {
   "use strict";
-  const WATER = -3.6, LOOP = 160;
+  const WATER = -3.6,
+    LOOP = 160;
   const waves = `
     uniform sampler2D field;
     uniform float clock;
@@ -14,7 +15,9 @@
       return n * smoothstep(.025,.25,h);
     }`;
 
-  const backdrop = waves + `
+  const backdrop =
+    waves +
+    `
     varying vec3 ray, eye;
     // The bright green lower rim fans into blue and violet at altitude.
     vec3 veil(float a, float h, float phase) {
@@ -72,9 +75,9 @@
     const samples = new Uint8Array(256 * 256 * 4);
     for (let i = 0; i < samples.length; i += 4) {
       samples[i] = 255 * random();
-      samples[i+1] = random() > .997 ? 255 : 0;
-      samples[i+2] = random() > .995 ? 255 : 0;
-      samples[i+3] = 255;
+      samples[i + 1] = random() > 0.997 ? 255 : 0;
+      samples[i + 2] = random() > 0.995 ? 255 : 0;
+      samples[i + 3] = 255;
     }
     const field = new THREE.DataTexture(samples, 256, 256);
     field.wrapS = field.wrapT = THREE.RepeatWrapping;
@@ -82,12 +85,16 @@
     field.minFilter = THREE.LinearMipmapLinearFilter;
     field.generateMipmaps = true;
     field.needsUpdate = true;
-    const clock = { value: 0 }, travel = { value: 0 };
+    const clock = { value: 0 },
+      travel = { value: 0 };
     const uniforms = { clock, travel, field: { value: field } };
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(135, 20, 12),
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(135, 20, 12),
       new THREE.ShaderMaterial({
-        uniforms, defines: lowMemory ? { COMPACT: 1 } : {},
-        side: THREE.BackSide, depthWrite: false,
+        uniforms,
+        defines: lowMemory ? { COMPACT: 1 } : {},
+        side: THREE.BackSide,
+        depthWrite: false,
         vertexShader: `
           varying vec3 ray, eye;
           void main() {
@@ -97,221 +104,425 @@
             gl_Position.z = gl_Position.w;
           }`,
         fragmentShader: backdrop,
-      }));
+      }),
+    );
     sky.renderOrder = 2;
     group.add(sky);
 
     // All heights are relative to the waterline. A whole island shares one
     // origin so its cabins, trees and shore cross the loop seam together.
-    const positions = [], colors = [], origins = [];
-    const lamps = [], lampUV = [], lampHome = [];
-    function glow(x,y,z,size) {
-      for (const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]) {
-        lamps.push(x+u*size,y+v*size,z);
-        lampUV.push(u+(size===6 ? 4 : 0),v);
+    const positions = [],
+      colors = [],
+      origins = [];
+    const lamps = [],
+      lampUV = [],
+      lampHome = [];
+    function glow(x, y, z, size) {
+      for (const [u, v] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        lamps.push(x + u * size, y + v * size, z);
+        lampUV.push(u + (size === 6 ? 4 : 0), v);
         lampHome.push(home);
       }
     }
     const tint = new THREE.Color();
     let home = 0;
-    function tri(a,b,c,hex,light = 1) {
+    function tri(a, b, c, hex, light = 1) {
       tint.setHex(hex).multiplyScalar(light);
-      for (const p of [a,b,c]) {
+      for (const p of [a, b, c]) {
         positions.push(...p);
         colors.push(tint.r, tint.g, tint.b);
         origins.push(home);
       }
     }
-    function quad(a,b,c,d,hex,k) {
-      tri(a,b,c,hex,k);
-      tri(a,c,d,hex,k);
+    function quad(a, b, c, d, hex, k) {
+      tri(a, b, c, hex, k);
+      tri(a, c, d, hex, k);
     }
 
     // Two ridgelines enclose a lower pass behind the flight corridor.
-    function range(depth, peaks, dark, bright) {
+    // They stand behind the point where the islands emerge from the mist.
+    function range(depth, scale, peaks, dark, bright) {
       let last;
       for (let i = 1; i < peaks.length; i++) {
-        const [ax,ay] = peaks[i-1], [bx,by] = peaks[i];
-        const n = Math.ceil((bx-ax)/(lowMemory ? 4 : 2));
+        const [ax, ay] = peaks[i - 1].map((n) => n * scale),
+          [bx, by] = peaks[i].map((n) => n * scale);
+        const n = Math.ceil((bx - ax) / (scale * (lowMemory ? 4 : 2)));
         for (let j = i === 1 ? 0 : 1; j <= n; j++) {
-          const t = j/n, x = ax + (bx-ax)*t;
-          const y = ay + (by-ay)*t + random()*1.3;
-          const z = depth + random()*3;
-          const crest = [x,y,z];
-          const shoulder = [x*.96+2.6*Math.sin(x*.23),y*(.50+.39*random()),z+4];
-          const foot = [x*.88,0,depth+10+random()*5 + 4*Math.sin(.17*x)];
+          const t = j / n,
+            x = ax + (bx - ax) * t;
+          const y = ay + (by - ay) * t + random() * 1.3;
+          const z = depth + random() * 3;
+          const crest = [x, y, z];
+          const shoulder = [
+            x * 0.96 + 2.6 * Math.sin(x * 0.23),
+            y * (0.5 + 0.39 * random()),
+            z + 4,
+          ];
+          const foot = [
+            x * 0.88,
+            0,
+            depth + 6 + random() * 4 + 3 * Math.sin(0.17 * x),
+          ];
           if (last) {
-            const [a,b,c] = last;
+            const [a, b, c] = last;
             const sun = x < 0 ? a[1] > y : a[1] < y;
-            tri(a,crest,shoulder,bright,sun ? 1.32 : .53);
-            tri(a,shoulder,b,bright,sun ? .81 : .31);
-            tri(b,shoulder,foot,dark,.7+.72*random());
-            tri(b,foot,c,dark,.54+.47*random());
+            tri(a, crest, shoulder, bright, sun ? 1.32 : 0.53);
+            tri(a, shoulder, b, bright, sun ? 0.81 : 0.31);
+            tri(b, shoulder, foot, dark, 0.7 + 0.72 * random());
+            tri(b, foot, c, dark, 0.54 + 0.47 * random());
           }
           last = [crest, shoulder, foot];
         }
       }
     }
-    range(-119, [[-160,22],[-75,35],[-52,20],[-32,31],[-23,16],[-14,22],
-      [-3,9],[6,13],[10,10],[20,21],[26,18],[35,29],[54,16],[90,33],[160,24]],
-      0x253665,0x87cbe6);
-    range(-97, [[-155,22],[-52,19],[-34,12],[-26,15],[-8,5],[1,4],
-      [18,10],[22,8],[45,19],[78,13],[145,24]],0x091c39,0x215179);
+    range(
+      -134,
+      1.126,
+      [
+        [-160, 22],
+        [-75, 35],
+        [-52, 20],
+        [-32, 31],
+        [-23, 16],
+        [-14, 22],
+        [-3, 9],
+        [6, 13],
+        [10, 10],
+        [20, 21],
+        [26, 18],
+        [35, 29],
+        [54, 16],
+        [90, 33],
+        [160, 24],
+      ],
+      0x253665,
+      0x87cbe6,
+    );
+    range(
+      -116,
+      1.196,
+      [
+        [-155, 22],
+        [-52, 19],
+        [-34, 12],
+        [-26, 15],
+        [-8, 5],
+        [1, 4],
+        [18, 10],
+        [22, 8],
+        [45, 19],
+        [78, 13],
+        [145, 24],
+      ],
+      0x091c39,
+      0x215179,
+    );
 
-    function ring(x,y,z,r,n) {
-      return Array.from({length:n}, (_,i) => {
-        const a = i * Math.PI * 2 / n;
-        return [x + r*Math.cos(a), y, z + r*Math.sin(a)];
+    function ring(x, y, z, r, n) {
+      return Array.from({ length: n }, (_, i) => {
+        const a = (i * Math.PI * 2) / n;
+        return [x + r * Math.cos(a), y, z + r * Math.sin(a)];
       });
     }
-    function band(base,top,hex) {
-      for (let i=0; i<base.length; i++) {
-        const j = (i+1)%base.length;
-        quad(base[i],base[j],top[j],top[i],hex,.72+.28*Math.sin(i*2*Math.PI/base.length));
+    function band(base, top, hex) {
+      for (let i = 0; i < base.length; i++) {
+        const j = (i + 1) % base.length;
+        quad(
+          base[i],
+          base[j],
+          top[j],
+          top[i],
+          hex,
+          0.72 + 0.28 * Math.sin((i * 2 * Math.PI) / base.length),
+        );
       }
     }
     // Overlapping whorls taper towards a single leader. Sink the lowest
     // branch skirt into the turf, and keep the tips uneven around the rim.
-    function fir(x,y,z,h) {
+    function fir(x, y, z, h) {
       const tiers = lowMemory ? 3 : 5;
-      for (let k=0; k<tiers; k++) {
-        const r = h*(.24-.17*k/tiers);
-        const needles = ring(x,y+h*.76*k/tiers,z,r,lowMemory ? 5 : 8);
-        const tip = [x,y+h*(.28+.72*(k+1)/tiers),z];
-        for (let i=0; i<needles.length; i++) {
+      for (let k = 0; k < tiers; k++) {
+        const r = h * (0.24 - (0.17 * k) / tiers);
+        const needles = ring(
+          x,
+          y + (h * 0.76 * k) / tiers,
+          z,
+          r,
+          lowMemory ? 5 : 8,
+        );
+        const tip = [x, y + h * (0.28 + (0.72 * (k + 1)) / tiers), z];
+        for (let i = 0; i < needles.length; i++) {
           const p = needles[i];
-          p[1] += h*(.064*(random()-.6) + .061*(i%2));
-          p[0] += .24*r*(random()-.5);
-          p[2] += .26*r*(random()-.5);
+          p[1] += h * (0.064 * (random() - 0.6) + 0.061 * (i % 2));
+          p[0] += 0.24 * r * (random() - 0.5);
+          p[2] += 0.26 * r * (random() - 0.5);
         }
-        for (let i=0; i<needles.length; i++)
-          tri(needles[i],needles[(i+1)%needles.length],tip,
-            [0x081631,0x09283d,0x094140,0x10605c,0x207975][k], .43+.74*random());
+        for (let i = 0; i < needles.length; i++)
+          tri(
+            needles[i],
+            needles[(i + 1) % needles.length],
+            tip,
+            [0x081631, 0x09283d, 0x094140, 0x10605c, 0x207975][k],
+            0.43 + 0.74 * random(),
+          );
       }
     }
 
     // Timber A-frames face diagonally inwards, with a glazed gable and
     // recessed warm panes under the eaves.
-    function cabin(x,y,z,scale) {
+    function cabin(x, y, z, scale) {
       const side = Math.sign(x);
-      function p(a,b,c) {
-        return [x+scale*(.8*a-.6*side*c),y+b*scale,z+scale*(.6*side*a+.8*c)];
+      function p(a, b, c) {
+        return [
+          x + scale * (0.8 * a - 0.6 * side * c),
+          y + b * scale,
+          z + scale * (0.6 * side * a + 0.8 * c),
+        ];
       }
-      for (const s of [-1,1]) {
-        quad(p(0,3,-1.2),p(0,3,1.6),p(s*1.7,0,1.6),p(s*1.7,0,-1.2),0x214053);
-        quad(p(0,3,1.6),p(0,2.87,1.6),p(s*1.58,0,1.6),p(s*1.7,0,1.6),0xffac54);
+      for (const s of [-1, 1]) {
+        quad(
+          p(0, 3, -1.2),
+          p(0, 3, 1.6),
+          p(s * 1.7, 0, 1.6),
+          p(s * 1.7, 0, -1.2),
+          0x214053,
+        );
+        quad(
+          p(0, 3, 1.6),
+          p(0, 2.87, 1.6),
+          p(s * 1.58, 0, 1.6),
+          p(s * 1.7, 0, 1.6),
+          0xffac54,
+        );
       }
-      tri(p(-1.66,0,1.3),p(1.66,0,1.3),p(0,3,1.3),0x391d32);
-      tri(p(-.74,1.31,1.32),p(.74,1.31,1.32),p(0,2.63,1.32),0xffdf92);
+      tri(p(-1.66, 0, 1.3), p(1.66, 0, 1.3), p(0, 3, 1.3), 0x391d32);
+      tri(
+        p(-0.74, 1.31, 1.32),
+        p(0.74, 1.31, 1.32),
+        p(0, 2.63, 1.32),
+        0xffdf92,
+      );
       // Door, vertical mullions and a timber porch.
-      quad(p(-.05,1.3,1.34),p(.05,1.3,1.34),p(.05,2.6,1.34),p(-.05,2.6,1.34),0x662e2f);
-      for (let i=-2; i<2; i++) {
-        const a = i*.56;
-        quad(p(a, .08,1.32),p(a+.49,.08,1.32),p(a+.49,1.16,1.32),p(a,1.16,1.32),i === 0 ? 0x803831 : 0xff9e4c);
+      quad(
+        p(-0.05, 1.3, 1.34),
+        p(0.05, 1.3, 1.34),
+        p(0.05, 2.6, 1.34),
+        p(-0.05, 2.6, 1.34),
+        0x662e2f,
+      );
+      for (let i = -2; i < 2; i++) {
+        const a = i * 0.56;
+        quad(
+          p(a, 0.08, 1.32),
+          p(a + 0.49, 0.08, 1.32),
+          p(a + 0.49, 1.16, 1.32),
+          p(a, 1.16, 1.32),
+          i === 0 ? 0x803831 : 0xff9e4c,
+        );
       }
-      quad(p(.13,.51,1.34),p(.43,.51,1.34),p(.43,1.,1.34),p(.13,1.,1.34),0xffde90);
-      quad(p(-1.8,.06,1.29),p(1.8,.06,1.29),p(1.8,.06,2.1),p(-1.8,.06,2.1),0xb46141);
-      quad(p(-1.8,.06,2.1),p(1.8,.06,2.1),p(1.8,-.12,2.1),p(-1.8,-.12,2.1),0x552636);
-      glow(...p(0,1.12,1.88),3.4*scale);
+      quad(
+        p(0.13, 0.51, 1.34),
+        p(0.43, 0.51, 1.34),
+        p(0.43, 1, 1.34),
+        p(0.13, 1, 1.34),
+        0xffde90,
+      );
+      quad(
+        p(-1.8, 0.06, 1.29),
+        p(1.8, 0.06, 1.29),
+        p(1.8, 0.06, 2.1),
+        p(-1.8, 0.06, 2.1),
+        0xb46141,
+      );
+      quad(
+        p(-1.8, 0.06, 2.1),
+        p(1.8, 0.06, 2.1),
+        p(1.8, -0.12, 2.1),
+        p(-1.8, -0.12, 2.1),
+        0x552636,
+      );
+      glow(...p(0, 1.12, 1.88), 3.4 * scale);
     }
 
-    function island(x,z,r,y,station) {
+    function island(x, z, r, y, station) {
       home = z;
       const n = lowMemory ? 10 : 16;
-      const base = ring(x,0,z,r,n), ledge = ring(x,.24,z,r*.96,n);
-      const top = ring(x,y,z,r*.76,n);
-      for (let i=0; i<n; i++) {
-        const offset = .78*(random()-.43);
+      const base = ring(x, 0, z, r, n),
+        ledge = ring(x, 0.24, z, r * 0.96, n);
+      const top = ring(x, y, z, r * 0.76, n);
+      for (let i = 0; i < n; i++) {
+        const offset = 0.78 * (random() - 0.43);
         base[i][0] += offset;
-        base[i][2] += (random()-.5)*1.6;
+        base[i][2] += (random() - 0.5) * 1.6;
         ledge[i][0] += offset;
-        ledge[i][1] *= .22+random()*.74;
-        top[i][0] += offset*.6;
+        ledge[i][1] *= 0.22 + random() * 0.74;
+        top[i][0] += offset * 0.6;
       }
-      for (let i=0; i<n; i++) {
-        const j = (i+1)%n;
-        tri(top[i],top[j],[x,y,z],0x0b4141,.7+.3*random());
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        tri(top[i], top[j], [x, y, z], 0x0b4141, 0.7 + 0.3 * random());
       }
-      for (let i=0; i<n; i++) {
-        const j = (i+1)%n;
-        quad(base[i],base[j],ledge[j],ledge[i],0x60ffdf,.39+.56*random());
-        tri(ledge[i],ledge[j],top[j],0x12233c,.45+random());
-        tri(ledge[i],top[j],top[i],0x19405a,.53+random());
-        if (!lowMemory || i%2 === 0) {
-          const rock = [(base[i][0]+top[i][0])*.5,.27+random()*.5,(base[i][2]+top[i][2])*.5];
-          const boulder = ring(rock[0],0,rock[2],.5+random()*.63,5);
-          for (let k=0;k<5;k++) tri(boulder[k],boulder[(k+1)%5],rock,0x306178,.22+random());
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        quad(
+          base[i],
+          base[j],
+          ledge[j],
+          ledge[i],
+          0x60ffdf,
+          0.39 + 0.56 * random(),
+        );
+        tri(ledge[i], ledge[j], top[j], 0x12233c, 0.45 + random());
+        tri(ledge[i], top[j], top[i], 0x19405a, 0.53 + random());
+        if (!lowMemory || i % 2 === 0) {
+          const rock = [
+            (base[i][0] + top[i][0]) * 0.5,
+            0.27 + random() * 0.5,
+            (base[i][2] + top[i][2]) * 0.5,
+          ];
+          const boulder = ring(rock[0], 0, rock[2], 0.5 + random() * 0.63, 5);
+          for (let k = 0; k < 5; k++)
+            tri(
+              boulder[k],
+              boulder[(k + 1) % 5],
+              rock,
+              0x306178,
+              0.22 + random(),
+            );
         }
       }
       const count = lowMemory ? 7 : 12;
-      for (let i=0; i<count; i++) {
-        const angle = .44 + i/count * 5.12;
-        const px = x + Math.sign(x)*r*.58*Math.sin(angle);
-        const pz = z - r*.56*Math.cos(angle);
-        if (pz>z && Math.abs(px)<Math.abs(x)+1.2) continue;
-        const height = 1.85 + 5.5*random();
+      for (let i = 0; i < count; i++) {
+        const angle = 0.44 + (i / count) * 5.12;
+        const px = x + Math.sign(x) * r * 0.58 * Math.sin(angle);
+        const pz = z - r * 0.56 * Math.cos(angle);
+        if (pz > z && Math.abs(px) < Math.abs(x) + 1.2) continue;
+        const height = 1.85 + 5.5 * random();
         // Leave a clearing for the smaller cabin on the outer bank.
-        const clear = !station && !lowMemory && pz > z && Math.abs(px-x)<3.3;
-        fir(clear ? x+Math.sign(x)*r*.63 : px,y,clear ? z+.42 : pz,height);
+        const clear =
+          !station && !lowMemory && pz > z && Math.abs(px - x) < 3.3;
+        fir(
+          clear ? x + Math.sign(x) * r * 0.63 : px,
+          y,
+          clear ? z + 0.42 : pz,
+          height,
+        );
       }
       if (station) {
-        const levels = [[0,1.77],[.54,1.75],[.72,1.48],[2.1,1.4],[3.7,1.26],
-          [5.3,1.16],[6.9,1.03],[8,1],[8.4,1.76],[8.55,1.76],[8.8,1.12],
-          [10.3,1.12],[10.5,1.51],[11.65,.12],[12.62,.06]];
-        const paint = [0x1b2446,0x36c8bd,0x273366,0x8cb7d1,0x293a69,0x8abfd4,0x283569,
-          0x172944,0x54ffe2,0x0d2442,0xffe897,0xff9054,0x23435d,0x91d2e4];
+        const levels = [
+          [0, 1.77],
+          [0.54, 1.75],
+          [0.72, 1.48],
+          [2.1, 1.4],
+          [3.7, 1.26],
+          [5.3, 1.16],
+          [6.9, 1.03],
+          [8, 1],
+          [8.4, 1.76],
+          [8.55, 1.76],
+          [8.8, 1.12],
+          [10.3, 1.12],
+          [10.5, 1.51],
+          [11.65, 0.12],
+          [12.62, 0.06],
+        ];
+        const paint = [
+          0x1b2446, 0x36c8bd, 0x273366, 0x8cb7d1, 0x293a69, 0x8abfd4, 0x283569,
+          0x172944, 0x54ffe2, 0x0d2442, 0xffe897, 0xff9054, 0x23435d, 0x91d2e4,
+        ];
         let prev;
-        for (const [i,[h,w]] of levels.entries()) {
-          const next = ring(x,y+h,z,w,lowMemory ? 8 : 12);
-          if (prev) band(prev,next,paint[i-1]);
+        for (const [i, [h, w]] of levels.entries()) {
+          const next = ring(x, y + h, z, w, lowMemory ? 8 : 12);
+          if (prev) band(prev, next, paint[i - 1]);
           prev = next;
         }
-        for (const dx of [-.8,0,.8])
-          quad([x+dx-.06,y+8.8,z+1.14],[x+dx+.06,y+8.8,z+1.14],
-            [x+dx+.06,y+10.3,z+1.14],[x+dx-.06,y+10.3,z+1.14],0x192c4c);
-        for (const level of [1.4,4.55,7.41]) {
-          const front = z+1.58-level*.067;
-          quad([x-.16,y+level-.35,front],[x+.16,y+level-.35,front],
-            [x+.16,y+level+.35,front],[x-.16,y+level+.35,front],0xffb962);
+        for (const dx of [-0.8, 0, 0.8])
+          quad(
+            [x + dx - 0.06, y + 8.8, z + 1.14],
+            [x + dx + 0.06, y + 8.8, z + 1.14],
+            [x + dx + 0.06, y + 10.3, z + 1.14],
+            [x + dx - 0.06, y + 10.3, z + 1.14],
+            0x192c4c,
+          );
+        for (const level of [1.4, 4.55, 7.41]) {
+          const front = z + 1.58 - level * 0.067;
+          quad(
+            [x - 0.16, y + level - 0.35, front],
+            [x + 0.16, y + level - 0.35, front],
+            [x + 0.16, y + level + 0.35, front],
+            [x - 0.16, y + level + 0.35, front],
+            0xffb962,
+          );
         }
-        glow(x,y+9.52,z+1.43,6);
+        glow(x, y + 9.52, z + 1.43, 6);
       } else {
         // A stepped timber landing follows the cabin down to the water.
-        const side=Math.sign(x), end=x-side*(r-.5);
-        for(let j=0;j<6;j++){
-          const x0=end+side*j*.65, x1=x0+side*.62, dy=.33+j*(y-.33)/5;
-          quad([x0,dy,z+.23],[x1,dy,z+.23],[x1,dy,z+1.3],[x0,dy,z+1.3],
-            j%2 ? 0x975f42 : 0xc18354,1);
+        const side = Math.sign(x),
+          end = x - side * (r - 0.5);
+        for (let j = 0; j < 6; j++) {
+          const x0 = end + side * j * 0.65,
+            x1 = x0 + side * 0.62,
+            dy = 0.33 + (j * (y - 0.33)) / 5;
+          quad(
+            [x0, dy, z + 0.23],
+            [x1, dy, z + 0.23],
+            [x1, dy, z + 1.3],
+            [x0, dy, z + 1.3],
+            j % 2 ? 0x975f42 : 0xc18354,
+            1,
+          );
         }
-        cabin(x-side*1.8,y,z+.7,1.18);
-        if (!lowMemory) cabin(x+Math.sign(x)*1.45,y,z+1.83,.72);
+        cabin(x - side * 1.8, y, z + 0.7, 1.18);
+        if (!lowMemory) cabin(x + Math.sign(x) * 1.45, y, z + 1.83, 0.72);
       }
     }
-    for (const [x,z,r,h,station] of [
-      [-16,-21,7,1.7], [17,-36,8,1.8], [-14,-57,6,2.5,true],
-      [18,-76,8,1.3], [-18,-96,8,2.2], [15,-116,6,2.6,true],
-      [-16,-135,7,1.8], [14,-152,6,1.9],
-    ]) island(x,z,r,h,station);
+    for (const [x, z, r, h, station] of [
+      [-16, -21, 7, 1.7],
+      [17, -36, 8, 1.8],
+      [-14, -57, 6, 2.5, true],
+      [18, -76, 8, 1.3],
+      [-18, -96, 8, 2.2],
+      [15, -116, 6, 2.6, true],
+      [-16, -135, 7, 1.8],
+      [14, -152, 6, 1.9],
+    ])
+      island(x, z, r, h, station);
 
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-    geo.setAttribute("tint",new THREE.Float32BufferAttribute(colors,3));
-    geo.setAttribute("home",new THREE.Float32BufferAttribute(origins,1));
-    for (const reflected of [false,true]) {
-      const shore = new THREE.Mesh(geo,new THREE.ShaderMaterial({
-        uniforms, side: THREE.DoubleSide,
-        defines: reflected ? { MIRROR: 1 } : {},
+    geo.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(positions, 3),
+    );
+    geo.setAttribute("tint", new THREE.Float32BufferAttribute(colors, 3));
+    geo.setAttribute("home", new THREE.Float32BufferAttribute(origins, 1));
+    for (const layer of lowMemory ? [0] : [0, 1, 2])
+      geo.addGroup(0, positions.length / 3, layer);
+    for (const reflected of [false, true]) {
+      const mirror = reflected ? { MIRROR: 1 } : {};
+      const solid = {
+        uniforms,
+        side: THREE.DoubleSide,
+        defines: lowMemory ? { ...mirror, DITHER_HAZE: 1 } : mirror,
         vertexShader: `
           attribute vec3 tint;
           attribute float home;
           uniform float travel;
           varying vec3 color, point, eye;
+          varying float haze;
           void main() {
             point = position;
+            haze = 1.;
             if (home != 0.) {
-              float z = mod(home+travel+126.,${LOOP}.0)-126.;
+              float z = mod(home+travel+122.,${LOOP}.0)-122.;
               point.z += z-home;
-              point.y *= smoothstep(-111.,-81.,z);
+              haze = smoothstep(-94.,-68.,z);
             }
             color = tint;
             eye = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);
@@ -320,11 +531,22 @@
             #endif
             point.y += ${WATER};
             gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
+            #if defined(DITHER_HAZE)
+              bool drawn = haze > 0.;
+            #elif defined(HAZE)
+              bool drawn = haze > 0. && haze < 1.;
+            #else
+              bool drawn = haze == 1.;
+            #endif
+            if (!drawn) gl_Position = vec4(2.,2.,2.,1.);
           }`,
-        fragmentShader: waves + `
+        fragmentShader:
+          waves +
+          `
           varying vec3 color, point, eye;
+          varying float haze;
           void main() {
-            float distanceFade = smoothstep(24.,131.,length(point-eye));
+            float distanceFade = smoothstep(24.,145.,length(point-eye));
             vec3 c = mix(color,vec3(.14,.35,.56),.49*distanceFade);
             float mist = distanceFade * exp(-abs(point.y-(${WATER}))*.23);
             float drift=texture2D(field,point.xz*.008+clock*.009).r;
@@ -343,34 +565,67 @@
               c = mix(trough,c,(.84-.33*chop+.29*n)*(1.-.92*broken));
               c += vec3(.015,.072,.079)*chop + vec3(.07,.30,.34)*smoothstep(.34,.66,n);
             #endif
+            #ifdef DITHER_HAZE
+            // Screen-door fade: the compact path writes depth and color together.
+            // All surfaces share the same four-by-four mask, avoiding see-through walls.
+            vec2 pixel = floor(gl_FragCoord.xy);
+            vec2 lo = mod(pixel,2.);
+            vec2 hi = mod(floor(pixel*.5),2.);
+            float threshold = (4.*mod(2.*lo.x+3.*lo.y,4.) +
+              mod(2.*hi.x+3.*hi.y,4.)+.5)/16.;
+            if (haze <= threshold) discard;
             gl_FragColor = vec4(c,1.);
+            #else
+            gl_FragColor = vec4(c,haze);
+            #endif
           }`,
-      }));
+      };
+      // Depth first, so nothing shows through an island in the mist.
+      const hazy = {
+        ...solid,
+        defines: { ...mirror, HAZE: 1 },
+        transparent: true,
+      };
+      const shore = new THREE.Mesh(geo, [
+        new THREE.ShaderMaterial(solid),
+        ...(lowMemory
+          ? []
+          : [
+              new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
+              new THREE.ShaderMaterial(hazy),
+            ]),
+      ]);
+      shore.renderOrder = -1;
       shore.frustumCulled = false;
       group.add(shore);
     }
     // Pool all lantern halos into one additive draw. Test depth against
     // the trees and gables so hills on the near shore occlude the lights.
     const halo = new THREE.BufferGeometry();
-    halo.setAttribute("position", new THREE.Float32BufferAttribute(lamps,3));
-    halo.setAttribute("uv", new THREE.Float32BufferAttribute(lampUV,2));
-    halo.setAttribute("home", new THREE.Float32BufferAttribute(lampHome,1));
-    const lights = new THREE.Mesh(halo,new THREE.ShaderMaterial({
-      uniforms, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
-      vertexShader: `
+    halo.setAttribute("position", new THREE.Float32BufferAttribute(lamps, 3));
+    halo.setAttribute("uv", new THREE.Float32BufferAttribute(lampUV, 2));
+    halo.setAttribute("home", new THREE.Float32BufferAttribute(lampHome, 1));
+    const lights = new THREE.Mesh(
+      halo,
+      new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
         attribute float home;
         uniform float travel;
         varying vec2 v;
         varying float gain;
         void main(){
-          float z = mod(home+travel+126.,${LOOP}.0)-126.;
+          float z = mod(home+travel+122.,${LOOP}.0)-122.;
           v = uv;
-          gain = smoothstep(-89.,-71.,z);
+          gain = smoothstep(-94.,-68.,z);
           vec3 p = position + vec3(0.,${WATER},z-home);
           if (uv.x>2.) p.x += (uv.x-4.)*7.;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
         }`,
-      fragmentShader: `
+        fragmentShader: `
         uniform float clock;
         varying vec2 v;
         varying float gain;
@@ -387,17 +642,19 @@
           }
           gl_FragColor = vec4(1.,.52,.16,gain*(.76*bloom+.48*streak));
         }`,
-    }));
+      }),
+    );
     lights.frustumCulled = false;
     group.add(lights);
     return {
       group,
-      update(dt,dz,calm) {
+      update(dt, dz, calm) {
         if (!calm) clock.value += dt;
         travel.value = (travel.value + dz) % LOOP;
       },
     };
   }
-  if (typeof module !== "undefined" && module.exports) module.exports = { make, LOOP };
+  if (typeof module !== "undefined" && module.exports)
+    module.exports = { make, LOOP };
   else root.NeonAurora = { make };
 })(typeof window !== "undefined" ? window : globalThis);

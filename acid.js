@@ -2,7 +2,8 @@
 // Each moving plant wraps as a unit, including its pipes and exhaust.
 (function (root) {
   "use strict";
-  const LOOP = 160, LEVEL = -5;
+  const LOOP = 160,
+    LEVEL = -5;
 
   function noiseMap(THREE) {
     let seed = 771;
@@ -13,9 +14,9 @@
     const data = new Uint8Array(256 * 256 * 4);
     for (let i = 0; i < data.length; i += 4) {
       data[i] = random() * 255;
-      data[i+1] = random() * 255;
-      data[i+2] = random() > .997 ? 255 : 0;
-      data[i+3] = 255;
+      data[i + 1] = random() * 255;
+      data[i + 2] = random() > 0.997 ? 255 : 0;
+      data[i + 3] = 255;
     }
     const map = new THREE.DataTexture(data, 256, 256);
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
@@ -43,7 +44,9 @@
       return n;
     }`;
 
-  const backdrop = common + `
+  const backdrop =
+    common +
+    `
     varying vec3 ray, eye;
     vec3 sky(vec3 d) {
       vec2 p = d.xy / max(.1,-d.z);
@@ -133,184 +136,396 @@
   // Local +y runs up a stack. The same ring builder follows a curved
   // pipe by turning its cross section from horizontal to vertical.
   function refinery(THREE, lowMemory) {
-    const pos = [], uv = [], tint = [], params = [];
+    const pos = [],
+      uv = [],
+      tint = [],
+      params = [];
     let origin;
     const color = new THREE.Color();
-    const steel = 0x25203f, black = 0x100e26, violet = 0x9060ff;
-    const acid = 0xd4ff32, amber = 0xff964a;
-    const RIBS = 1, STRIPES = 2, FLOW = 3, WINDOWS = 4, SHELL = 5, CORE = 6;
-    const vents = [], flares = [];
-    function ring(x,y,z,r,n,turn=0) {
-      return Array.from({length:n}, (_,i) => {
-        const a = i*2*Math.PI/n;
-        return [x+r*Math.cos(a)*Math.cos(turn),y-r*Math.cos(a)*Math.sin(turn),z+r*Math.sin(a)];
+    const steel = 0x25203f,
+      black = 0x100e26,
+      violet = 0x9060ff;
+    const acid = 0xd4ff32,
+      amber = 0xff964a;
+    const RIBS = 1,
+      STRIPES = 2,
+      FLOW = 3,
+      WINDOWS = 4,
+      SHELL = 5,
+      CORE = 6;
+    const vents = [],
+      flares = [];
+    function ring(x, y, z, r, n, turn = 0) {
+      return Array.from({ length: n }, (_, i) => {
+        const a = (i * 2 * Math.PI) / n;
+        return [
+          x + r * Math.cos(a) * Math.cos(turn),
+          y - r * Math.cos(a) * Math.sin(turn),
+          z + r * Math.sin(a),
+        ];
       });
     }
-    function join(a,b,hex,kind=0) {
-      for (let i=0; i<a.length; i++) {
-        const j = (i+1)%a.length;
-        const light = hex === steel || hex === black ? .91+.48*Math.cos(2*Math.PI*i/a.length) : 1;
+    function join(a, b, hex, kind = 0) {
+      for (let i = 0; i < a.length; i++) {
+        const j = (i + 1) % a.length;
+        const light =
+          hex === steel || hex === black
+            ? 0.91 + 0.48 * Math.cos((2 * Math.PI * i) / a.length)
+            : 1;
         color.setHex(hex).multiplyScalar(light);
-        for (const [point,u,v] of [[a[i],i,0],[a[j],i+1,0],[b[j],i+1,1],
-          [a[i],i,0],[b[j],i+1,1],[b[i],i,1]]) {
+        for (const [point, u, v] of [
+          [a[i], i, 0],
+          [a[j], i + 1, 0],
+          [b[j], i + 1, 1],
+          [a[i], i, 0],
+          [b[j], i + 1, 1],
+          [b[i], i, 1],
+        ]) {
           pos.push(...point);
-          uv.push(u/a.length,v);
-          tint.push(color.r,color.g,color.b);
-          params.push(origin,kind);
+          uv.push(u / a.length, v);
+          tint.push(color.r, color.g, color.b);
+          params.push(origin, kind);
         }
       }
     }
-    function stack(x,z,profile,n,scale=1,width=scale) {
+    function stack(x, z, profile, n, scale = 1, width = scale) {
       let previous;
-      for (const [h,r,hex,kind] of profile) {
-        const row = ring(x,h*scale,z,r*width,n);
-        if (previous) join(previous,row,hex,kind);
+      for (const [h, r, hex, kind] of profile) {
+        const row = ring(x, h * scale, z, r * width, n);
+        if (previous) join(previous, row, hex, kind);
         previous = row;
       }
     }
 
     const tower = [
-      [1.4,5.3],[3.1,5.3,black],[3.35,5.36,acid],[4.4,5.1,steel,STRIPES],
-      [4.7,5.1,black],[5.6,4.94,steel,WINDOWS],[8,4.15,steel,SHELL],
-      [11,3.48,steel,SHELL],[14,3.12,steel,SHELL],[16,3.08,steel,SHELL],
-      [18.7,3.56,steel,SHELL],[19,3.88,amber],[19.8,3.78,black],
-      [20.1,3.62,acid],[20.5,3.65,black],[20.5,3.24,steel],[19.5,3.14,acid],
+      [1.4, 5.3],
+      [3.1, 5.3, black],
+      [3.35, 5.36, acid],
+      [4.4, 5.1, steel, STRIPES],
+      [4.7, 5.1, black],
+      [5.6, 4.94, steel, WINDOWS],
+      [8, 4.15, steel, SHELL],
+      [11, 3.48, steel, SHELL],
+      [14, 3.12, steel, SHELL],
+      [16, 3.08, steel, SHELL],
+      [18.7, 3.56, steel, SHELL],
+      [19, 3.88, amber],
+      [19.8, 3.78, black],
+      [20.1, 3.62, acid],
+      [20.5, 3.65, black],
+      [20.5, 3.24, steel],
+      [19.5, 3.14, acid],
     ];
     const tank = [
-      [1.4,4.9],[3.4,4.9,black],[3.7,4.9,violet],[4.25,4.7,steel],
-      [4.55,4.7,acid],[4.8,4.3,black],[10.1,4.3,steel,CORE],
-      [10.5,4.85,black],[10.74,4.85,acid],[11.8,4.77,steel,STRIPES],
-      [12.1,4.55,black],[13.3,3.22,steel,RIBS],[13.53,3.24,violet],
-      [13.8,2.84,black],[14.6,2.4,steel,WINDOWS],[15,2.2,black],[15,.01,steel],
+      [1.4, 4.9],
+      [3.4, 4.9, black],
+      [3.7, 4.9, violet],
+      [4.25, 4.7, steel],
+      [4.55, 4.7, acid],
+      [4.8, 4.3, black],
+      [10.1, 4.3, steel, CORE],
+      [10.5, 4.85, black],
+      [10.74, 4.85, acid],
+      [11.8, 4.77, steel, STRIPES],
+      [12.1, 4.55, black],
+      [13.3, 3.22, steel, RIBS],
+      [13.53, 3.24, violet],
+      [13.8, 2.84, black],
+      [14.6, 2.4, steel, WINDOWS],
+      [15, 2.2, black],
+      [15, 0.01, steel],
     ];
     const flue = [
-      [1,.95],[5,.95,steel],[5.4,.95,violet],[5.6,.73,black],
-      [12,.71,steel,RIBS],[12.4,.73,amber],[15.1,.7,steel],
-      [15.5,.72,amber],[18,.7,black],[18.25,.71,acid],
+      [1, 0.95],
+      [5, 0.95, steel],
+      [5.4, 0.95, violet],
+      [5.6, 0.73, black],
+      [12, 0.71, steel, RIBS],
+      [12.4, 0.73, amber],
+      [15.1, 0.7, steel],
+      [15.5, 0.72, amber],
+      [18, 0.7, black],
+      [18.25, 0.71, acid],
     ];
-    function pipe(side,z) {
+    function pipe(side, z) {
       const n = lowMemory ? 5 : 8;
       let previous;
       // An outlet from the service deck with a flanged elbow and falling stream.
-      function section(x,y,r,turn,hex,kind) {
-        const next = ring(side*x,y,z,r,n,side*turn);
-        if (previous) join(previous,next,hex,kind);
+      function section(x, y, r, turn, hex, kind) {
+        const next = ring(side * x, y, z, r, n, side * turn);
+        if (previous) join(previous, next, hex, kind);
         previous = next;
       }
-      const half = Math.PI/2;
-      section(15,3.75,.83,half);
-      section(11,3.75,.83,half,steel);
-      section(10.66,3.75,.86,half,violet);
-      section(9.85,3.75,.82,half,black);
-      for (let i=1; i<=4; i++) {
-        const a = i*half/4;
-        section(9.85-1.27*Math.sin(a),2.48+1.27*Math.cos(a),.82,half-a,steel);
+      const half = Math.PI / 2;
+      section(15, 3.75, 0.83, half);
+      section(11, 3.75, 0.83, half, steel);
+      section(10.66, 3.75, 0.86, half, violet);
+      section(9.85, 3.75, 0.82, half, black);
+      for (let i = 1; i <= 4; i++) {
+        const a = (i * half) / 4;
+        section(
+          9.85 - 1.27 * Math.sin(a),
+          2.48 + 1.27 * Math.cos(a),
+          0.82,
+          half - a,
+          steel,
+        );
       }
-      section(8.58,2.16,.96,0,black);
-      section(8.58,1.94,.96,0,acid);
-      section(8.58,1.84,.74,0,black);
-      section(8.58,0,.64,0,acid,FLOW);
+      section(8.58, 2.16, 0.96, 0, black);
+      section(8.58, 1.94, 0.96, 0, acid);
+      section(8.58, 1.84, 0.74, 0, black);
+      section(8.58, 0, 0.64, 0, acid, FLOW);
     }
 
-    for (let i=0; i<8; i++) {
-      const side = i%2 ? 1 : -1;
-      origin = -14-i*20;
-      const x = side*(i%3 ? 16.2 : 17.5);
-      const scale = [1,.87,1.12,.76,1.24,1,.84,1.11][i];
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 ? 1 : -1;
+      origin = -14 - i * 20;
+      const x = side * (i % 3 ? 16.2 : 17.5);
+      const scale = [1, 0.87, 1.12, 0.76, 1.24, 1, 0.84, 1.11][i];
       const n = lowMemory ? 7 : 11;
-      stack(x,origin,[[0,7.3],[.23,7.3,acid],[1.55,7.3,black],
-        [1.84,7.2,violet],[2,7.1,steel],[2,.01,steel]],n);
+      stack(
+        x,
+        origin,
+        [
+          [0, 7.3],
+          [0.23, 7.3, acid],
+          [1.55, 7.3, black],
+          [1.84, 7.2, violet],
+          [2, 7.1, steel],
+          [2, 0.01, steel],
+        ],
+        n,
+      );
       const condenser = i === 1 || i === 4 || i === 7;
-      stack(x,origin,condenser ? tank : tower,n,scale,Math.min(scale,1));
-      stack(x+side*5.15,origin-3.5,flue,lowMemory ? 5 : 8,.9+(i%3)*.31,.78);
-      if (!lowMemory) stack(x+side*5.25,origin+3.1,flue,8,.68+(i%4)*.18,.76);
+      stack(x, origin, condenser ? tank : tower, n, scale, Math.min(scale, 1));
+      stack(
+        x + side * 5.15,
+        origin - 3.5,
+        flue,
+        lowMemory ? 5 : 8,
+        0.9 + (i % 3) * 0.31,
+        0.78,
+      );
+      if (!lowMemory)
+        stack(
+          x + side * 5.25,
+          origin + 3.1,
+          flue,
+          8,
+          0.68 + (i % 4) * 0.18,
+          0.76,
+        );
       // Horizontal service conduits between stack and flue, plus pressure drums.
-      for (const h of lowMemory ? [7] : [6,8,12]) {
-        const flange = dx => ring(x+side*dx,h*scale,origin-.6*dx,.33,6,Math.PI/2);
-        join(flange(2),flange(5.2),h===8 ? violet : steel,RIBS);
+      for (const h of lowMemory ? [7] : [6, 8, 12]) {
+        const flange = (dx) =>
+          ring(
+            x + side * dx,
+            h * scale,
+            origin - 0.6 * dx,
+            0.33,
+            6,
+            Math.PI / 2,
+          );
+        join(flange(2), flange(5.2), h === 8 ? violet : steel, RIBS);
       }
       if (!lowMemory && !condenser) {
-        const gx = x-side*3.6, gz = origin+4.3;
-        for (const [dx,dz] of [[-1.25,0],[.62,1.08],[.62,-1.08]])
-          stack(gx+dx,gz+dz,[[2,.17],[5.6,.14,black]],3);
-        stack(gx,gz,[[3.85,.05],[4.3,1.15,black],[5.15,1.72,steel,RIBS],[5.75,1.84,steel,RIBS],
-          [5.95,1.86,acid],[6.75,1.66,steel,SHELL],[7.55,1.08,steel],[8,.05,black]],8);
+        const gx = x - side * 3.6,
+          gz = origin + 4.3;
+        for (const [dx, dz] of [
+          [-1.25, 0],
+          [0.62, 1.08],
+          [0.62, -1.08],
+        ])
+          stack(
+            gx + dx,
+            gz + dz,
+            [
+              [2, 0.17],
+              [5.6, 0.14, black],
+            ],
+            3,
+          );
+        stack(
+          gx,
+          gz,
+          [
+            [3.85, 0.05],
+            [4.3, 1.15, black],
+            [5.15, 1.72, steel, RIBS],
+            [5.75, 1.84, steel, RIBS],
+            [5.95, 1.86, acid],
+            [6.75, 1.66, steel, SHELL],
+            [7.55, 1.08, steel],
+            [8, 0.05, black],
+          ],
+          8,
+        );
       }
       // An exposed service lift stands against the cooling shell. Two
       // diagonals and the catwalk share the same wrap anchor as the tank.
-      const front=origin+3.15, top=(condenser?10:14)*scale;
-      const post=dx=>side*(Math.abs(x)-dx);
-      const beam=(a,b,c,d,r,color)=>{
-        const bottom=ring(post(a),b,front,r,4);
-        const upper=ring(post(c),d,front,r,4);
-        join(bottom,upper,color);
+      const front = origin + 3.15,
+        top = (condenser ? 10 : 14) * scale;
+      const post = (dx) => side * (Math.abs(x) - dx);
+      const beam = (a, b, c, d, r, color) => {
+        const bottom = ring(post(a), b, front, r, 4);
+        const upper = ring(post(c), d, front, r, 4);
+        join(bottom, upper, color);
       };
-      beam(4.95,2,4.95,top,.29,steel);
-      beam(3.45,2,4.95,top*.63,.18,amber);
-      beam(4.95,top*.63,2.8,top,.18,steel);
-      join(ring(post(5.31),top,front,.39,4,Math.PI/2),
-        ring(post(.9),top,front,.39,4,Math.PI/2),steel,WINDOWS);
-      pipe(side,origin+2);
-      if (!condenser) vents.push([x,20.5*scale,origin,scale]);
+      beam(4.95, 2, 4.95, top, 0.29, steel);
+      beam(3.45, 2, 4.95, top * 0.63, 0.18, amber);
+      beam(4.95, top * 0.63, 2.8, top, 0.18, steel);
+      join(
+        ring(post(5.31), top, front, 0.39, 4, Math.PI / 2),
+        ring(post(0.9), top, front, 0.39, 4, Math.PI / 2),
+        steel,
+        WINDOWS,
+      );
+      pipe(side, origin + 2);
+      if (!condenser) vents.push([x, 20.5 * scale, origin, scale]);
     }
     {
-      const x = -16, z = -118, n = lowMemory ? 9 : 12;
+      const x = -16,
+        z = -126,
+        n = lowMemory ? 9 : 12;
       origin = z;
-      const FIXED = 10, fixed = rows => rows.map(([h,r,hex,kind = 0]) => [h,r,hex,kind+FIXED]);
-      stack(x,z,fixed([[0,7.7,black],[3,7.4,black],[3.5,7.7,acid],[4.1,6.5,black],[18.4,6.2,steel,SHELL],
-        [20.4,6.3,steel,WINDOWS],[21.2,7.3,violet],[22.2,6.9,black]]),n);
-      stack(x,z,fixed([[22.2,6.7,steel],[25.4,6.1,steel,SHELL],[28,4.7,steel,SHELL],[29.8,2.7,steel,SHELL],
-        [30.6,1.4,violet],[31.8,1.2,black],[32.3,1.6,acid],[33,.05,acid]]),n);
+      const FIXED = 10,
+        fixed = (rows) =>
+          rows.map(([h, r, hex, kind = 0]) => [h, r, hex, kind + FIXED]);
+      stack(
+        x,
+        z,
+        fixed([
+          [0, 7.7, black],
+          [3, 7.4, black],
+          [3.5, 7.7, acid],
+          [4.1, 6.5, black],
+          [18.4, 6.2, steel, SHELL],
+          [20.4, 6.3, steel, WINDOWS],
+          [21.2, 7.3, violet],
+          [22.2, 6.9, black],
+        ]),
+        n,
+      );
+      stack(
+        x,
+        z,
+        fixed([
+          [22.2, 6.7, steel],
+          [25.4, 6.1, steel, SHELL],
+          [28, 4.7, steel, SHELL],
+          [29.8, 2.7, steel, SHELL],
+          [30.6, 1.4, violet],
+          [31.8, 1.2, black],
+          [32.3, 1.6, acid],
+          [33, 0.05, acid],
+        ]),
+        n,
+      );
       // Molten light through the cracked shell, facing the rail.
-      const shell = (h,a) => {
-        const r = h < 25.4 ? 6.75-(h-22.2)*.19 : h < 28 ? 6.15-(h-25.4)*.54 : 4.75-(h-28)*1.1;
-        return [x+(r+.16)*Math.sin(a),h,z+(r+.16)*Math.cos(a)];
+      const shell = (h, a) => {
+        const r =
+          h < 25.4
+            ? 6.75 - (h - 22.2) * 0.19
+            : h < 28
+              ? 6.15 - (h - 25.4) * 0.54
+              : 4.75 - (h - 28) * 1.1;
+        return [x + (r + 0.16) * Math.sin(a), h, z + (r + 0.16) * Math.cos(a)];
       };
       // Jagged bolts: each sliver starts where the one below it ended.
-      for (const [h,rise,at,to,wide] of [[22.3,3.1,.14,.42,.15],[25.3,2.7,.4,.14,.11],[27.9,1.9,.15,.34,.07],
-        [25.2,1.7,.42,.72,.08],[22.3,2.9,.9,.66,.1],[25.1,2.3,.67,.86,.06],[22.3,1.8,-.34,-.2,.08]]) {
+      for (const [h, rise, at, to, wide] of [
+        [22.3, 3.1, 0.14, 0.42, 0.15],
+        [25.3, 2.7, 0.4, 0.14, 0.11],
+        [27.9, 1.9, 0.15, 0.34, 0.07],
+        [25.2, 1.7, 0.42, 0.72, 0.08],
+        [22.3, 2.9, 0.9, 0.66, 0.1],
+        [25.1, 2.3, 0.67, 0.86, 0.06],
+        [22.3, 1.8, -0.34, -0.2, 0.08],
+      ]) {
         color.setHex(acid);
-        for (const [point,v] of [[shell(h,at-wide),0],[shell(h,at+wide),0],[shell(h+rise,to),1]]) {
+        for (const [point, v] of [
+          [shell(h, at - wide), 0],
+          [shell(h, at + wide), 0],
+          [shell(h + rise, to), 1],
+        ]) {
           pos.push(...point);
-          uv.push(point[0]*.11,v);
-          tint.push(color.r,color.g,color.b);
-          params.push(origin,FLOW+FIXED);
+          uv.push(point[0] * 0.11, v);
+          tint.push(color.r, color.g, color.b);
+          params.push(origin, FLOW + FIXED);
         }
       }
-      for (const [dx,dz,top] of [[-11,2,29],[7.3,3.8,37]]) {
-        stack(x+dx,z+dz,fixed([[0,1.2,black],[top*.3,.62,black],[top*.64,.56,steel,STRIPES],
-          [top-.8,.5,black],[top-.4,.86,acid],[top,.8,black]]),lowMemory ? 5 : 7);
-        flares.push([x+dx,top,z+dz,origin]);
+      for (const [dx, dz, top] of [
+        [-11, 2, 29],
+        [7.3, 3.8, 37],
+      ]) {
+        stack(
+          x + dx,
+          z + dz,
+          fixed([
+            [0, 1.2, black],
+            [top * 0.3, 0.62, black],
+            [top * 0.64, 0.56, steel, STRIPES],
+            [top - 0.8, 0.5, black],
+            [top - 0.4, 0.86, acid],
+            [top, 0.8, black],
+          ]),
+          lowMemory ? 5 : 7,
+        );
+        flares.push([x + dx, top, z + dz, origin]);
       }
     }
-    const end = pos.length/3;
-    for (const [x,y,z,s] of vents) {
+    const end = pos.length / 3;
+    for (const [x, y, z, s] of vents) {
       // The plume shader is zero outside this outline, so don't rasterise there.
-      for (const [u,v] of [[-.56,0],[.56,0],[1,.55],[-.56,0],[1,.55],[1,1],[-.56,0],[1,1],[-.86,1]]) {
-        pos.push(x+u*7*s,y-.18+14*s*v,z);
-        tint.push(1,1,1);
-        uv.push(u,v);
-        params.push(z,0);
+      for (const [u, v] of [
+        [-0.56, 0],
+        [0.56, 0],
+        [1, 0.55],
+        [-0.56, 0],
+        [1, 0.55],
+        [1, 1],
+        [-0.56, 0],
+        [1, 1],
+        [-0.86, 1],
+      ]) {
+        pos.push(x + u * 7 * s, y - 0.18 + 14 * s * v, z);
+        tint.push(1, 1, 1);
+        uv.push(u, v);
+        params.push(z, 0);
       }
     }
     // Toxic flares: two short plumes stacked make each flame burn brighter.
-    for (const [x,y,z,home] of flares) {
-      for (const [wide,tall] of lowMemory ? [[2,9]] : [[2,9],[1.5,6.2],[1.1,4]]) {
-        for (const [u,v] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]) {
-          pos.push(x+u*wide*.75,y-.6+tall*v,z);
-          tint.push(1,1,1);
-          uv.push(u*.72,v*.5);
-          params.push(home,10);
+    for (const [x, y, z, home] of flares) {
+      for (const [wide, tall] of lowMemory
+        ? [[2, 9]]
+        : [
+            [2, 9],
+            [1.5, 6.2],
+            [1.1, 4],
+          ]) {
+        for (const [u, v] of [
+          [-1, 0],
+          [1, 0],
+          [1, 1],
+          [-1, 0],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          pos.push(x + u * wide * 0.75, y - 0.6 + tall * v, z);
+          tint.push(1, 1, 1);
+          uv.push(u * 0.72, v * 0.5);
+          params.push(home, 10);
         }
       }
     }
     const mesh = new THREE.BufferGeometry();
-    mesh.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
-    mesh.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
-    mesh.setAttribute("tint",new THREE.Float32BufferAttribute(tint,3));
-    mesh.setAttribute("plant",new THREE.Float32BufferAttribute(params,2));
-    mesh.addGroup(0,end,0);
-    mesh.addGroup(end,pos.length/3-end,1);
+    mesh.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    mesh.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    mesh.setAttribute("tint", new THREE.Float32BufferAttribute(tint, 3));
+    mesh.setAttribute("plant", new THREE.Float32BufferAttribute(params, 2));
+    // Solid plants, then the hazy ones: depth first so walls never show through.
+    for (const layer of lowMemory ? [0] : [0, 1, 2])
+      mesh.addGroup(0, end, layer);
+    mesh.addGroup(end, pos.length / 3 - end, lowMemory ? 1 : 3);
     return mesh;
   }
 
@@ -320,7 +535,9 @@
     uniform float travel;
     varying vec2 v, tag;
     varying vec3 base, point;
+    varying float haze;
     void main() {
+      haze = 1.;
       v = uv;
       tag = plant;
       base = tint;
@@ -329,21 +546,34 @@
         tag.y -= 10.;
         point.y += ${LEVEL.toFixed(1)};
         gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
+        #ifdef HAZE
+          gl_Position = vec4(2.,2.,2.,1.);
+        #endif
         // Only the mist reads point.x and point.z: the far dome sits in less.
         point.xz *= .45;
         return;
       }
-      float home = mod(plant.x + travel + 126.,${LOOP}.0) - 126.;
-      // Collapse the deck footprint too, so a flat disc never pops into view.
-      float reveal = smoothstep(-126.,-108.,home);
-      point.x = mix(sign(position.x)*16.,position.x,reveal);
-      point.z = home + (position.z - plant.x)*reveal;
-      point.y = point.y * smoothstep(-126.,-88.,home) + ${LEVEL.toFixed(1)};
+      // Structures keep their full size and clear the haze as they approach.
+      float home = mod(plant.x + travel + 122.,${LOOP}.0) - 122.;
+      haze = smoothstep(-104.,-76.,home);
+      point.z += home - plant.x;
+      point.y += ${LEVEL.toFixed(1)};
       gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
+      #if defined(VAPOUR) || defined(DITHER_HAZE)
+        bool drawn = haze > 0.;
+      #elif defined(HAZE)
+        bool drawn = haze > 0. && haze < 1.;
+      #else
+        bool drawn = haze == 1.;
+      #endif
+      if (!drawn) gl_Position = vec4(2.,2.,2.,1.);
     }`;
-  const fragment = common + `
+  const fragment =
+    common +
+    `
     varying vec2 v, tag;
     varying vec3 base, point;
+    varying float haze;
     void main(){
       float fog = smoothstep(39.,114.,length(point));
       #ifdef VAPOUR
@@ -354,7 +584,7 @@
         float density = (1.-smoothstep(.28,.45+h*.55,abs(drift))) *
           (1.-smoothstep(.2,1.,h)) * smoothstep(.01,.74,cloud);
         vec3 fumes = mix(vec3(.66,.79,.32),vec3(.43,.22,.65),smoothstep(.04,.65,h));
-        gl_FragColor = vec4(fumes,density*(1.-fog)*.95);
+        gl_FragColor = vec4(fumes,density*(1.-fog)*.95*haze);
       #else
         vec3 c = base;
         float a = v.x*6.283185;
@@ -414,18 +644,35 @@
         c += vec3(.43,.29,.18)*pow(max(0.,cos(a+.29)),12.)*.29;
         c += lime*.21*exp(-v.y*4.)*step(tag.y,.5);
         c += lime * .31 * exp(-max(0.,point.y-(${LEVEL.toFixed(1)}))*.86);
+        #ifdef DITHER_HAZE
+        // Screen-door fade: the compact path writes depth and color together.
+        // All surfaces share the same four-by-four mask, avoiding see-through walls.
+        vec2 pixel = floor(gl_FragCoord.xy);
+        vec2 lo = mod(pixel,2.);
+        vec2 hi = mod(floor(pixel*.5),2.);
+        float threshold = (4.*mod(2.*lo.x+3.*lo.y,4.) +
+          mod(2.*hi.x+3.*hi.y,4.)+.5)/16.;
+        if (haze <= threshold) discard;
         gl_FragColor = vec4(mix(c,mist,fog*.9),1.);
+        #else
+        gl_FragColor = vec4(mix(c,mist,fog*.9),haze);
+        #endif
       #endif
     }`;
 
-  function make(THREE, {lowMemory}) {
+  function make(THREE, { lowMemory }) {
     const group = new THREE.Group();
-    const clock = {value:0}, travel = {value:0};
-    const uniforms = {clock,travel,noiseMap:{value:noiseMap(THREE)}};
-    const defines = lowMemory ? {COMPACT:1} : {};
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(135,20,12),
+    const clock = { value: 0 },
+      travel = { value: 0 };
+    const uniforms = { clock, travel, noiseMap: { value: noiseMap(THREE) } };
+    const defines = lowMemory ? { COMPACT: 1 } : {};
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(135, 20, 12),
       new THREE.ShaderMaterial({
-        uniforms, defines, side:THREE.BackSide, depthWrite:false,
+        uniforms,
+        defines,
+        side: THREE.BackSide,
+        depthWrite: false,
         vertexShader: `
           varying vec3 ray, eye;
           void main() {
@@ -434,27 +681,52 @@
             gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
             gl_Position.z = gl_Position.w;
           }`,
-        fragmentShader:backdrop,
-      }));
+        fragmentShader: backdrop,
+      }),
+    );
     sky.renderOrder = 2;
     const shell = {
-      uniforms, defines, extensions:{ derivatives:true },
-      vertexShader:vertex, fragmentShader:fragment, side:THREE.DoubleSide,
+      uniforms,
+      defines,
+      extensions: { derivatives: true },
+      vertexShader: vertex,
+      fragmentShader: fragment,
+      side: THREE.DoubleSide,
     };
-    const plant = new THREE.Mesh(refinery(THREE,lowMemory), [
-      new THREE.ShaderMaterial(shell),
-      new THREE.ShaderMaterial({...shell,defines:{...defines,VAPOUR:1},transparent:true,depthWrite:false}),
+    const hazy = {
+      ...shell,
+      defines: { ...defines, HAZE: 1 },
+      transparent: true,
+    };
+    const plant = new THREE.Mesh(refinery(THREE, lowMemory), [
+      new THREE.ShaderMaterial(
+        lowMemory ? { ...shell, defines: { ...defines, DITHER_HAZE: 1 } } : shell,
+      ),
+      ...(lowMemory
+        ? []
+        : [
+            new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
+            new THREE.ShaderMaterial(hazy),
+          ]),
+      new THREE.ShaderMaterial({
+        ...shell,
+        defines: { ...defines, VAPOUR: 1 },
+        transparent: true,
+        depthWrite: false,
+      }),
     ]);
+    plant.renderOrder = -1;
     plant.frustumCulled = false;
-    group.add(sky,plant);
+    group.add(sky, plant);
     return {
       group,
-      update(dt,dz,calm) {
+      update(dt, dz, calm) {
         travel.value = (travel.value + dz) % LOOP;
         if (!calm) clock.value += dt;
       },
     };
   }
-  if (typeof module !== "undefined" && module.exports) module.exports = {make,LOOP};
-  else root.NeonAcid = {make};
+  if (typeof module !== "undefined" && module.exports)
+    module.exports = { make, LOOP };
+  else root.NeonAcid = { make };
 })(typeof window !== "undefined" ? window : globalThis);
