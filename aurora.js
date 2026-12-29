@@ -147,12 +147,13 @@
     }
 
     // Two ridgelines enclose a lower pass behind the flight corridor.
-    function range(depth, peaks, dark, bright) {
+    // They stand behind the point where the islands emerge from the mist.
+    function range(depth, scale, peaks, dark, bright) {
       let last;
       for (let i = 1; i < peaks.length; i++) {
-        const [ax, ay] = peaks[i - 1],
-          [bx, by] = peaks[i];
-        const n = Math.ceil((bx - ax) / (lowMemory ? 4 : 2));
+        const [ax, ay] = peaks[i - 1].map((n) => n * scale),
+          [bx, by] = peaks[i].map((n) => n * scale);
+        const n = Math.ceil((bx - ax) / (scale * (lowMemory ? 4 : 2)));
         for (let j = i === 1 ? 0 : 1; j <= n; j++) {
           const t = j / n,
             x = ax + (bx - ax) * t;
@@ -167,7 +168,7 @@
           const foot = [
             x * 0.88,
             0,
-            depth + 10 + random() * 5 + 4 * Math.sin(0.17 * x),
+            depth + 6 + random() * 4 + 3 * Math.sin(0.17 * x),
           ];
           if (last) {
             const [a, b, c] = last;
@@ -182,7 +183,8 @@
       }
     }
     range(
-      -119,
+      -134,
+      1.126,
       [
         [-160, 22],
         [-75, 35],
@@ -204,7 +206,8 @@
       0x87cbe6,
     );
     range(
-      -97,
+      -116,
+      1.196,
       [
         [-155, 22],
         [-52, 19],
@@ -499,24 +502,26 @@
     );
     geo.setAttribute("tint", new THREE.Float32BufferAttribute(colors, 3));
     geo.setAttribute("home", new THREE.Float32BufferAttribute(origins, 1));
+    for (const layer of [0, 1, 2]) geo.addGroup(0, positions.length / 3, layer);
     for (const reflected of [false, true]) {
-      const shore = new THREE.Mesh(
-        geo,
-        new THREE.ShaderMaterial({
-          uniforms,
-          side: THREE.DoubleSide,
-          defines: reflected ? { MIRROR: 1 } : {},
-          vertexShader: `
+      const mirror = reflected ? { MIRROR: 1 } : {};
+      const solid = {
+        uniforms,
+        side: THREE.DoubleSide,
+        defines: mirror,
+        vertexShader: `
           attribute vec3 tint;
           attribute float home;
           uniform float travel;
           varying vec3 color, point, eye;
+          varying float haze;
           void main() {
             point = position;
+            haze = 1.;
             if (home != 0.) {
-              float z = mod(home+travel+126.,${LOOP}.0)-126.;
+              float z = mod(home+travel+122.,${LOOP}.0)-122.;
               point.z += z-home;
-              point.y *= smoothstep(-111.,-81.,z);
+              haze = smoothstep(-94.,-68.,z);
             }
             color = tint;
             eye = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);
@@ -525,13 +530,20 @@
             #endif
             point.y += ${WATER};
             gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
+            #ifdef HAZE
+              bool drawn = haze > 0. && haze < 1.;
+            #else
+              bool drawn = haze == 1.;
+            #endif
+            if (!drawn) gl_Position = vec4(2.,2.,2.,1.);
           }`,
-          fragmentShader:
-            waves +
-            `
+        fragmentShader:
+          waves +
+          `
           varying vec3 color, point, eye;
+          varying float haze;
           void main() {
-            float distanceFade = smoothstep(24.,131.,length(point-eye));
+            float distanceFade = smoothstep(24.,145.,length(point-eye));
             vec3 c = mix(color,vec3(.14,.35,.56),.49*distanceFade);
             float mist = distanceFade * exp(-abs(point.y-(${WATER}))*.23);
             float drift=texture2D(field,point.xz*.008+clock*.009).r;
@@ -550,10 +562,21 @@
               c = mix(trough,c,(.84-.33*chop+.29*n)*(1.-.92*broken));
               c += vec3(.015,.072,.079)*chop + vec3(.07,.30,.34)*smoothstep(.34,.66,n);
             #endif
-            gl_FragColor = vec4(c,1.);
+            gl_FragColor = vec4(c,haze);
           }`,
-        }),
-      );
+      };
+      // Depth first, so nothing shows through an island in the mist.
+      const hazy = {
+        ...solid,
+        defines: { ...mirror, HAZE: 1 },
+        transparent: true,
+      };
+      const shore = new THREE.Mesh(geo, [
+        new THREE.ShaderMaterial(solid),
+        new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
+        new THREE.ShaderMaterial(hazy),
+      ]);
+      shore.renderOrder = -1;
       shore.frustumCulled = false;
       group.add(shore);
     }
@@ -576,9 +599,9 @@
         varying vec2 v;
         varying float gain;
         void main(){
-          float z = mod(home+travel+126.,${LOOP}.0)-126.;
+          float z = mod(home+travel+122.,${LOOP}.0)-122.;
           v = uv;
-          gain = smoothstep(-89.,-71.,z);
+          gain = smoothstep(-94.,-68.,z);
           vec3 p = position + vec3(0.,${WATER},z-home);
           if (uv.x>2.) p.x += (uv.x-4.)*7.;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);

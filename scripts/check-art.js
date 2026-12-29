@@ -525,9 +525,10 @@ const midnight = require("../midnight.js");
 assert(shell.includes('src="midnight.js"') && worker.includes('"midnight.js"'));
 for (const lowMemory of [false, true]) {
   const night = midnight.make(THREE, { lowMemory });
-  const [moon, towers, lanes] = night.group.children;
-  const { clock } = lanes.material.uniforms;
-  assert.equal(night.group.children.length, lowMemory ? 3 : 4);
+  const [moon, towers, rail, lamps, lanes] = night.group.children;
+  const { clock, trains, flow } = lanes.material.uniforms;
+  assert.equal(night.group.children.length, lowMemory ? 5 : 6);
+  for (const mesh of [rail, lamps]) assert.equal(mesh.material.uniforms.trains, trains);
   const texture = moon.material.uniforms.surface.value.image;
   assert.equal(texture.width, lowMemory ? 128 : 256);
   assert.equal(texture.data.length, texture.width ** 2 * 4);
@@ -540,19 +541,46 @@ for (const lowMemory of [false, true]) {
       assert(attribute.array.every(Number.isFinite));
     triangles += (geometry.index?.count ?? geometry.attributes.position.count) / 3;
   }
-  assert(triangles < (lowMemory ? 1800 : 5800));
-  for (const mesh of [towers, lanes]) {
-    const points = mesh.geometry.attributes.position;
-    for (let i = 0; i < points.count; i++)
-      assert(Math.abs(points.getX(i)) > 6, "Midnight scenery enters the flight corridor");
-  }
+  assert(triangles < (lowMemory ? 3400 : 6800));
+  const reach = (mesh) => {
+    const { array } = mesh.geometry.attributes.position;
+    return Math.max(...array.filter((_, i) => i % 3 === 0).map(Math.abs));
+  };
+  const spots = towers.geometry.attributes.position;
+  for (let i = 0; i < spots.count; i++)
+    assert(Math.abs(spots.getX(i)) > 6, "Midnight scenery enters the flight corridor");
+  // The shader places these around their own lines, at least this far out.
+  assert(9.15 - 1.16 - reach(lanes) > 6, "the expressway enters the flight corridor");
+  assert(8.3 - .036 * 8 - reach(rail) > 6, "the monorail enters the flight corridor");
   const menuHeight = moon.position.y;
-  night.update(.25, 1, true);
+  night.update(.25, 0, 1, true);
   assert(moon.position.y > menuHeight && moon.position.z < -90);
   assert.equal(clock.value, 0, "reduced motion stops traffic");
-  night.update(.25, 1, false);
+  const [meeting, leaving] = trains.value.toArray();
+  night.update(0, 3, 1, true);
+  assert.equal(flow.value.x, 3, "the viaduct travels with the city");
+  assert(Math.abs(trains.value.x - meeting - 3) < 1e-9);
+  night.update(.25, 0, 1, false);
   assert.equal(clock.value, .25);
+  assert(trains.value.x > meeting + 3 && trains.value.y < leaving + 3, "trains run in opposite directions");
   console.log("Midnight: " + triangles + " triangles, clear corridor, lunar map and motion settings passed.");
+}
+
+// Streamed scenery may only fade in at full size. Growing it out of the
+// ground, or bringing it through a fixed landmark, reads as a pop-up.
+function emerges(mesh, name, origin, fixed) {
+  const { position } = mesh.geometry.attributes;
+  const [solid, depth, hazy] = mesh.material;
+  assert(!solid.transparent && hazy.transparent && depth.transparent && !depth.colorWrite);
+  const source = solid.vertexShader;
+  assert(!/point\.[xyz]+ (\*=|= point\.[xyz]+ \*)[^;]*smoothstep/.test(source), name + " scenery changes size");
+  const start = Number(source.match(/haze = smoothstep\((-[\d.]+),/)[1]);
+  let back = 0, front = -Infinity;
+  for (let i = 0; i < position.count; i++) {
+    if (fixed(i)) front = Math.max(front, position.getZ(i));
+    else back = Math.min(back, position.getZ(i) - origin(i));
+  }
+  assert(front < start + back, name + " scenery emerges inside a landmark");
 }
 
 // Aurora reflects the shore with shared buffers and one travel uniform.
@@ -563,11 +591,13 @@ for (const lowMemory of [false, true]) {
   const [sky, land, mirror, lamps] = fjord.group.children;
   assert.equal(fjord.group.children.length, 4);
   assert.equal(land.geometry, mirror.geometry);
-  assert.equal(mirror.material.defines.MIRROR, 1);
+  for (const material of mirror.material) assert.equal(material.defines.MIRROR, 1);
   const { clock, travel } = sky.material.uniforms;
   for (const mesh of [sky, land, mirror, lamps]) {
-    assert.equal(mesh.material.uniforms.clock, clock);
-    assert.equal(mesh.material.uniforms.travel, travel);
+    for (const material of [mesh.material].flat()) {
+      assert.equal(material.uniforms.clock, clock);
+      assert.equal(material.uniforms.travel, travel);
+    }
     for (const attr of Object.values(mesh.geometry.attributes))
       assert(attr.array.every(Number.isFinite));
   }
@@ -581,6 +611,7 @@ for (const lowMemory of [false, true]) {
     if (home.getX(i) === 0) assert(position.getZ(i) < -75, "distant ridge in the course");
     else assert(Math.abs(position.getX(i)) > 7, "island inside the flight corridor");
   }
+  emerges(land, "Aurora", (i) => home.getX(i), (i) => home.getX(i) === 0);
   fjord.update(.25, aurora.LOOP + 2, false);
   assert.equal(travel.value, 2);
   fjord.update(.4, 3, true);
@@ -597,8 +628,11 @@ for (const lowMemory of [false, true]) {
   const [sky, plant] = world.group.children;
   assert.equal(world.group.children.length, 2);
   const { position, plant: tag } = plant.geometry.attributes;
-  const [solid, vapour] = plant.geometry.groups;
-  assert.equal(plant.geometry.groups.length, 2);
+  const [solid, depth, hazy, vapour] = plant.geometry.groups;
+  assert.equal(plant.geometry.groups.length, 4);
+  for (const layer of [depth, hazy])
+    assert.deepEqual([layer.start, layer.count], [solid.start, solid.count]);
+  emerges(plant, "Acid", (i) => tag.getX(i), (i) => tag.getY(i) > 9.5);
   assert.equal(solid.count, vapour.start);
   assert.equal(solid.count + vapour.count, position.count);
   assert.equal(plant.material[vapour.materialIndex].depthWrite, false);

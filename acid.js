@@ -385,7 +385,7 @@
     }
     {
       const x = -16,
-        z = -118,
+        z = -126,
         n = lowMemory ? 9 : 12;
       origin = z;
       const FIXED = 10,
@@ -522,8 +522,9 @@
     mesh.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     mesh.setAttribute("tint", new THREE.Float32BufferAttribute(tint, 3));
     mesh.setAttribute("plant", new THREE.Float32BufferAttribute(params, 2));
-    mesh.addGroup(0, end, 0);
-    mesh.addGroup(end, pos.length / 3 - end, 1);
+    // Solid plants, then the hazy ones: depth first so walls never show through.
+    for (const layer of [0, 1, 2]) mesh.addGroup(0, end, layer);
+    mesh.addGroup(end, pos.length / 3 - end, 3);
     return mesh;
   }
 
@@ -533,7 +534,9 @@
     uniform float travel;
     varying vec2 v, tag;
     varying vec3 base, point;
+    varying float haze;
     void main() {
+      haze = 1.;
       v = uv;
       tag = plant;
       base = tint;
@@ -542,23 +545,34 @@
         tag.y -= 10.;
         point.y += ${LEVEL.toFixed(1)};
         gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
+        #ifdef HAZE
+          gl_Position = vec4(2.,2.,2.,1.);
+        #endif
         // Only the mist reads point.x and point.z: the far dome sits in less.
         point.xz *= .45;
         return;
       }
-      float home = mod(plant.x + travel + 126.,${LOOP}.0) - 126.;
-      // Collapse the deck footprint too, so a flat disc never pops into view.
-      float reveal = smoothstep(-126.,-108.,home);
-      point.x = mix(sign(position.x)*16.,position.x,reveal);
-      point.z = home + (position.z - plant.x)*reveal;
-      point.y = point.y * smoothstep(-126.,-88.,home) + ${LEVEL.toFixed(1)};
+      // Structures keep their full size and clear the haze as they approach.
+      float home = mod(plant.x + travel + 122.,${LOOP}.0) - 122.;
+      haze = smoothstep(-104.,-76.,home);
+      point.z += home - plant.x;
+      point.y += ${LEVEL.toFixed(1)};
       gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
+      #ifdef VAPOUR
+        bool drawn = haze > 0.;
+      #elif defined(HAZE)
+        bool drawn = haze > 0. && haze < 1.;
+      #else
+        bool drawn = haze == 1.;
+      #endif
+      if (!drawn) gl_Position = vec4(2.,2.,2.,1.);
     }`;
   const fragment =
     common +
     `
     varying vec2 v, tag;
     varying vec3 base, point;
+    varying float haze;
     void main(){
       float fog = smoothstep(39.,114.,length(point));
       #ifdef VAPOUR
@@ -569,7 +583,7 @@
         float density = (1.-smoothstep(.28,.45+h*.55,abs(drift))) *
           (1.-smoothstep(.2,1.,h)) * smoothstep(.01,.74,cloud);
         vec3 fumes = mix(vec3(.66,.79,.32),vec3(.43,.22,.65),smoothstep(.04,.65,h));
-        gl_FragColor = vec4(fumes,density*(1.-fog)*.95);
+        gl_FragColor = vec4(fumes,density*(1.-fog)*.95*haze);
       #else
         vec3 c = base;
         float a = v.x*6.283185;
@@ -629,7 +643,7 @@
         c += vec3(.43,.29,.18)*pow(max(0.,cos(a+.29)),12.)*.29;
         c += lime*.21*exp(-v.y*4.)*step(tag.y,.5);
         c += lime * .31 * exp(-max(0.,point.y-(${LEVEL.toFixed(1)}))*.86);
-        gl_FragColor = vec4(mix(c,mist,fog*.9),1.);
+        gl_FragColor = vec4(mix(c,mist,fog*.9),haze);
       #endif
     }`;
 
@@ -666,8 +680,15 @@
       fragmentShader: fragment,
       side: THREE.DoubleSide,
     };
+    const hazy = {
+      ...shell,
+      defines: { ...defines, HAZE: 1 },
+      transparent: true,
+    };
     const plant = new THREE.Mesh(refinery(THREE, lowMemory), [
       new THREE.ShaderMaterial(shell),
+      new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
+      new THREE.ShaderMaterial(hazy),
       new THREE.ShaderMaterial({
         ...shell,
         defines: { ...defines, VAPOUR: 1 },
@@ -675,6 +696,7 @@
         depthWrite: false,
       }),
     ]);
+    plant.renderOrder = -1;
     plant.frustumCulled = false;
     group.add(sky, plant);
     return {

@@ -351,78 +351,341 @@
     return glow;
   }
 
+  // Elevated monorails on both sides. The guideway is straight, so only its
+  // columns and seams travel past. Trains follow the same line in any gear.
+  const LINE = `
+    vec3 onLine(vec3 p, float side) {
+      return vec3(side*(8.3-.036*p.z+p.x), -.85-.04*p.z+p.y, p.z);
+    }`;
+  const CAR = 6,
+    PITCH = 6.3,
+    CARS = 6,
+    TRAIN = CARS * PITCH - (PITCH - CAR);
+
+  function railway(THREE, uniforms, lowMemory) {
+    const pos = [],
+      normal = [],
+      part = [];
+    function loft(rows, kind, side, walls) {
+      for (let k = 1; k < rows.length; k++) {
+        const a = rows[k - 1],
+          b = rows[k];
+        for (let i = 0; i < a.length; i++) {
+          const j = (i + 1) % a.length;
+          const dx = a[j][0] - a[i][0],
+            dy = a[j][1] - a[i][1];
+          const size = Math.hypot(dx, dy) || 1;
+          for (const p of [a[i], a[j], b[j], a[i], b[j], b[i]]) {
+            pos.push(...p);
+            normal.push(...(walls ? walls[i] : [dy / size, -dx / size, 0]));
+            part.push(kind, side);
+          }
+        }
+      }
+    }
+    const box = (w, low, high, z) => [
+      [w, low, z],
+      [w, high, z],
+      [-w, high, z],
+      [-w, low, z],
+    ];
+    // Car section, anticlockwise from the lower outer edge.
+    const half = [
+      [0.4, 0.13],
+      [0.56, 0.3],
+      [0.58, 0.72],
+      [0.53, 1.06],
+      [0.38, 1.24],
+      [0.16, 1.3],
+    ];
+    const shell = [
+      ...half,
+      ...half
+        .slice()
+        .reverse()
+        .map(([x, y]) => [-x, y]),
+    ];
+    const slice = (z, w = 1, h = 1) =>
+      shell.map(([x, y]) => [x * w, 0.13 + (y - 0.13) * h, z]);
+    // A long wedge nose at both ends: distance from the tip, width, height.
+    const nose = [
+      [0, 0.02, 0.2],
+      [0.02, 0.56, 0.36],
+      [0.3, 0.76, 0.52],
+      [0.8, 0.9, 0.74],
+      [1.4, 0.98, 0.92],
+      [2, 1, 1],
+    ];
+    const train = nose.map(([z, w, h]) => slice(z, w, h));
+    for (let i = 1; i < CARS; i++) {
+      const z = i * PITCH;
+      // Recessed bellows join the cars.
+      train.push(slice(z - PITCH + CAR), slice(z - PITCH + CAR, 0.84, 0.9));
+      train.push(slice(z, 0.84, 0.9), slice(z));
+    }
+    train.push(
+      ...nose
+        .slice()
+        .reverse()
+        .map(([z, w, h]) => slice(TRAIN - z, w, h)),
+    );
+    const gap = lowMemory ? 24 : 12;
+    const faces = [
+      [1, 0, 0],
+      [0, 0, -1],
+      [-1, 0, 0],
+      [0, 0, 1],
+    ];
+    for (const side of [-1, 1]) {
+      for (let z = -108; z <= 0; z += gap) {
+        // A slim column with a hammerhead under the guideway.
+        const column = (w, y, d = 0.24) => [
+          [w, y, z + d],
+          [w, y, z - d],
+          [-w, y, z - d],
+          [-w, y, z + d],
+        ];
+        loft(
+          [
+            column(0.26, -9),
+            column(0.2, -1.15),
+            column(0.62, -0.5, 0.32),
+            column(0.62, -0.32, 0.32),
+          ],
+          1,
+          side,
+          faces,
+        );
+      }
+      loft([box(0.44, -0.34, 0.08, -108), box(0.44, -0.34, 0.08, 8)], 0, side);
+      loft([box(0.13, 0.08, 0.2, -108), box(0.13, 0.08, 0.2, 8)], 0, side);
+      loft(train, 2, side);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+    geo.setAttribute("part", new THREE.Float32BufferAttribute(part, 2));
+    const mesh = new THREE.Mesh(
+      geo,
+      new THREE.ShaderMaterial({
+        extensions: { derivatives: true },
+        uniforms,
+        transparent: true,
+        side: THREE.DoubleSide,
+        vertexShader:
+          LINE +
+          `
+        attribute vec2 part;
+        uniform vec2 trains;
+        uniform vec4 flow;
+        varying vec3 q, n;
+        varying vec2 tag;
+        varying float z;
+        void main(){
+          q = position;
+          n = normal;
+          tag = part;
+          vec3 p = position;
+          if (part.x > 1.5) p.z += part.y < 0. ? trains.x : trains.y;
+          else if (part.x > .5) p.z += flow.y;
+          z = p.z;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(onLine(p,part.y),1.);
+        }`,
+        fragmentShader: `
+        varying vec3 q, n;
+        varying vec2 tag;
+        varying float z;
+        uniform vec2 trains;
+        uniform vec4 flow;
+        const float TRAIN = ${TRAIN.toFixed(1)};
+        // Soft-edged band that widens with the pixel footprint.
+        float band(float x, float a, float b, float w) {
+          return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));
+        }
+        void main(){
+          vec3 tint = tag.y < 0. ? vec3(1.,.36,.80) : vec3(.20,.86,1.);
+          vec3 night = vec3(.19,.13,.42);
+          vec3 c;
+          float sky = .5+.5*n.y;
+          float wy = clamp(fwidth(q.y),.004,.12);
+          if (tag.x > 1.5) {
+            float along = q.z;
+            float at = mod(along,${PITCH.toFixed(1)});
+            float wz = clamp(fwidth(along),.004,1.);
+            float detail = 1.-smoothstep(.16,.62,wz);
+            float flank = smoothstep(.45,.9,abs(n.x));
+            float tip = min(along,TRAIN-along);
+            // Pearl shell under a cool sky, with city light along the flank.
+            c = mix(vec3(.13,.12,.31),vec3(.56,.63,.92),sky*sky);
+            c += vec3(.20,.17,.36)*flank*smoothstep(.2,1.1,q.y);
+            // Roof seams and recessed air-conditioning units.
+            float roof = smoothstep(.8,.97,n.y);
+            float unit = band(at,1.3,2.5,wz)+band(at,3.6,4.8,wz);
+            c *= 1.-.55*roof*unit*(1.-smoothstep(.10,.15+wy,abs(q.x)))*step(2.,tip);
+            // Dark skirt, then a lit livery line that dips along the nose.
+            c = mix(c,vec3(.045,.04,.13),1.-smoothstep(.29-wy,.29+wy,q.y));
+            float drop = 1.-smoothstep(0.,2.,tip);
+            float stripe = band(q.y,.40-.12*drop,.46-.11*drop,wy);
+            c = mix(c,tint*1.12,stripe*min(1.,.075/wy));
+            c += tint*.20*exp(-abs(q.y-.43)*13.)*flank;
+            // Continuous glazing with slim posts, two doors and riders.
+            float glazed = band(q.y,.62,.99,wy)*flank*smoothstep(1.5,1.6,tip);
+            float slot = fract(at/.75);
+            float posts = mix(.84,band(slot,.07,.93,wz/.75),detail);
+            float seat = floor(along/.375);
+            float rider = step(.52,fract(sin(seat*12.99)*437.58));
+            float body = length(vec2((fract(along/.375)-.5)*.375,(q.y-.70)*.72));
+            vec3 cabin = mix(vec3(.93,.62,.36),vec3(1.,.93,.76),smoothstep(.62,.97,q.y));
+            cabin *= .86+.14*sin(floor(along/${PITCH.toFixed(1)})*2.4+1.);
+            cabin *= 1.-.62*rider*detail*(1.-smoothstep(.07,.11,body));
+            c = mix(c,vec3(.05,.05,.15),glazed);
+            c = mix(c,cabin,glazed*posts);
+            float door = max(band(at,1.62,2.13,wz),band(at,3.87,4.38,wz));
+            float leaf = band(q.y,.32,1.03,wy)*flank*detail*step(2.,tip);
+            float jamb = max(band(at,1.58,1.65,wz),max(band(at,2.10,2.17,wz),
+              max(band(at,3.83,3.90,wz),band(at,4.35,4.42,wz))));
+            c = mix(c,c*.72+tint*.07,door*leaf*(1.-glazed));
+            c = mix(c,vec3(.07,.06,.19),jamb*leaf);
+            // Bellows between the cars.
+            float fold = smoothstep(${CAR.toFixed(1)}-wz,${CAR.toFixed(1)}+wz,at);
+            c = mix(c,vec3(.05,.045,.13)*(.8+.3*sin(at*60.)*detail),fold);
+            // Wraparound windscreen and lamps on the wedge.
+            float cap = 1.-smoothstep(1.35,1.45,tip);
+            float screen = cap*smoothstep(.32,.42,tip)*smoothstep(.16,.42,n.y+abs(n.x)*.45)*
+              smoothstep(.46-wy,.46+wy,q.y);
+            c = mix(c,vec3(.035,.05,.15)+vec3(.13,.24,.46)*smoothstep(.55,1.1,q.y),screen);
+            bool lead = tag.y < 0. ? along > TRAIN*.5 : along < TRAIN*.5;
+            float lamp = (1.-smoothstep(.10,.34,tip))*band(q.y,.17,.33,wy);
+            c = mix(c,lead ? vec3(1.,.97,.88) : vec3(1.,.16,.24),lamp);
+          } else {
+            c = mix(vec3(.07,.055,.20),vec3(.19,.17,.44),sky);
+            c += vec3(.05,.05,.15)*max(0.,n.z);
+            if (tag.x < .5) {
+              // Neon coping, panel seams and light spilling from the train.
+              float wz = clamp(fwidth(z),.004,2.);
+              float seam = abs(fract((z-flow.y)/3.)-.5)*3.;
+              c *= 1.-.5*(1.-smoothstep(.03,.06+wz,abs(seam-1.44)))*(1.-smoothstep(.2,.8,wz));
+              float edge = band(q.y,.0,.07,wy)*step(.3,abs(q.x))*step(.5,abs(n.x));
+              c = mix(c,tint*1.05,edge*min(1.,.07/wy));
+              c += tint*.12*exp(-abs(q.y-.03)*11.);
+              float start = tag.y < 0. ? trains.x : trains.y;
+              float under = smoothstep(start-3.,start+1.,z)*(1.-smoothstep(start+TRAIN-1.,start+TRAIN+3.,z));
+              c += (tint*.22+vec3(.18,.12,.06))*under*smoothstep(-.3,.1,q.y);
+            } else c += tint*.16*exp(-abs(q.y+.35)*5.);
+          }
+          float away = -z;
+          c = mix(c,night,.62*smoothstep(26.,100.,away));
+          float fade = 1.-smoothstep(76.,104.,away);
+          if (tag.x > .5 && tag.x < 1.5) fade *= smoothstep(-6.4,-3.,q.y-.04*z);
+          if (fade < .01) discard;
+          gl_FragColor = vec4(c,fade);
+        }`,
+      }),
+    );
+    mesh.frustumCulled = false;
+    mesh.renderOrder = -0.5;
+
+    // Lamp bloom: white on the oncoming train, red behind the departing one.
+    const bloom = new THREE.BufferGeometry(),
+      quad = [],
+      lamp = [];
+    for (const side of [-1, 1])
+      for (const [u, v] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        quad.push(u, v, side);
+        lamp.push(u, v);
+      }
+    bloom.setAttribute("position", new THREE.Float32BufferAttribute(quad, 3));
+    bloom.setAttribute("uv", new THREE.Float32BufferAttribute(lamp, 2));
+    const lights = new THREE.Mesh(
+      bloom,
+      new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader:
+          LINE +
+          `
+        uniform vec2 trains;
+        varying vec2 v;
+        varying vec4 hue;
+        void main(){
+          v = uv;
+          bool front = position.z < 0.;
+          float z = (front ? trains.x : trains.y) + ${(TRAIN + 0.1).toFixed(1)};
+          float size = front ? 2.3 : 1.25;
+          hue = front ? vec4(1.,.90,.78,.95) : vec4(1.,.14,.26,.7);
+          hue.a *= 1.-smoothstep(76.,104.,-z);
+          vec3 p = onLine(vec3(position.x*size,.25+position.y*size,z),position.z);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+        }`,
+        fragmentShader: `
+        varying vec2 v;
+        varying vec4 hue;
+        void main(){
+          float r = length(v);
+          float glow = exp(-6.5*r) + .4*exp(-3.6*abs(v.x)-34.*abs(v.y));
+          gl_FragColor = vec4(hue.rgb,hue.a*glow*(1.-smoothstep(.6,1.,r)));
+        }`,
+      }),
+    );
+    lights.frustumCulled = false;
+    lights.renderOrder = -0.4;
+    return [mesh, lights];
+  }
+
   // Paired expressways below the rail, curving through the clouds. Draw
   // lane markings and streams of tail lights in one pass for both sides.
-  function roads(THREE, clock, lowMemory) {
+  function roads(THREE, uniforms) {
     const pos = [],
       uv = [],
+      sides = [],
       indices = [],
       deck = [];
-    function pier(
-      x,
-      y,
-      z,
-      foot = -8,
-      list = indices,
-      drop = 0.82,
-      stem = 0.33,
-      cap = 1.17,
-    ) {
+    // Heights and offsets are measured from the curve, which the shader bends
+    // so the road, its supports and the city all travel at one speed.
+    function pier(z, side) {
       // The support cross-section flares out to meet the deck edges.
       const start = pos.length / 3;
       for (const [height, width] of [
-        [foot, stem - 0.05],
-        [y - drop, stem],
-        [y, cap],
+        [-4.7, 0.28],
+        [-0.82, 0.33],
+        [0, 1.17],
       ]) {
-        pos.push(x - width, height, z, x + width, height, z);
+        pos.push(-width, height, z, width, height, z);
         uv.push(2, height, 3, height);
+        sides.push(side, side);
       }
       for (const i of [start, start + 2])
-        list.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
+        indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
     }
     for (const side of [-1, 1]) {
       let prev;
+      for (let z = -85; z <= 0; z += 10) pier(z, side);
       for (let i = 0; i <= 64; i++) {
         const z = 5 - 2 * i;
-        const x = 9.15 + 1.16 * Math.sin(z * 0.103 + side);
-        const y = -3.3 + 0.55 * Math.sin(z * 0.14 + side);
-        if (i % 5 === 0 && i < 43) pier(side * x, y, z);
         const first = pos.length / 3;
         for (const u of [-1, 1]) {
-          pos.push(side * (x + 1.48 * u), y + 0.09 * u, z);
+          pos.push(1.48 * u, 0.09 * u, z);
           uv.push(u, z);
+          sides.push(side);
         }
         if (i) deck.push(prev, prev + 1, first, first, prev + 1, first + 1);
         prev = first;
       }
     }
-    // Side-on elevated express lines. Keep the train and deck in the road batch.
-    for (const side of [-1, 1]) {
-      // Columns stand on the expressway, so they paint over it, far to near.
-      for (let z = -82; z <= -10; z += lowMemory ? 18 : 12)
-        pier(
-          side * (8.3 - 0.036 * z),
-          -0.85 - 0.04 * z,
-          z,
-          -3.3 + 0.55 * Math.sin(z * 0.14 + side),
-          deck,
-          0.4,
-          0.17,
-          0.5,
-        );
-      const start = pos.length / 3;
-      for (const z of [-87, -8]) {
-        for (const v of [0, 1]) {
-          pos.push(side * (8.3 - 0.036 * z), -0.85 + 1.55 * v - 0.04 * z, z);
-          uv.push(5 + v, side * z);
-        }
-      }
-      deck.push(start, start + 1, start + 2, start + 2, start + 1, start + 3);
-    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute("side", new THREE.Float32BufferAttribute(sides, 1));
     // No depth writes on the transparent road. Paint all piers first so
     // a distant support cannot cover a nearer section of the deck.
     geo.setIndex(indices.concat(deck));
@@ -430,47 +693,39 @@
       geo,
       new THREE.ShaderMaterial({
         extensions: { derivatives: true },
-        uniforms: { clock },
+        uniforms,
         transparent: true,
         side: THREE.DoubleSide,
         depthWrite: false,
         vertexShader: `
+        attribute float side;
+        uniform vec4 flow;
         varying vec2 lane;
+        varying float z;
         void main(){
           lane = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+          z = position.z + (uv.x > 1.5 ? mod(flow.x,10.) : 0.);
+          float x = 9.15 + 1.16*sin(z*.103-flow.z+side) + position.x;
+          float y = -3.3 + .55*sin(z*.14-flow.w+side) + position.y;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(side*x,y,z,1.);
         }`,
         fragmentShader: `
         varying vec2 lane;
+        varying float z;
         uniform float clock;
+        uniform vec4 flow;
         void main(){
-          if (lane.x > 4.) {
-            float y = lane.x-5.;
-            float run = mod(lane.y - clock*9.+36., 58.);
-            float car = fract(run/6.);
-            float fade = 1.-smoothstep(58.,87.,abs(lane.y));
-            vec3 tint = lane.y < 0. ? vec3(.3,.86,1.) : vec3(.96,.56,.94);
-            vec3 body = vec3(.06,.09,.22);
-            if (y > .16) {
-              if (run > 23.98 || car < .028 || y > .98-.32*smoothstep(.84,1.,car)) discard;
-              body += tint*(.17 + .35*y);
-              if (y > .42 && y < .8) body = fract(car*6.) < .72 ?
-                mix(vec3(.37,.58,.82),vec3(1.,.78,.48),step(.38,fract(floor(run)*.43))) : body*.28;
-            }
-            if (abs(y-.18)<.044 || abs(y-.33)<.026) body = tint;
-            gl_FragColor = vec4(body, fade);
-            return;
-          }
           if (lane.x > 1.5) {
             float rim = 1. - smoothstep(.0, .12, abs(lane.x - 2.1));
-            gl_FragColor = vec4(vec3(.06,.045,.17) + vec3(.10,.14,.47)*rim, smoothstep(-7.,-3.8,lane.y));
+            gl_FragColor = vec4(vec3(.06,.045,.17) + vec3(.10,.14,.47)*rim, 
+              smoothstep(-3.7,-.5,lane.y)*smoothstep(-85.,-62.,z));
             return;
           }
           float d = abs(lane.x);
           float stripe = abs(d - .82);
           vec3 light = lane.x > 0. ? vec3(1.,.22,.59) : vec3(.16,.8,1.);
           float row = floor(d * 4.);
-          float t = fract((lane.y + sign(lane.x)*clock*(5.+row)) / (10.+4.*row));
+          float t = fract((lane.y - flow.x + sign(lane.x)*clock*(5.+row)) / (10.+4.*row));
           float detail = 1. - smoothstep(.055, .21, fwidth(lane.x));
           float beam = mix(.29, exp(-abs(fract(d*4.)-.5)*6.), detail);
           float car = smoothstep(.35,.96,t)*(1.-smoothstep(.96,1.,t));
@@ -488,16 +743,40 @@
 
   function make(THREE, { lowMemory }) {
     const group = new THREE.Group(),
-      clock = { value: 0 };
+      clock = { value: 0 },
+      trains = { value: new THREE.Vector2() },
+      flow = { value: new THREE.Vector4() };
+    const uniforms = { clock, trains, flow };
     const moon = moonDisc(THREE, lowMemory, clock);
-    group.add(moon, skyline(THREE, lowMemory), roads(THREE, clock, lowMemory));
+    group.add(
+      moon,
+      skyline(THREE, lowMemory),
+      ...railway(THREE, uniforms, lowMemory),
+      roads(THREE, uniforms),
+    );
     if (!lowMemory) group.add(beacon(THREE));
-    function update(dt, rise, calm) {
+    const wrap = THREE.MathUtils.euclideanModulo;
+    let distance = 0;
+    function update(dt, dz, rise, calm) {
       if (!calm) clock.value += dt;
+      distance += dz;
+      // Each pattern wraps on its own period: lane traffic, columns, bends.
+      flow.value.set(
+        wrap(distance, 6930),
+        wrap(distance, lowMemory ? 24 : 12),
+        wrap(distance * 0.103, 2 * Math.PI),
+        wrap(distance * 0.14, 2 * Math.PI),
+      );
+      // One train meets the ship and one runs alongside it. Each turns round
+      // out of sight, behind the camera or beyond the haze.
+      trains.value.set(
+        wrap(distance + clock.value * 16 + 86, 160) - 150,
+        wrap(distance - clock.value * 24 + 98, 160) - 150,
+      );
       moon.position.set(11 - 5 * rise, 20 + 12 * rise, -99);
       moon.scale.setScalar(0.64 + 0.36 * rise);
     }
-    update(0, 0, true);
+    update(0, 0, 0, true);
     return { group, update };
   }
   if (typeof module !== "undefined" && module.exports)
