@@ -18,45 +18,69 @@
       const stride = cells + 1;
       const field = Float32Array.from({ length: stride * stride }, random);
       for (let y = 0; y < size; y++) {
-        const v = y * cells / size, ty = smooth(v % 1, 0, 1);
+        const v = (y * cells) / size,
+          ty = smooth(v % 1, 0, 1);
         for (let x = 0; x < size; x++) {
-          const u = x * cells / size, tx = smooth(u % 1, 0, 1);
+          const u = (x * cells) / size,
+            tx = smooth(u % 1, 0, 1);
           const i = Math.floor(v) * stride + Math.floor(u);
-          const h = lerp(lerp(field[i], field[i + 1], tx),
-            lerp(field[i + stride], field[i + stride + 1], tx), ty);
-          relief[y * size + x] += (h - .5) / Math.sqrt(cells);
+          const h = lerp(
+            lerp(field[i], field[i + 1], tx),
+            lerp(field[i + stride], field[i + stride + 1], tx),
+            ty,
+          );
+          relief[y * size + x] += (h - 0.5) / Math.sqrt(cells);
         }
       }
     }
     // Foreshorten bowls towards the limb. Each impact alters the floor,
     // deposits a raised rim and shades the surrounding ejecta.
     for (let i = 0; i < 380; i++) {
-      const a = random() * Math.PI * 2, r = Math.sqrt(random());
-      const c = Math.cos(a), s = Math.sin(a);
-      const radius = size * (.005 + .055 * Math.pow(random(), 9));
+      const a = random() * Math.PI * 2,
+        r = Math.sqrt(random());
+      const c = Math.cos(a),
+        s = Math.sin(a);
+      const radius = size * (0.005 + 0.055 * Math.pow(random(), 9));
       const width = radius * Math.sqrt(1 - r * r);
-      const cx = size * (.5 + .5 * r * c), cy = size * (.5 + .5 * r * s);
+      const cx = size * (0.5 + 0.5 * r * c),
+        cy = size * (0.5 + 0.5 * r * s);
       const extent = 1.4 * radius;
-      for (let y = Math.max(0, Math.floor(cy - extent)); y < Math.min(size, cy + extent); y++) {
-        for (let x = Math.max(0, Math.floor(cx - extent)); x < Math.min(size, cx + extent); x++) {
-          const u = x - cx, v = y - cy;
-          const d = Math.hypot((u*c + v*s) / width, (v*c - u*s) / radius);
-          const rim = 1 - smooth(Math.abs(d - 1), 0, .28);
-          relief[y * size + x] += .046 * rim - .084 * (1 - smooth(d, .51, .94));
+      for (
+        let y = Math.max(0, Math.floor(cy - extent));
+        y < Math.min(size, cy + extent);
+        y++
+      ) {
+        for (
+          let x = Math.max(0, Math.floor(cx - extent));
+          x < Math.min(size, cx + extent);
+          x++
+        ) {
+          const u = x - cx,
+            v = y - cy;
+          const d = Math.hypot(
+            (u * c + v * s) / width,
+            (v * c - u * s) / radius,
+          );
+          const rim = 1 - smooth(Math.abs(d - 1), 0, 0.28);
+          relief[y * size + x] +=
+            0.046 * rim - 0.084 * (1 - smooth(d, 0.51, 0.94));
         }
       }
     }
     for (let y = 1; y < size - 1; y++) {
       for (let x = 1; x < size - 1; x++) {
-        const i = y * size + x, u = x * 2 / size - 1, v = y * 2 / size - 1;
-        const z = Math.sqrt(Math.max(0, 1 - u*u - v*v));
-        const slope = relief[i + 1] - relief[i - 1] + relief[i - size] - relief[i + size];
-        const sun = -.78 * u + .4 * v + .32 * z + slope * .66;
-        const maria = smooth(relief[i], -.26, .18);
-        const day = smooth(sun, -.14, .61) * (.52 + .48 * maria);
-        pixels[4*i] = Math.round(255 * day);
-        pixels[4*i+1] = Math.round(255 * maria);
-        pixels[4*i+3] = 255;
+        const i = y * size + x,
+          u = (x * 2) / size - 1,
+          v = (y * 2) / size - 1;
+        const z = Math.sqrt(Math.max(0, 1 - u * u - v * v));
+        const slope =
+          relief[i + 1] - relief[i - 1] + relief[i - size] - relief[i + size];
+        const sun = -0.78 * u + 0.4 * v + 0.32 * z + slope * 0.66;
+        const maria = smooth(relief[i], -0.26, 0.18);
+        const day = smooth(sun, -0.14, 0.61) * (0.52 + 0.48 * maria);
+        pixels[4 * i] = Math.round(255 * day);
+        pixels[4 * i + 1] = Math.round(255 * maria);
+        pixels[4 * i + 3] = 255;
       }
     }
     const texture = new THREE.DataTexture(pixels, size, size);
@@ -68,10 +92,15 @@
   }
 
   function moonDisc(THREE, lowMemory, clock) {
-    const moon = new THREE.Mesh(new THREE.PlaneGeometry(52, 52),
+    const moon = new THREE.Mesh(
+      new THREE.PlaneGeometry(52, 52),
       new THREE.ShaderMaterial({
-        uniforms: { surface: { value: lunarMap(THREE, lowMemory ? 128 : 256) }, clock },
-        transparent: true, depthWrite: false,
+        uniforms: {
+          surface: { value: lunarMap(THREE, lowMemory ? 128 : 256) },
+          clock,
+        },
+        transparent: true,
+        depthWrite: false,
         vertexShader: `
           varying vec2 p;
           void main() {
@@ -114,7 +143,8 @@
             }
             gl_FragColor = vec4(c, a);
           }`,
-      }));
+      }),
+    );
     moon.renderOrder = -3;
     return moon;
   }
@@ -122,25 +152,46 @@
   // A tapered broadcast mast, lantern rooms and cantilevered viewing decks.
   // Adjacent pairs share a height and radius at each profile transition.
   function skyline(THREE, lowMemory) {
-    const positions = [], colors = [];
+    const positions = [],
+      colors = [];
     const fine = lowMemory ? 12 : 24;
     function tower(x, z, scale, accent, sides = fine) {
-      const steel = 0x151241, glass = 0x4039a0, trim = 0x92faff;
+      const steel = 0x151241,
+        glass = 0x4039a0,
+        trim = 0x92faff;
       const profile = [
-        [-8, 3.4], [9, 2.5, steel], [11, 1.7, glass], [20, 1.18, steel],
-        [21.6, 4.3, glass], [22, 4.4, accent], [22.7, 4.2, steel],
-        [23.55, 3.8, glass], [24, 4.4, trim], [24.45, 4.3, steel],
-        [24.7, 3.75, accent], [25.4, 1.05, glass], [28.8, .74, steel],
-        [29.4, 2.1, glass], [29.65, 2.1, accent], [30.6, 1.8, glass],
-        [30.88, 1.9, trim], [31.6, .54, steel], [34, .37, glass],
-        [34.75, .33, accent], [39, .13, trim], [39.55, .15, 0xff9ed9],
+        [-8, 3.4],
+        [9, 2.5, steel],
+        [11, 1.7, glass],
+        [20, 1.18, steel],
+        [21.6, 4.3, glass],
+        [22, 4.4, accent],
+        [22.7, 4.2, steel],
+        [23.55, 3.8, glass],
+        [24, 4.4, trim],
+        [24.45, 4.3, steel],
+        [24.7, 3.75, accent],
+        [25.4, 1.05, glass],
+        [28.8, 0.74, steel],
+        [29.4, 2.1, glass],
+        [29.65, 2.1, accent],
+        [30.6, 1.8, glass],
+        [30.88, 1.9, trim],
+        [31.6, 0.54, steel],
+        [34, 0.37, glass],
+        [34.75, 0.33, accent],
+        [39, 0.13, trim],
+        [39.55, 0.15, 0xff9ed9],
       ];
       const tint = new THREE.Color();
       function vertex(i, row) {
-        const angle = i * 2 * Math.PI / sides;
+        const angle = (i * 2 * Math.PI) / sides;
         const [h, radius] = profile[row];
-        positions.push(x + scale * radius * Math.cos(angle), h * scale,
-          z + scale * radius * Math.sin(angle));
+        positions.push(
+          x + scale * radius * Math.cos(angle),
+          h * scale,
+          z + scale * radius * Math.sin(angle),
+        );
         colors.push(tint.r, tint.g, tint.b);
       }
       for (let j = 1; j < profile.length; j++) {
@@ -148,12 +199,19 @@
           const material = profile[j][2];
           tint.setHex(material);
           if (material === steel || material === glass) {
-            tint.multiplyScalar(.8 + .32 * Math.cos(i * 2 * Math.PI / sides));
-            if ((j === 7 || j === 15) && i % 3) tint.setHex(i % 2 ? 0xffb78a : 0x6cbeff);
+            tint.multiplyScalar(
+              0.8 + 0.32 * Math.cos((i * 2 * Math.PI) / sides),
+            );
+            if ((j === 7 || j === 15) && i % 3)
+              tint.setHex(i % 2 ? 0xffb78a : 0x6cbeff);
             if (j === 3 && i % (sides / 4) === 0) tint.setHex(accent);
           }
-          vertex(i, j - 1); vertex(i, j); vertex(i + 1, j);
-          vertex(i, j - 1); vertex(i + 1, j); vertex(i + 1, j - 1);
+          vertex(i, j - 1);
+          vertex(i, j);
+          vertex(i + 1, j);
+          vertex(i, j - 1);
+          vertex(i + 1, j);
+          vertex(i + 1, j - 1);
         }
       }
     }
@@ -168,46 +226,92 @@
     function halo(x, z, y, radius) {
       const steps = lowMemory ? 12 : 28;
       const at = (r, i) => {
-        const a = i * 2 * Math.PI / steps;
+        const a = (i * 2 * Math.PI) / steps;
         return [x + r * Math.cos(a), y + r * Math.sin(a), z];
       };
       for (let i = 0; i < steps; i++) {
-        const lit = Math.sin((i + .5) * 2 * Math.PI / steps);
-        quad(at(radius, i), at(radius, i + 1), at(radius - .9, i + 1), at(radius - .9, i),
-          lit > .35 ? 0x9aa6ff : lit > -.45 ? 0x4b45a8 : 0x231f62);
-        quad(at(radius - .9, i), at(radius - .9, i + 1), at(radius - 1.25, i + 1), at(radius - 1.25, i), 0x6ff6ff);
+        const lit = Math.sin(((i + 0.5) * 2 * Math.PI) / steps);
+        quad(
+          at(radius, i),
+          at(radius, i + 1),
+          at(radius - 0.9, i + 1),
+          at(radius - 0.9, i),
+          lit > 0.35 ? 0x9aa6ff : lit > -0.45 ? 0x4b45a8 : 0x231f62,
+        );
+        quad(
+          at(radius - 0.9, i),
+          at(radius - 0.9, i + 1),
+          at(radius - 1.25, i + 1),
+          at(radius - 1.25, i),
+          0x6ff6ff,
+        );
       }
       // Twin pylons, a crown deck and a mast carry the ring.
       for (const side of [-1, 1]) {
-        const out = x + side * (radius + 1.3), in_ = x + side * (radius - .35);
-        quad([out, -8, z], [out + side * -2.1, -8, z], [in_, y + 1.4, z], [in_ + side * .7, y + 1.4, z],
-          side < 0 ? 0x332c86 : 0x1c1954);
-        quad([in_, y + 1.4, z], [in_ + side * .7, y + 1.4, z], [in_ + side * .45, y + 2, z], [in_ + side * .25, y + 2, z],
-          0xff62cb);
+        const out = x + side * (radius + 1.3),
+          in_ = x + side * (radius - 0.35);
+        quad(
+          [out, -8, z],
+          [out + side * -2.1, -8, z],
+          [in_, y + 1.4, z],
+          [in_ + side * 0.7, y + 1.4, z],
+          side < 0 ? 0x332c86 : 0x1c1954,
+        );
+        quad(
+          [in_, y + 1.4, z],
+          [in_ + side * 0.7, y + 1.4, z],
+          [in_ + side * 0.45, y + 2, z],
+          [in_ + side * 0.25, y + 2, z],
+          0xff62cb,
+        );
         for (let h = 2; h < y; h += lowMemory ? 7 : 3.5) {
-          const t = (h + 8) / (y + 9.4), cx = out + (in_ - out) * t - side * .45;
-          quad([cx - .28, h, z + .1], [cx + .28, h, z + .1], [cx + .28, h + .4, z + .1], [cx - .28, h + .4, z + .1],
-            h % 7 < 3.5 ? 0xffd08f : 0x78caff);
+          const t = (h + 8) / (y + 9.4),
+            cx = out + (in_ - out) * t - side * 0.45;
+          quad(
+            [cx - 0.28, h, z + 0.1],
+            [cx + 0.28, h, z + 0.1],
+            [cx + 0.28, h + 0.4, z + 0.1],
+            [cx - 0.28, h + 0.4, z + 0.1],
+            h % 7 < 3.5 ? 0xffd08f : 0x78caff,
+          );
         }
       }
-      quad([x - .22, y + radius - .2, z], [x + .22, y + radius - .2, z], [x + .07, y + radius + 5, z],
-        [x - .07, y + radius + 5, z], 0x8f86ff);
-      quad([x - .3, y + radius + 5, z], [x + .3, y + radius + 5, z], [x + .3, y + radius + 5.6, z],
-        [x - .3, y + radius + 5.6, z], 0xff9ed9);
+      quad(
+        [x - 0.22, y + radius - 0.2, z],
+        [x + 0.22, y + radius - 0.2, z],
+        [x + 0.07, y + radius + 5, z],
+        [x - 0.07, y + radius + 5, z],
+        0x8f86ff,
+      );
+      quad(
+        [x - 0.3, y + radius + 5, z],
+        [x + 0.3, y + radius + 5, z],
+        [x + 0.3, y + radius + 5.6, z],
+        [x - 0.3, y + radius + 5.6, z],
+        0xff9ed9,
+      );
     }
     halo(24.5, -108, 17.5, 7.6);
     tower(-15.5, -101, 1, 0xff62cb);
-    tower(40, -111, .74, 0x5ff6ff);
+    tower(40, -111, 0.74, 0x5ff6ff);
     if (!lowMemory) {
-      tower(-60, -106, .79, 0x78caff, 24);
-      tower(72, -100, .68, 0xde79ff, 24);
+      tower(-60, -106, 0.79, 0x78caff, 24);
+      tower(72, -100, 0.68, 0xde79ff, 24);
     }
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(positions, 3),
+    );
     geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-      vertexColors: true, fog: false, transparent: true,
-    }));
+    const mesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        fog: false,
+        transparent: true,
+      }),
+    );
     mesh.renderOrder = -0.8;
     return mesh;
   }
@@ -215,9 +319,12 @@
   // A soft optical glow for the main transmission beacon and deck lights.
   // Depth testing lets foreground towers occult the beacon while banking.
   function beacon(THREE) {
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(20, 30),
+    const glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(20, 30),
       new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
         vertexShader: `
           varying vec2 p;
           void main(){
@@ -237,38 +344,56 @@
             c += vec3(.50,.08,.49)*exp(-.88*length(vec2(p.x*.58,p.y)));
             gl_FragColor = vec4(c,1.);
           }`,
-      }));
+      }),
+    );
     glow.position.set(-14.6, 29, -95);
-    glow.renderOrder = -.7;
+    glow.renderOrder = -0.7;
     return glow;
   }
 
   // Paired expressways below the rail, curving through the clouds. Draw
   // lane markings and streams of tail lights in one pass for both sides.
   function roads(THREE, clock, lowMemory) {
-    const pos = [], uv = [], indices = [], deck = [];
-    function pier(x, y, z, foot = -8, list = indices, drop = .82, stem = .33, cap = 1.17) {
+    const pos = [],
+      uv = [],
+      indices = [],
+      deck = [];
+    function pier(
+      x,
+      y,
+      z,
+      foot = -8,
+      list = indices,
+      drop = 0.82,
+      stem = 0.33,
+      cap = 1.17,
+    ) {
       // The support cross-section flares out to meet the deck edges.
       const start = pos.length / 3;
-      for (const [height, width] of [[foot, stem - .05], [y - drop, stem], [y, cap]]) {
+      for (const [height, width] of [
+        [foot, stem - 0.05],
+        [y - drop, stem],
+        [y, cap],
+      ]) {
         pos.push(x - width, height, z, x + width, height, z);
         uv.push(2, height, 3, height);
       }
-      for (const i of [start, start + 2]) list.push(i, i+1, i+2, i+2, i+1, i+3);
+      for (const i of [start, start + 2])
+        list.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
     }
     for (const side of [-1, 1]) {
       let prev;
       for (let i = 0; i <= 64; i++) {
         const z = 5 - 2 * i;
-        const x = 9.15 + 1.16 * Math.sin(z * .103 + side);
-        const y = -3.3 + .55 * Math.sin(z * .14 + side);
+        const x = 9.15 + 1.16 * Math.sin(z * 0.103 + side);
+        const y = -3.3 + 0.55 * Math.sin(z * 0.14 + side);
         if (i % 5 === 0 && i < 43) pier(side * x, y, z);
         const first = pos.length / 3;
         for (const u of [-1, 1]) {
-          pos.push(side * (x + 1.48 * u), y + .09*u, z);
+          pos.push(side * (x + 1.48 * u), y + 0.09 * u, z);
           uv.push(u, z);
         }
-        if (i) deck.push(prev, prev+1, first, first, prev+1, first+1);
+        if (i) deck.push(prev, prev + 1, first, first, prev + 1, first + 1);
         prev = first;
       }
     }
@@ -276,15 +401,24 @@
     for (const side of [-1, 1]) {
       // Columns stand on the expressway, so they paint over it, far to near.
       for (let z = -82; z <= -10; z += lowMemory ? 18 : 12)
-        pier(side * (8.3 - .036*z), -.85 - .04*z, z, -3.3 + .55 * Math.sin(z * .14 + side), deck, .4, .17, .5);
+        pier(
+          side * (8.3 - 0.036 * z),
+          -0.85 - 0.04 * z,
+          z,
+          -3.3 + 0.55 * Math.sin(z * 0.14 + side),
+          deck,
+          0.4,
+          0.17,
+          0.5,
+        );
       const start = pos.length / 3;
       for (const z of [-87, -8]) {
-        for (const v of [0,1]) {
-          pos.push(side * (8.3 - .036*z), -.85 + 1.55*v - .04*z, z);
-          uv.push(5+v, side*z);
+        for (const v of [0, 1]) {
+          pos.push(side * (8.3 - 0.036 * z), -0.85 + 1.55 * v - 0.04 * z, z);
+          uv.push(5 + v, side * z);
         }
       }
-      deck.push(start,start+1,start+2,start+2,start+1,start+3);
+      deck.push(start, start + 1, start + 2, start + 2, start + 1, start + 3);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -292,16 +426,21 @@
     // No depth writes on the transparent road. Paint all piers first so
     // a distant support cannot cover a nearer section of the deck.
     geo.setIndex(indices.concat(deck));
-    const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      extensions: { derivatives: true },
-      uniforms: { clock }, transparent: true, side: THREE.DoubleSide, depthWrite: false,
-      vertexShader: `
+    const mesh = new THREE.Mesh(
+      geo,
+      new THREE.ShaderMaterial({
+        extensions: { derivatives: true },
+        uniforms: { clock },
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        vertexShader: `
         varying vec2 lane;
         void main(){
           lane = uv;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
         }`,
-      fragmentShader: `
+        fragmentShader: `
         varying vec2 lane;
         uniform float clock;
         void main(){
@@ -341,24 +480,27 @@
           float fade = smoothstep(-103.,-32.,lane.y)*(1.-smoothstep(.82,1.,d));
           gl_FragColor = vec4(c, fade);
         }`,
-    }));
-    mesh.renderOrder = -.25;
+      }),
+    );
+    mesh.renderOrder = -0.25;
     return mesh;
   }
 
   function make(THREE, { lowMemory }) {
-    const group = new THREE.Group(), clock = { value: 0 };
+    const group = new THREE.Group(),
+      clock = { value: 0 };
     const moon = moonDisc(THREE, lowMemory, clock);
     group.add(moon, skyline(THREE, lowMemory), roads(THREE, clock, lowMemory));
     if (!lowMemory) group.add(beacon(THREE));
     function update(dt, rise, calm) {
       if (!calm) clock.value += dt;
       moon.position.set(11 - 5 * rise, 20 + 12 * rise, -99);
-      moon.scale.setScalar(.64 + .36 * rise);
+      moon.scale.setScalar(0.64 + 0.36 * rise);
     }
     update(0, 0, true);
     return { group, update };
   }
-  if (typeof module !== "undefined" && module.exports) module.exports = { make };
+  if (typeof module !== "undefined" && module.exports)
+    module.exports = { make };
   else root.NeonMidnight = { make };
 })(typeof window !== "undefined" ? window : globalThis);
