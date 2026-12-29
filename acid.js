@@ -523,8 +523,9 @@
     mesh.setAttribute("tint", new THREE.Float32BufferAttribute(tint, 3));
     mesh.setAttribute("plant", new THREE.Float32BufferAttribute(params, 2));
     // Solid plants, then the hazy ones: depth first so walls never show through.
-    for (const layer of [0, 1, 2]) mesh.addGroup(0, end, layer);
-    mesh.addGroup(end, pos.length / 3 - end, 3);
+    for (const layer of lowMemory ? [0] : [0, 1, 2])
+      mesh.addGroup(0, end, layer);
+    mesh.addGroup(end, pos.length / 3 - end, lowMemory ? 1 : 3);
     return mesh;
   }
 
@@ -558,7 +559,7 @@
       point.z += home - plant.x;
       point.y += ${LEVEL.toFixed(1)};
       gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
-      #ifdef VAPOUR
+      #if defined(VAPOUR) || defined(DITHER_HAZE)
         bool drawn = haze > 0.;
       #elif defined(HAZE)
         bool drawn = haze > 0. && haze < 1.;
@@ -643,7 +644,19 @@
         c += vec3(.43,.29,.18)*pow(max(0.,cos(a+.29)),12.)*.29;
         c += lime*.21*exp(-v.y*4.)*step(tag.y,.5);
         c += lime * .31 * exp(-max(0.,point.y-(${LEVEL.toFixed(1)}))*.86);
+        #ifdef DITHER_HAZE
+        // Screen-door fade: the compact path writes depth and color together.
+        // All surfaces share the same four-by-four mask, avoiding see-through walls.
+        vec2 pixel = floor(gl_FragCoord.xy);
+        vec2 lo = mod(pixel,2.);
+        vec2 hi = mod(floor(pixel*.5),2.);
+        float threshold = (4.*mod(2.*lo.x+3.*lo.y,4.) +
+          mod(2.*hi.x+3.*hi.y,4.)+.5)/16.;
+        if (haze <= threshold) discard;
+        gl_FragColor = vec4(mix(c,mist,fog*.9),1.);
+        #else
         gl_FragColor = vec4(mix(c,mist,fog*.9),haze);
+        #endif
       #endif
     }`;
 
@@ -686,9 +699,15 @@
       transparent: true,
     };
     const plant = new THREE.Mesh(refinery(THREE, lowMemory), [
-      new THREE.ShaderMaterial(shell),
-      new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
-      new THREE.ShaderMaterial(hazy),
+      new THREE.ShaderMaterial(
+        lowMemory ? { ...shell, defines: { ...defines, DITHER_HAZE: 1 } } : shell,
+      ),
+      ...(lowMemory
+        ? []
+        : [
+            new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
+            new THREE.ShaderMaterial(hazy),
+          ]),
       new THREE.ShaderMaterial({
         ...shell,
         defines: { ...defines, VAPOUR: 1 },

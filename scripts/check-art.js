@@ -541,7 +541,7 @@ for (const lowMemory of [false, true]) {
       assert(attribute.array.every(Number.isFinite));
     triangles += (geometry.index?.count ?? geometry.attributes.position.count) / 3;
   }
-  assert(triangles < (lowMemory ? 3400 : 6800));
+  assert(triangles < (lowMemory ? 2300 : 6800));
   const reach = (mesh) => {
     const { array } = mesh.geometry.attributes.position;
     return Math.max(...array.filter((_, i) => i % 3 === 0).map(Math.abs));
@@ -568,10 +568,17 @@ for (const lowMemory of [false, true]) {
 
 // Streamed scenery may only fade in at full size. Growing it out of the
 // ground, or bringing it through a fixed landmark, reads as a pop-up.
-function emerges(mesh, name, origin, fixed) {
+function emerges(mesh, name, origin, fixed, lowMemory) {
   const { position } = mesh.geometry.attributes;
   const [solid, depth, hazy] = mesh.material;
-  assert(!solid.transparent && hazy.transparent && depth.transparent && !depth.colorWrite);
+  assert(!solid.transparent && solid.depthWrite);
+  if (lowMemory) {
+    assert.equal(solid.defines.DITHER_HAZE, 1);
+    assert(solid.fragmentShader.includes("if (haze <= threshold) discard"));
+  } else {
+    assert(!solid.defines.DITHER_HAZE);
+    assert(hazy.transparent && depth.transparent && !depth.colorWrite);
+  }
   const source = solid.vertexShader;
   assert(!/point\.[xyz]+ (\*=|= point\.[xyz]+ \*)[^;]*smoothstep/.test(source), name + " scenery changes size");
   const start = Number(source.match(/haze = smoothstep\((-[\d.]+),/)[1]);
@@ -611,7 +618,12 @@ for (const lowMemory of [false, true]) {
     if (home.getX(i) === 0) assert(position.getZ(i) < -75, "distant ridge in the course");
     else assert(Math.abs(position.getX(i)) > 7, "island inside the flight corridor");
   }
-  emerges(land, "Aurora", (i) => home.getX(i), (i) => home.getX(i) === 0);
+  assert.equal(land.material.length, lowMemory ? 1 : 3);
+  assert.equal(mirror.material.length, land.material.length);
+  assert.equal(land.geometry.groups.length, land.material.length);
+  for (const layer of land.geometry.groups)
+    assert.deepEqual([layer.start, layer.count], [0, position.count]);
+  emerges(land, "Aurora", (i) => home.getX(i), (i) => home.getX(i) === 0, lowMemory);
   fjord.update(.25, aurora.LOOP + 2, false);
   assert.equal(travel.value, 2);
   fjord.update(.4, 3, true);
@@ -628,11 +640,13 @@ for (const lowMemory of [false, true]) {
   const [sky, plant] = world.group.children;
   assert.equal(world.group.children.length, 2);
   const { position, plant: tag } = plant.geometry.attributes;
-  const [solid, depth, hazy, vapour] = plant.geometry.groups;
-  assert.equal(plant.geometry.groups.length, 4);
-  for (const layer of [depth, hazy])
+  const [solid, ...layers] = plant.geometry.groups;
+  const vapour = layers.pop();
+  assert.equal(plant.geometry.groups.length, lowMemory ? 2 : 4);
+  assert.equal(plant.material.length, plant.geometry.groups.length);
+  for (const layer of layers)
     assert.deepEqual([layer.start, layer.count], [solid.start, solid.count]);
-  emerges(plant, "Acid", (i) => tag.getX(i), (i) => tag.getY(i) > 9.5);
+  emerges(plant, "Acid", (i) => tag.getX(i), (i) => tag.getY(i) > 9.5, lowMemory);
   assert.equal(solid.count, vapour.start);
   assert.equal(solid.count + vapour.count, position.count);
   assert.equal(plant.material[vapour.materialIndex].depthWrite, false);

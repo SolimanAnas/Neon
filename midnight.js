@@ -390,14 +390,21 @@
       [-w, low, z],
     ];
     // Car section, anticlockwise from the lower outer edge.
-    const half = [
-      [0.4, 0.13],
-      [0.56, 0.3],
-      [0.58, 0.72],
-      [0.53, 1.06],
-      [0.38, 1.24],
-      [0.16, 1.3],
-    ];
+    const half = lowMemory
+      ? [
+          [0.4, 0.13],
+          [0.58, 0.3],
+          [0.53, 1.06],
+          [0.16, 1.3],
+        ]
+      : [
+          [0.4, 0.13],
+          [0.56, 0.3],
+          [0.58, 0.72],
+          [0.53, 1.06],
+          [0.38, 1.24],
+          [0.16, 1.3],
+        ];
     const shell = [
       ...half,
       ...half
@@ -408,20 +415,31 @@
     const slice = (z, w = 1, h = 1) =>
       shell.map(([x, y]) => [x * w, 0.13 + (y - 0.13) * h, z]);
     // A long wedge nose at both ends: distance from the tip, width, height.
-    const nose = [
-      [0, 0.02, 0.2],
-      [0.02, 0.56, 0.36],
-      [0.3, 0.76, 0.52],
-      [0.8, 0.9, 0.74],
-      [1.4, 0.98, 0.92],
-      [2, 1, 1],
-    ];
+    const nose = lowMemory
+      ? [
+          [0, 0.02, 0.2],
+          [0.8, 0.9, 0.74],
+          [2, 1, 1],
+        ]
+      : [
+          [0, 0.02, 0.2],
+          [0.02, 0.56, 0.36],
+          [0.3, 0.76, 0.52],
+          [0.8, 0.9, 0.74],
+          [1.4, 0.98, 0.92],
+          [2, 1, 1],
+        ];
     const train = nose.map(([z, w, h]) => slice(z, w, h));
     for (let i = 1; i < CARS; i++) {
       const z = i * PITCH;
       // Recessed bellows join the cars.
-      train.push(slice(z - PITCH + CAR), slice(z - PITCH + CAR, 0.84, 0.9));
-      train.push(slice(z, 0.84, 0.9), slice(z));
+      if (lowMemory) {
+        // The fragment shader retains the bellows markings on the simpler shell.
+        train.push(slice(z - PITCH + CAR), slice(z));
+      } else {
+        train.push(slice(z - PITCH + CAR), slice(z - PITCH + CAR, 0.84, 0.9));
+        train.push(slice(z, 0.84, 0.9), slice(z));
+      }
     }
     train.push(
       ...nose

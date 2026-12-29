@@ -502,13 +502,14 @@
     );
     geo.setAttribute("tint", new THREE.Float32BufferAttribute(colors, 3));
     geo.setAttribute("home", new THREE.Float32BufferAttribute(origins, 1));
-    for (const layer of [0, 1, 2]) geo.addGroup(0, positions.length / 3, layer);
+    for (const layer of lowMemory ? [0] : [0, 1, 2])
+      geo.addGroup(0, positions.length / 3, layer);
     for (const reflected of [false, true]) {
       const mirror = reflected ? { MIRROR: 1 } : {};
       const solid = {
         uniforms,
         side: THREE.DoubleSide,
-        defines: mirror,
+        defines: lowMemory ? { ...mirror, DITHER_HAZE: 1 } : mirror,
         vertexShader: `
           attribute vec3 tint;
           attribute float home;
@@ -530,7 +531,9 @@
             #endif
             point.y += ${WATER};
             gl_Position = projectionMatrix * modelViewMatrix * vec4(point,1.);
-            #ifdef HAZE
+            #if defined(DITHER_HAZE)
+              bool drawn = haze > 0.;
+            #elif defined(HAZE)
               bool drawn = haze > 0. && haze < 1.;
             #else
               bool drawn = haze == 1.;
@@ -562,7 +565,19 @@
               c = mix(trough,c,(.84-.33*chop+.29*n)*(1.-.92*broken));
               c += vec3(.015,.072,.079)*chop + vec3(.07,.30,.34)*smoothstep(.34,.66,n);
             #endif
+            #ifdef DITHER_HAZE
+            // Screen-door fade: the compact path writes depth and color together.
+            // All surfaces share the same four-by-four mask, avoiding see-through walls.
+            vec2 pixel = floor(gl_FragCoord.xy);
+            vec2 lo = mod(pixel,2.);
+            vec2 hi = mod(floor(pixel*.5),2.);
+            float threshold = (4.*mod(2.*lo.x+3.*lo.y,4.) +
+              mod(2.*hi.x+3.*hi.y,4.)+.5)/16.;
+            if (haze <= threshold) discard;
+            gl_FragColor = vec4(c,1.);
+            #else
             gl_FragColor = vec4(c,haze);
+            #endif
           }`,
       };
       // Depth first, so nothing shows through an island in the mist.
@@ -573,8 +588,12 @@
       };
       const shore = new THREE.Mesh(geo, [
         new THREE.ShaderMaterial(solid),
-        new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
-        new THREE.ShaderMaterial(hazy),
+        ...(lowMemory
+          ? []
+          : [
+              new THREE.ShaderMaterial({ ...hazy, colorWrite: false }),
+              new THREE.ShaderMaterial(hazy),
+            ]),
       ]);
       shore.renderOrder = -1;
       shore.frustumCulled = false;
