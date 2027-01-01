@@ -531,3 +531,46 @@ body.filming #c { visibility: hidden; }
 [lang="ar"] #logo, [lang="ar"] #gems, [lang="ar"] #lifeHud, [lang="ar"] .side, [lang="ar"] #flightActions, [lang="ar"] #levelStrip, [lang="ar"] #launchPad, [lang="ar"] .arrow { direction: ltr; }
 [lang="ar"] .xp-track i { background: linear-gradient(-90deg, #5981ff, #54fcff); }
 [lang="ar"] #levelTitle, [lang="ar"] #shipPreview, [lang="ar"] #levelNumber { direction: rtl; }
+
+#audioSetup { padding: 22px; }
+#audioSetup h2 { margin: 0; font-size: 24px; }
+#audioSetup p { color: #c3d6ed; font-size: 14px; margin: 6px 0 16px; }
+#audioSetup .audio-toggle { min-height: 50px; }
+#audioSetup .big { width: 100%; }
+@media (max-height: 360px) {
+  #audioSetup { padding-block: 12px; }
+  #audioSetup p { margin-bottom: 6px; }
+  #audioSetup .audio-toggle { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Individual scale keeps the landscape fallback's rotation intact. */
+  dialog[open], #pause:not(.hide) .card {
+    animation: panel-in 220ms cubic-bezier(.2,.7,.2,1);
+  }
+  dialog[open]::backdrop, #menu:not(.hide) .home-dock {
+    animation: layer-in 160ms ease-out;
+  }
+  @keyframes panel-in { from { opacity: 0; scale: .97; } }
+  @keyframes layer-in { from { opacity: 0; } }
+  #themes i { transition: scale 160ms cubic-bezier(.2,.7,.2,1); }
+  #themes [aria-checked="false"] i { scale: .96; }
+  #hangar nav button::after {
+    content: "";
+    display: block;
+    margin: 2px auto -4px;
+    height: 2px;
+    width: 50%;
+    background: currentColor;
+    transform: scaleX(0);
+    transition: transform 160ms ease-out;
+  }
+  #hangar nav button[aria-pressed="true"]::after { transform: scaleX(1); }
+  .audio-toggle span::after {
+    transition: transform 160ms cubic-bezier(.2,.7,.2,1), scale 90ms ease-out;
+  }
+  .audio-toggle:active span::after { scale: .86; }
+  :is(#menu, dialog, .ov) button:not(.audio-toggle) {
+    transition: opacity 90ms ease-out;
+  }
+  :is(#menu, dialog, .ov) button:enabled:active { opacity: .78; }
+}

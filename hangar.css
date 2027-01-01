@@ -435,6 +435,8 @@ html:has(#over:not(.hide)) {
   stroke-linejoin: round;
 }
 @media (prefers-reduced-motion: no-preference) {
+  #toBest i, .rank-card .xp-track i { transform-origin: left; }
+  :dir(rtl):is(#toBest, .rank-card) i { transform-origin: right; }
   #over .card { animation: results-in .34s cubic-bezier(.2, .9, .3, 1.15) backwards; }
   #runStats div, #runRewards, #over .btns { animation: results-rise .36s ease-out backwards; }
   #runStats div:nth-child(1) { animation-delay: .12s; }
@@ -449,8 +451,8 @@ html:has(#over:not(.hide)) {
   @keyframes results-in { from { opacity: 0; transform: translateY(26px) scale(.96); } }
   @keyframes results-rise { from { opacity: 0; transform: translateY(12px); } }
   @keyframes results-pop { from { opacity: 0; transform: scale(.6); } }
-  @keyframes to-best { from { width: 0; } }
-  @keyframes earn-xp { from { width: var(--from); } }
+  @keyframes to-best { from { transform: scaleX(0); } }
+  @keyframes earn-xp { from { transform: scaleX(var(--from)); } }
   @keyframes rank-up {
     from { transform: scale(.5) rotate(-25deg); }
     55% { transform: scale(1.25); filter: brightness(1.8); }

@@ -64,6 +64,7 @@ def capture(browser, out, mode, width, height, memory):
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     page.route("**/*", serve)
     page.add_init_script("""
+      localStorage.setItem('neonrail-sound','off');
       localStorage.setItem('neonrail-pilot-v1',JSON.stringify({xp:6494}));
       Object.defineProperty(navigator,'deviceMemory',{value:%d});
     """ % memory)

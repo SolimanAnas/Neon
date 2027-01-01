@@ -119,7 +119,9 @@ Run `node scripts/check-boost.js` to check long holds, immediate restarts, missi
 
 ### Level soundtracks
 
-Each level has an original 32-bar stereo loop. Start a run with Sound enabled. Pause to see the track name and adjust music volume. Set it to zero to keep effects only. Use Sound on the menu or Game sound on Pause to mute or restore both. The browser remembers your settings.
+On first launch, choose sound effects and music separately. Sound effects start on and music starts off. Continue, Escape or Back saves the displayed choices. Players with saved audio settings skip setup. Change either channel in Settings or Pause.
+
+Each level has an original 32-bar stereo loop. Enable Music to hear it during a run. Pause to see the track name and adjust music volume. The bottom-left speaker button reopens Game audio with your current choices.
 
 | Level             | Track                                    | BPM |
 | ----------------- | ---------------------------------------- | --: |

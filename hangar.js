@@ -42,7 +42,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
     const span = need ? threshold(rank + 1) - threshold(rank) : 0;
     const from = !need ? 1 : rank > before ? 0 : Math.max(0, progress - xp / span);
     const tier = ["#ffd166", "#c79bff", "#5fe9ff", "#b7cbe6"][[40, 20, 10, 1].findIndex((min) => rank >= min)];
-    return `<div class="rank-card${rank > before ? " up" : ""}" style="--tier:${tier};--from:${from * 100}%">
+    return `<div class="rank-card${rank > before ? " up" : ""}" style="--tier:${tier};--from:${progress ? from / progress : 0}">
       <div class="rank-badge" role="img" aria-label="Rank ${rank}">
         <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27V73L50 96 10 73V27Z"/></svg><b aria-hidden="true">${rank}</b></div>
       <div><div class="pilot-line"><strong>${title}</strong><b>${gem} ${pilot.data.gems}</b></div>
