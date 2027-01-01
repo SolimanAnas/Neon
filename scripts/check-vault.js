@@ -101,6 +101,25 @@ vault.equip("comet");
 assert(!V.collection(storage).equipped.trail);
 assert(V.collection().discover("white"));
 
+// The drive slot is independent of cosmetic pickups. Existing discoveries count.
+const rewards = V.collection(storage);
+assert.equal(rewards.found.size, 3);
+assert(rewards.equipDrive("reactor"));
+assert(!rewards.equipDrive("solar"));
+assert(!rewards.equipDrive("constructor"));
+assert.equal(V.collection(storage).equipped.drive, "reactor");
+assert.equal(V.collection(storage).equipped.hull, "white");
+assert.equal(V.collection({ getItem: () => '{"found":[],"drive":"void"}' }).equipped.drive, undefined);
+const fresh = V.collection();
+const unlocks = [1, 2, 3, 4, 4, 5, 5, 5, 6];
+for (const [count, unlocked] of unlocks.entries()) {
+  if (count) fresh.discover(Object.keys(V.items)[count - 1]);
+  assert.equal(Object.keys(V.drives).filter(fresh.unlocked).length, unlocked);
+}
+assert(fresh.equipDrive("void"));
+assert(fresh.equipDrive("plasma"));
+assert.equal(fresh.found.size, 8);
+
 // An ordinary clear still counts even when Phantom is active. Only a
 // collision that was phased (or a destroyed gate) blocks credit.
 assert(V.canScoreGate({}));

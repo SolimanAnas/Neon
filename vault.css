@@ -122,6 +122,7 @@ body.rotated #vault {
 #vault section:last-child {
   padding-bottom: 20px;
 }
+#vaultDrives,
 #vaultPowers,
 #vaultSecrets {
   display: grid;
@@ -176,6 +177,7 @@ body.rotated #vault {
   margin-inline-start: auto;
 }
 @container (max-width: 690px) {
+  #vaultDrives,
   #vaultPowers,
   #vaultSecrets {
     grid-template-columns: 1fr;
@@ -218,4 +220,36 @@ body.in-burrow #flightActions {
 }
 body.in-burrow canvas {
   filter: hue-rotate(40deg) saturate(1.2);
+}
+
+#driveHint, #driveStatus {
+  margin: 0 0 10px;
+  color: #c2d3ed;
+  font-size: 14px;
+}
+#driveStatus:not(:empty) { margin: 10px 0 0; color: #ffda80; }
+#driveStatus:empty { display: none; }
+#vault #vaultDrives small[hidden] { display: none; }
+#vault #vaultDrives > div { min-height: 64px; gap: 8px; padding: 8px; }
+#vault #vaultDrives .equipped { border-color: var(--color); }
+#vaultDrives .listen, #vaultDrives .choose { min-height: 44px; }
+#vault #vaultDrives .listen {
+  flex: 0 0 44px;
+  margin: 0;
+  border-radius: 50%;
+  color: var(--color);
+  background: #08142c;
+  border-color: currentColor;
+}
+#vaultDrives .listen svg { display: block; width: 24px; }
+#vault #vaultDrives .listen[aria-pressed="true"] {
+  color: #071123;
+  background: var(--color);
+}
+#vaultDrives button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  #vaultDrives .listen svg { transition: transform 110ms ease-out; }
+  #vaultDrives .listen:active svg { transform: scale(.85); }
+  #vaultDrives .listen[aria-pressed="true"] svg { animation: sound-preview .48s ease-in-out 6 alternate; }
+  @keyframes sound-preview { to { transform: scaleY(.52); } }
 }

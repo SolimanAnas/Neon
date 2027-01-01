@@ -39,7 +39,7 @@
     if (key === "neonrail-vault")
       return Array.isArray(data.found) && data.found.every((value) => typeof value === "string") &&
         (data.goldenRuns === undefined || count(data.goldenRuns)) &&
-        ["hull", "trail"].every((slot) => data[slot] == null || typeof data[slot] === "string");
+        ["hull", "trail", "drive"].every((slot) => data[slot] == null || typeof data[slot] === "string");
     if (key === "neonrail-pilot-v1")
       return ["xp", "gems", "gates", "shattered", "longest", "wins"].every((field) =>
         data[field] === undefined || count(data[field])) &&

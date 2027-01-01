@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-const { createSounds, places, note } = require("../sounds.js");
+const { createSounds, driveBank, places, note } = require("../sounds.js");
 const { createJet } = require("../boost.js");
 
 // Every sound the game asks for exists, and none is shipped unused.
@@ -78,6 +78,20 @@ async function test() {
   const sounds = createSounds();
   assert.equal(sounds.play(context, "gem"), false, "Not ready yet");
   assert.equal(await sounds.ready, true);
+  const driveFor = driveBank(sounds);
+  assert.equal(driveFor("plasma"), sounds);
+  for (const key of Object.keys(require("../vault.js").drives)) {
+    if (key === "plasma") continue;
+    const file = "assets/audio/" + key + ".mp3";
+    assert(read("sw.js").includes('"' + file + '"'));
+    assert(fs.statSync(path.join(root, file)).size > 0);
+    const kit = driveFor(key);
+    assert.equal(await kit.ready, true);
+    assert.equal(driveFor(key), kit);
+    assert.equal(kit.jet().thrust.length, places.thrust[1]);
+    assert.equal(kit.jet().ignite.length, places.ignite[1]);
+    assert(!kit.play(context, "gem"), "Drive files cannot replace other effects");
+  }
   context.sfxOut = {};
   context.musicOut = {};
   assert(sounds.play(context, "gem", 1.5));
@@ -213,6 +227,7 @@ async function test() {
   const scoreSource = page.slice(page.indexOf("          async function score("), page.indexOf("          // Puts the crash scene back"));
   const calls = [];
   const score = new Function("calls", `
+    const drive = { ready: Promise.resolve() };
     const tape = { frames: [{ at: 0, boosting: false }, { at: 1, boosting: true }], length: 3 };
     const sounds = { get ready() { calls.push("sfx"); return Promise.resolve(); } };
     const music = { buffer() { calls.push("music"); return Promise.resolve({duration: 8}); } };

@@ -58,7 +58,7 @@
   const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
   const note = (step) => 2 ** (scale[Math.max(0, Math.min(step, scale.length - 1))] / 12);
 
-  function createSounds(url = "assets/audio/sounds.mp3") {
+  function createSounds(url = "assets/audio/sounds.mp3", cuts = places) {
     const buffers = {};
     // Per context: when each sound last started, and what is still playing.
     const desks = new WeakMap();
@@ -73,7 +73,7 @@
       if (Math.abs(data[click]) < 0.4) throw new Error("Sound file has no start mark");
       const shift = click - from;
       const parts = {};
-      for (const [name, [start, length]] of Object.entries(places)) {
+      for (const [name, [start, length]] of Object.entries(cuts)) {
         const first = Math.round(start * scaleBy) + shift;
         const count = Math.round(length * scaleBy);
         if (first < 0 || first + count > data.length) throw new Error("Incomplete sound file");
@@ -223,7 +223,21 @@
     };
   }
 
-  const api = { createSounds, places, note };
+  // Alternate files end just after ignition. Decode only the drives a player uses.
+  function driveBank(base) {
+    const cache = new Map([["plasma", base]]);
+    const { engine, thrust, ignite } = places;
+    return (key) => {
+      if (!cache.has(key)) {
+        const kit = createSounds("assets/audio/" + key + ".mp3", { engine, thrust, ignite });
+        cache.set(key, kit);
+        kit.ready.then(ok => { if (!ok) cache.delete(key); });
+      }
+      return cache.get(key);
+    };
+  }
+
+  const api = { createSounds, driveBank, places, note };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NeonRailSounds = api;
 })(typeof window !== "undefined" ? window : globalThis);

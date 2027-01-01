@@ -290,6 +290,8 @@ Steer through a glowing badge to activate it. Only one power-up can be active at
 
 Phantom, Shockwave and Time Warp pause the 60-second unlock clock while active. The displayed survival clock and personal bests are unchanged. Existing unlocks carry over.
 
+Open **Vault → Engine sounds** and tap a waveform to preview cruise and boost, even for locked drives. Tap it again to stop. Sound effects must be enabled. Equip one drive for flight and replays. Plasma Pulse is the starter. Classic Jet, Ion Drive, Reactor, Solar Flare and Void Hammer unlock after 1, 2, 3, 5 and 8 distinct Vault discoveries respectively. Existing discoveries count, and no gems are spent.
+
 Open **Vault** on the menu for clues. Discoveries and equipped cosmetics stay in this browser. Choose one hull and one exhaust at a time.
 
 - **White Rabbit** can appear after 12 seconds. Catch it to unlock the Moon ice hull, then fly through the violet ring to enter the **Rabbit Hole**. Collect crystals for 5 points each during the 15-second detour. The level clock, gates and Boost pause. You return to your entry angle with a short period of protection. Crystal points do not unlock levels.

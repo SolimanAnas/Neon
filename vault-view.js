@@ -1,6 +1,6 @@
 // The Vault and pickups share one set of emblems. Build each texture only once.
 window.NeonVaultView = (() => {
-  const { items, powerKeys } = window.NeonVault;
+  const { items, powerKeys, drives } = window.NeonVault;
   const icons = {
     magnet:
       '<path d="M24 23v35a26 26 0 0 0 52 0V23H59v35a9 9 0 0 1-18 0V23Z"/><path fill="#fff" d="M24 23h17v12H24zm35 0h17v12H59z"/>',
@@ -35,12 +35,75 @@ window.NeonVaultView = (() => {
     </svg>`;
   }
 
-  function bindVault(collection, onChange) {
+  function bindDrives(dialog, collection, audio) {
+    const grid = document.getElementById("vaultDrives");
+    const status = document.getElementById("driveStatus");
+    let playing, cancel;
+    function stop(message = "") {
+      cancel?.();
+      cancel = undefined;
+      if (playing) playing.setAttribute("aria-pressed", "false");
+      playing = undefined;
+      status.textContent = message;
+      if (message) status.scrollIntoView({ block: "nearest" });
+    }
+    dialog.addEventListener("close", () => stop());
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+
+    const cards = Object.entries(drives).map(([key, drive]) => {
+      const card = document.createElement("div");
+      card.style.setProperty("--color", drive.color);
+      card.innerHTML = `<button type="button" aria-pressed="false" class="listen">
+          <svg viewBox="0 0 28 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+            <path d="M4 10v4 M9 5v14 M14 2v20 M19 7v10 M24 10v4"/>
+          </svg></button>
+        <div><strong></strong><small>Discoveries · <bdi dir="ltr"></bdi></small></div>
+        <button type="button" class="choose"></button>`;
+      const listen = card.querySelector(".listen"), choose = card.querySelector(".choose");
+      card.querySelector("strong").textContent = drive.name;
+      listen.setAttribute("aria-label", "Preview " + drive.name);
+      listen.addEventListener("click", () => {
+        const same = playing === listen;
+        stop();
+        if (same) return;
+        playing = listen;
+        listen.setAttribute("aria-pressed", "true");
+        cancel = audio.preview(key, stop);
+      });
+      choose.addEventListener("click", () => {
+        if (!collection.equipDrive(key)) return;
+        stop();
+        audio.select();
+        render();
+      });
+      grid.append(card);
+      return { key, card, choose };
+    });
+    function render() {
+      for (const { key, card, choose } of cards) {
+        const active = key === (collection.equipped.drive ?? "plasma");
+        const unlocked = collection.unlocked(key);
+        card.classList.toggle("equipped", active);
+        card.classList.toggle("locked", !unlocked);
+        card.querySelector("small").hidden = unlocked;
+        card.querySelector("bdi").textContent = collection.found.size + " / " + drives[key].finds;
+        choose.hidden = !unlocked;
+        choose.setAttribute("aria-pressed", String(active));
+        choose.textContent = active ? "Equipped" : "Equip";
+        choose.setAttribute("aria-label", "Equip " + drives[key].name);
+      }
+    }
+    return render;
+  }
+
+  function bindVault(collection, onChange, audio) {
     const dialog = document.getElementById("vault");
     const open = document.getElementById("openVault");
     const count = document.getElementById("vaultCount");
     const total = Object.keys(items).length;
+    const renderDrives = bindDrives(dialog, collection, audio);
     function render() {
+      renderDrives();
       count.textContent = collection.found.size + " / " + total;
       open.classList.remove("new-find");
       for (const [key, item] of Object.entries(items)) {
