@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { plasma } from "./plasma.mjs";
 
 const RATE = 44100, GAP = 0.13, HEAD = 0.2;
 const [flight, plinkfx, wavFolder] = process.argv.slice(2);
@@ -41,11 +42,12 @@ function wavOf(folder, id) {
   return path.join(folder, found);
 }
 
+const propulsion = plasma(RATE);
 const recipes = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "interface.json"), "utf8"));
 const parts = [], places = {}, report = [];
 let at = HEAD;
 for (const [name, level] of Object.entries(levels)) {
-  let data = recipes[name] ? render(recipes[name], { sampleRate: RATE }) : decode(wavOf(flight, name));
+  let data = propulsion[name] ?? (recipes[name] ? render(recipes[name], { sampleRate: RATE }) : decode(wavOf(flight, name)));
   const before = measure(data, RATE);
   const loop = loops.includes(name);
   const gain = 10 ** ((level - before.lufsMax) / 20);
