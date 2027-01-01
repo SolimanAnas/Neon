@@ -913,11 +913,8 @@
         border: 1px solid #8fb0d07d;
         padding: 0;
       }
-      #menu .menu-toggle[aria-pressed="true"] {
-        border-color: var(--a);
-        color: var(--a);
-      }
-      #menu #sound[aria-pressed="mixed"] {
+      #menu .menu-toggle[aria-pressed="true"],
+      #menu #sound.has-audio {
         border-color: var(--a);
         color: var(--a);
       }
@@ -1586,8 +1583,9 @@
             class="big ghost menu-toggle"
             id="sound"
             type="button"
-            aria-label="Sound"
-            aria-pressed="true"
+            aria-label="Game audio"
+            aria-haspopup="dialog"
+            aria-controls="audioSetup"
           >
             <svg
               viewBox="0 0 24 24"
@@ -4132,15 +4130,22 @@
           if (saved !== null) volume.value = saved;
         } catch {}
         function openMenu() {
-          if (!needsAudioSetup) return share.menu();
-          audioSetup.addEventListener("close", () => {
-            // Save even unchanged defaults, including dismissal with Back or Escape.
-            setAudio(sfxOn, musicOn);
-            $("play").focus({ preventScroll: true });
-            share.menu();
-          }, { once: true });
-          audioSetup.showModal();
+          if (needsAudioSetup) audioSetup.showModal();
+          else share.menu();
         }
+        audioSetup.addEventListener("close", () => {
+          if (audioSetup.open) return;
+          if (needsAudioSetup) {
+            // Save even unchanged defaults on the first dismissal.
+            setAudio(sfxOn, musicOn);
+            needsAudioSetup = false;
+            $("play").focus({ preventScroll: true });
+          } else {
+            soundButton.focus({ preventScroll: true });
+          }
+          // Resume any challenge that arrived while the dialog was open.
+          share.menu();
+        });
         function showVolume() {
           const label = volume.value === "0" ? "Off" : volume.value + "%";
           $("musicValue").textContent = label;
@@ -4165,7 +4170,7 @@
         }
         function syncSound() {
           const any = musicOn || sfxOn;
-          soundButton.setAttribute("aria-pressed", musicOn === sfxOn ? String(any) : "mixed");
+          soundButton.classList.toggle("has-audio", any);
           soundButton.title = musicOn !== sfxOn ? "Sound partially on" : any ? "Sound on" : "Sound off";
           const update = (id, label, on) => {
             $(id).setAttribute("aria-pressed", String(on));
@@ -4244,8 +4249,7 @@
           }
         }
         soundButton.addEventListener("click", () => {
-          const next = !(sfxOn || musicOn);
-          setAudio(next, next);
+          audioSetup.showModal();
           $("menuFeedback").textContent = "";
         });
         for (const id of ["pauseSound", "homeSfx", "setupSfx"])

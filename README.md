@@ -121,7 +121,7 @@ Run `node scripts/check-boost.js` to check long holds, immediate restarts, missi
 
 On first launch, choose sound effects and music separately. Sound effects start on and music starts off. Continue, Escape or Back saves the displayed choices. Players with saved audio settings skip setup. Change either channel in Settings or Pause.
 
-Each level has an original 32-bar stereo loop. Enable Music to hear it during a run. Pause to see the track name and adjust music volume. The menu speaker button mutes or enables both channels together.
+Each level has an original 32-bar stereo loop. Enable Music to hear it during a run. Pause to see the track name and adjust music volume. The bottom-left speaker button reopens Game audio with your current choices.
 
 | Level             | Track                                    | BPM |
 | ----------------- | ---------------------------------------- | --: |

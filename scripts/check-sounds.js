@@ -172,6 +172,14 @@ async function test() {
   assert.deepEqual(readPreferences({ "neonrail-sound": "off" }), [false, false, false]);
   assert.deepEqual(readPreferences({ "neonrail-sound": "on" }), [false, true, true]);
   assert.deepEqual(readPreferences({ "neonrail-sfx": "off", "neonrail-music-enabled": "on" }), [false, false, true]);
+  // The speaker opens the same dialog without changing the current mix.
+  const speaker = page.slice(page.indexOf('        soundButton.addEventListener("click"'), page.indexOf('        for (const id of ["pauseSound"'));
+  let openCount = 0;
+  new Function("soundButton", "audioSetup", "$", speaker)(
+    { addEventListener(event, handler) { assert.equal(event, "click"); handler(); } },
+    { showModal() { openCount++; } }, () => ({}),
+  );
+  assert.equal(openCount, 1);
   // Exercise the real entry point's preference transitions with mock buses.
   // Toggling one channel must never stop or reopen the other.
   const fn = page.slice(page.indexOf("        function setAudio("), page.indexOf('        soundButton.addEventListener("click", () => {'));
