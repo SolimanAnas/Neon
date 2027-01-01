@@ -159,6 +159,19 @@ async function test() {
   assert(page.includes("ac.sfxOut.gain.setValueAtTime(1, ac.currentTime)"));
   assert(page.includes("sounds.stop(ac);") && page.includes("renderEngine(false, 0, true);"));
   assert(page.includes("trackFallback(context, o, g);") && page.includes("fallbackVoices.clear();"));
+  // Fresh installs see setup. Legacy and split preferences survive upgrades.
+  const preferences = page.slice(page.indexOf("        let needsAudioSetup"), page.indexOf("        function openMenu()"));
+  const readPreferences = new Function("values", `
+    let sfxOn = true, musicOn = false;
+    const localStorage = { getItem(key) { return values[key] ?? null; } };
+    ${preferences}
+    return [needsAudioSetup, sfxOn, musicOn];
+  `);
+  assert.deepEqual(readPreferences({}), [true, true, false]);
+  assert.deepEqual(readPreferences(null), [true, true, false], "Blocked storage uses fresh defaults");
+  assert.deepEqual(readPreferences({ "neonrail-sound": "off" }), [false, false, false]);
+  assert.deepEqual(readPreferences({ "neonrail-sound": "on" }), [false, true, true]);
+  assert.deepEqual(readPreferences({ "neonrail-sfx": "off", "neonrail-music-enabled": "on" }), [false, false, true]);
   // Exercise the real entry point's preference transitions with mock buses.
   // Toggling one channel must never stop or reopen the other.
   const fn = page.slice(page.indexOf("        function setAudio("), page.indexOf('        soundButton.addEventListener("click", () => {'));

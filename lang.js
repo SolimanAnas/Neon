@@ -123,6 +123,7 @@
     "Points": "النقاط", "Near misses": "عبور خطر", "Boost": "تيربو", "Menu": "القائمة", "Continue": "متابعة", "Continue, spend one heart": "متابعة مقابل قلب واحد", "Run rewards": "مكافآت الجولة",
     "Rank up!": "رتبة جديدة!",
     // Pause and tilt
+    "Game audio": "صوت اللعبة", "You can change these in Settings.": "يمكنك تغيير هذه الخيارات في الإعدادات.",
     "Paused": "إيقاف مؤقت", "Game sound": "صوت اللعبة", "Sound effects": "المؤثرات الصوتية", "Audio": "الصوت", "Music": "الموسيقى", "Sensitivity": "الحساسية", "Tilt sensitivity": "حساسية الإمالة",
     "Recenter": "إعادة الضبط", "Resume": "متابعة", "Exit run": "إنهاء الجولة", "Stay": "البقاء", "Exit this run?": "إنهاء هذه الجولة؟",
     "You’ll return to the menu and lose this run’s hearts and shield.": "ستعود إلى القائمة وتخسر قلوب هذه الجولة ودرعها.",
