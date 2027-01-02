@@ -127,7 +127,7 @@
   // turbine that spools up while held and winds down on release. The buffer
   // is built once per audio context and shared by every hold. With the game's
   // recorded sounds the ignition and roar come from those instead.
-  function createJet(context, sounds) {
+  function createJet(context, sounds, output) {
     let buffer = sounds?.jet() ? null : exhaust(context);
     let voice, tail;
     // Stop and disconnect prior voices synchronously. A normal release gets
@@ -184,7 +184,7 @@
       const out = context.createGain();
       out.gain.setValueAtTime(0, now);
       out.gain.setTargetAtTime(1, now, 0.012);
-      out.connect(context.sfxOut ?? context.out ?? context.destination);
+      out.connect(output ?? context.sfxOut ?? context.out ?? context.destination);
       const sources = [];
       const level = (peak, hold, attack, settle, fall = 0.22) => {
         const gain = context.createGain();

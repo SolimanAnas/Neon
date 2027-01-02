@@ -4124,33 +4124,57 @@
 
         // Use the actual flight voices, including the boost attack and wind-down.
         function previewDrive(key, done) {
-          if (!sfxOn) {
-            done("Turn on sound effects to preview.");
-            return;
-          }
-          au();
-          let cancelled = false, engine, jet;
+          // Preview is an explicit tap, not an in-flight sound. Keep both
+          // game audio switches unchanged, even when the player muted flight.
+          au(true);
+          const context = ac;
+          let cancelled = false,
+            engine,
+            jet,
+            output;
           const timers = [];
           const stop = () => {
             cancelled = true;
             timers.forEach(clearTimeout);
-            engine?.(false, 0, true);
-            jet?.(false, true);
+            try {
+              engine?.(false, 0, true);
+            } catch {}
+            try {
+              jet?.(false, true);
+            } catch {}
+            try {
+              output?.disconnect();
+            } catch {}
+          };
+          const later = (fn, delay) => {
+            timers.push(
+              setTimeout(() => {
+                if (cancelled) return;
+                try {
+                  fn();
+                } catch {
+                  done("Sound unavailable.");
+                }
+              }, delay),
+            );
           };
           const kit = driveFor(key);
           kit.ready
-            .then((ok) => {
+            .then(async (ok) => {
               if (cancelled) return;
-              if (!sfxOn) return done("Turn on sound effects to preview.");
-              if (!ok || !ac || ac.state === "closed")
+              if (!ok || !context || context.state === "closed")
                 return done("Sound unavailable.");
-              engine = kit.createEngine(ac);
-              jet = boostRules.createJet(ac, kit);
+              if (context.state === "suspended") await context.resume();
+              if (cancelled) return;
+              output = context.createGain();
+              output.connect(context.out ?? context.destination);
+              engine = kit.createEngine(context, output);
+              jet = boostRules.createJet(context, kit, output);
               engine(true, 22);
-              timers.push(setTimeout(() => jet(true), 900));
-              timers.push(setTimeout(() => jet(false), 2350));
-              timers.push(setTimeout(() => engine(false), 2650));
-              timers.push(setTimeout(() => done(), 3000));
+              later(() => jet(true), 900);
+              later(() => jet(false), 2350);
+              later(() => engine(false), 2650);
+              later(() => done(), 3000);
             })
             .catch(() => {
               if (!cancelled) done("Sound unavailable.");
@@ -4316,8 +4340,8 @@
           $(id).addEventListener("click", () => setAudio(!sfxOn, musicOn));
         for (const id of ["pauseMusic", "homeMusic", "setupMusic"])
           $(id).addEventListener("click", () => setAudio(sfxOn, !musicOn));
-        function au() {
-          if (!(sfxOn || musicOn)) return;
+        function au(preview = false) {
+          if (!(sfxOn || musicOn || preview === true)) return;
           if (!ac) {
             try {
               ac = new (window.AudioContext || window.webkitAudioContext)();

@@ -143,6 +143,69 @@ async function test() {
   assert(started.every((s) => s.stopped > context.currentTime));
   jet(false, true);
   assert(started.every((s) => s.stopped === context.currentTime), "Mute and pause stop Boost at once");
+  // An explicitly requested preview uses its own output instead of the
+  // muted flight bus. No active or fading voice survives Stop.
+  const previewBus = {};
+  destinations.length = started.length = 0;
+  const previewEngine = sounds.createEngine(context, previewBus);
+  const previewJet = createJet(context, sounds, previewBus);
+  previewEngine(true, 22);
+  previewJet(true);
+  assert(destinations.includes(previewBus));
+  assert(!destinations.includes(context.sfxOut));
+  previewEngine(false, 0, true);
+  previewJet(false, true);
+  assert(started.every((source) => source.stopped === context.currentTime));
+
+  const previewSource = page.slice(
+    page.indexOf("        function previewDrive("),
+    page.indexOf("        // Plain tones"),
+  );
+  const previewEvents = [];
+  const makePreview = new Function(
+    "events",
+    `
+    const sfxOn = false, musicOn = false;
+    const context = {
+      state: "running", out: {},
+      createGain() {
+        return { connect: () => events.push("connect"), disconnect: () => events.push("disconnect") };
+      },
+    };
+    let ac = context;
+    const au = (forced) => events.push(["au", forced]);
+    const kit = {
+      ready: Promise.resolve(true),
+      createEngine: (ctx, output) => (on) => events.push(["engine", on, !!output]),
+    };
+    const driveFor = () => kit;
+    const boostRules = {
+      createJet: (ctx, selected, output) => (on) => events.push(["jet", on, !!output]),
+    };
+    let timerId = 0;
+    const scheduled = new Map();
+    const setTimeout = (fn, ms) => { scheduled.set(++timerId, {fn, ms}); return timerId; };
+    const clearTimeout = (id) => scheduled.delete(id);
+    ${previewSource}
+    return { previewDrive, scheduled, preferences: () => [sfxOn, musicOn] };
+  `,
+  )(previewEvents);
+  const cancelPreview = makePreview.previewDrive("plasma", (why) =>
+    previewEvents.push(["done", why]),
+  );
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(previewEvents.slice(0, 3), [
+    ["au", true],
+    "connect",
+    ["engine", true, true],
+  ]);
+  assert.deepEqual(makePreview.preferences(), [false, false]);
+  assert.equal(makePreview.scheduled.size, 4);
+  cancelPreview();
+  assert.equal(makePreview.scheduled.size, 0);
+  assert(previewEvents.includes("disconnect"));
+
   // A truncated sprite must not leave half a kit active.
   const goodDecoder = global.OfflineAudioContext;
   global.OfflineAudioContext = function () {

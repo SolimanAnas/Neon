@@ -137,7 +137,7 @@ Music pauses on a crash or when the game is hidden. Continue and Run again pick 
 
 ### Pilot progress
 
-Open **Hangar → Sounds** and tap a waveform to preview cruise and boost, even for locked drives. Tap it again to stop. Sound effects must be enabled. Equip one drive for flight and replays. Plasma Pulse is the starter. Classic Jet, Ion Drive, Reactor, Solar Flare and Void Hammer unlock after 1, 2, 3, 5 and 8 distinct Vault discoveries respectively. Existing discoveries count, and no gems are spent.
+Open **Hangar → Sounds** and tap **Preview** to hear cruise and boost, even for locked drives. Tap **Stop** to end the sample early. Preview does not change your game sound settings. Equip one drive for flight and replays. Plasma Pulse is the starter. Classic Jet, Ion Drive, Reactor, Solar Flare and Void Hammer unlock after 1, 2, 3, 5 and 8 distinct Vault discoveries respectively. Existing discoveries count, and no gems are spent.
 
 Each gem you pick up adds one gem to your wallet and still counts toward the five-gem shield. Spending wallet gems in **Hangar → Effects** permanently unlocks and equips the selected effect for this browser. You can switch between purchased effects and Vault rewards for free. All unlocks come from playing.
 

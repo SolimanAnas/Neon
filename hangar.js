@@ -215,7 +215,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
     function stop(message = "") {
       cancel?.();
       cancel = undefined;
-      if (playing) playing.setAttribute("aria-pressed", "false");
+      if (playing) setPreviewState(playing, false);
       playing = undefined;
       status.textContent = message;
       if (message) status.scrollIntoView({ block: "nearest" });
@@ -223,13 +223,22 @@ window.NeonHangar = function (pilot, ships, loadout) {
     dialog.addEventListener("close", () => stop());
     document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
 
+    function setPreviewState(button, active) {
+      button.setAttribute("aria-pressed", String(active));
+      button.querySelector(".preview-label").textContent = active
+        ? "Stop"
+        : "Preview";
+    }
     const cards = Object.entries(drives).map(([key, drive]) => {
       const card = document.createElement("div");
       card.style.setProperty("--color", drive.color);
       card.innerHTML = `<button type="button" aria-pressed="false" class="listen">
-          <svg viewBox="0 0 28 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
-            <path d="M4 10v4 M9 5v14 M14 2v20 M19 7v10 M24 10v4"/>
-          </svg></button>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <path class="preview-play" d="M8 5v14l11-7Z"/>
+            <rect class="preview-stop" x="6" y="6" width="12" height="12" rx="2"/>
+          </svg>
+          <span class="preview-label">Preview</span>
+        </button>
         <div><strong></strong><small>Discoveries · <bdi dir="ltr"></bdi></small></div>
         <button type="button" class="choose"></button>`;
       const listen = card.querySelector(".listen"), choose = card.querySelector(".choose");
@@ -240,7 +249,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
         stop();
         if (same) return;
         playing = listen;
-        listen.setAttribute("aria-pressed", "true");
+        setPreviewState(listen, true);
         cancel = preview(key, stop);
       });
       choose.addEventListener("click", () => {
@@ -302,7 +311,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
       badges: "Your badge appears on the picture you send to friends.",
       engines:
         "Shuffle owned effects each run, or pick a favorite.",
-      sounds: "Tap a waveform to preview. Discover items in the Vault to unlock sounds.",
+      sounds: "Tap Preview to hear a drive. Find Vault items to unlock sounds.",
       goals: "Rewards are automatic. Missions follow your device’s local time.",
     }[tab];
   }
