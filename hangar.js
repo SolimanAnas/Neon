@@ -225,21 +225,23 @@ window.NeonHangar = function (pilot, ships, loadout) {
 
     function setPreviewState(button, active) {
       button.setAttribute("aria-pressed", String(active));
-      button.querySelector(".preview-label").textContent = active
-        ? "Stop"
-        : "Preview";
+      button.closest(".drive-card").classList.toggle("preview-active", active);
+      button.querySelector(".preview-state").hidden = !active;
     }
     const cards = Object.entries(drives).map(([key, drive]) => {
       const card = document.createElement("div");
+      card.className = "drive-card";
       card.style.setProperty("--color", drive.color);
       card.innerHTML = `<button type="button" aria-pressed="false" class="listen">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-            <path class="preview-play" d="M8 5v14l11-7Z"/>
-            <rect class="preview-stop" x="6" y="6" width="12" height="12" rx="2"/>
+          <svg class="drive-wave" viewBox="0 0 28 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+            <path d="M4 10v4 M9 5v14 M14 2v20 M19 7v10 M24 10v4"/>
           </svg>
-          <span class="preview-label">Preview</span>
+          <span class="drive-info">
+            <strong></strong>
+            <small class="drive-discovery">Discoveries · <bdi dir="ltr"></bdi></small>
+            <small class="preview-state" hidden>Previewing</small>
+          </span>
         </button>
-        <div><strong></strong><small>Discoveries · <bdi dir="ltr"></bdi></small></div>
         <button type="button" class="choose"></button>`;
       const listen = card.querySelector(".listen"), choose = card.querySelector(".choose");
       card.querySelector("strong").textContent = drive.name;
@@ -251,6 +253,11 @@ window.NeonHangar = function (pilot, ships, loadout) {
         playing = listen;
         setPreviewState(listen, true);
         cancel = preview(key, stop);
+      });
+      // The padding around the native preview button is also a tap target,
+      // but the separate Equip action must never trigger playback.
+      card.addEventListener("click", (event) => {
+        if (!event.target.closest("button")) listen.click();
       });
       choose.addEventListener("click", () => {
         if (!collection.equipDrive(key)) return;
@@ -267,7 +274,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
         const unlocked = collection.unlocked(key);
         card.classList.toggle("equipped", active);
         card.classList.toggle("locked", !unlocked);
-        card.querySelector("small").hidden = unlocked;
+        card.querySelector(".drive-discovery").hidden = unlocked;
         card.querySelector("bdi").textContent = collection.found.size + " / " + drives[key].finds;
         choose.hidden = !unlocked;
         choose.setAttribute("aria-pressed", String(active));
@@ -311,7 +318,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
       badges: "Your badge appears on the picture you send to friends.",
       engines:
         "Shuffle owned effects each run, or pick a favorite.",
-      sounds: "Tap Preview to hear a drive. Find Vault items to unlock sounds.",
+      sounds: "Tap a sound to preview. Tap again to stop.",
       goals: "Rewards are automatic. Missions follow your device’s local time.",
     }[tab];
   }

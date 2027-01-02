@@ -596,60 +596,90 @@ html:has(#over:not(.hide)) {
 #hangarDrives > div {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px;
+  gap: 0;
+  padding-inline-end: 7px;
   border: 1px solid #658bb652;
   border-radius: 14px;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--color) 12%, #071123), #0b172f);
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--color) 12%, #071123),
+    #0b172f
+  );
 }
-#hangarDrives strong { color: var(--color); font-size: 14px; }
-#hangarDrives .locked strong { color: #c6d7ee; }
-#hangarDrives small { font-size: 12px; color: #c2d3ed; }
-#hangarDrives .equipped { border-color: var(--color); }
-#hangarDrives .choose { margin-inline-start: auto; padding: 6px; font-size: 12px; min-height: 44px; }
-#hangarDrives .listen {
-  flex: 0 0 64px;
-  min-height: 52px;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 12px;
+#hangarDrives strong {
   color: var(--color);
-  background: #08142c;
-  border-color: currentColor;
+  font-size: 14px;
 }
-#hangarDrives .listen svg {
-  display: block;
-  width: 22px;
-  height: 22px;
+#hangarDrives .locked strong {
+  color: #c6d7ee;
 }
-#hangarDrives .preview-label {
-  font-size: 11px;
+#hangarDrives small {
+  font-size: 12px;
+  color: #c2d3ed;
+}
+#hangarDrives :is(.equipped, .preview-active) {
+  border-color: var(--color);
+}
+#hangarDrives .preview-active {
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--color) 24%, #071123),
+    #0b172f
+  );
+}
+#hangarDrives .choose {
+  margin-inline-start: auto;
+  padding: 6px;
+  font-size: 12px;
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+#hangarDrives .listen {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 13px;
+  text-align: start;
+  color: var(--color);
+  background: transparent;
+}
+#hangarDrives .drive-wave {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+}
+#hangarDrives .drive-info {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+#hangarDrives .preview-state {
+  color: var(--color);
   font-weight: 700;
-  line-height: 1.1;
 }
-#hangarDrives .preview-stop,
-#hangarDrives .listen[aria-pressed="true"] .preview-play {
-  display: none;
-}
-#hangarDrives .listen[aria-pressed="true"] .preview-stop {
-  display: block;
-}
-#hangarDrives button[aria-pressed="true"] {
+#hangarDrives .choose[aria-pressed="true"] {
   color: #071123;
   background: var(--color);
 }
 #hangarDrives button:focus-visible {
   outline: 2px solid white;
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #hangarDrives .listen svg {
-    transition: transform 110ms ease-out;
+  #hangarDrives .listen:active {
+    transform: scale(0.99);
   }
-  #hangarDrives .listen:active svg {
-    transform: scale(0.85);
+  #hangarDrives .preview-active .drive-wave {
+    animation: drive-preview 0.45s ease-in-out infinite alternate;
+  }
+  @keyframes drive-preview {
+    to {
+      transform: scaleY(0.55);
+    }
   }
 }
