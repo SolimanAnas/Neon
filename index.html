@@ -1451,12 +1451,6 @@
         </button>
       </header>
       <section>
-        <h3>Engine sounds</h3>
-        <p id="driveHint">Discover power-ups and hidden finds to unlock sounds.</p>
-        <div id="vaultDrives"></div>
-        <p id="driveStatus" role="status"></p>
-      </section>
-      <section>
         <h3>Power-ups</h3>
         <div id="vaultPowers"></div>
       </section>
@@ -1503,12 +1497,15 @@
         <button data-page="fleet">Ships</button>
         <button data-page="paints">Paint</button>
         <button data-page="engines">Effects</button>
+        <button data-page="sounds">Sounds</button>
         <button data-page="goals">Missions</button>
         <button data-page="badges">Badges</button>
       </nav>
       <div class="gear-scroll">
         <p id="gearHelp"></p>
         <div id="gearList"></div>
+        <div id="hangarDrives" aria-label="Engine sounds" role="group" hidden></div>
+        <p id="driveStatus" role="status"></p>
       </div>
     </dialog>
     <div class="ov" id="menu">
@@ -3039,7 +3036,6 @@
             if (collection.equipped.hull) await pilot.equipPaint(null);
             applyShipColour();
           },
-          { select: selectDrive, preview: previewDrive },
         );
         const pickups = window.NeonVaultView.create(
           THREE,
@@ -4387,7 +4383,7 @@
 
         // One listener covers every button. Controls whose action has a sound of
         // its own are left out; a dialog answers when it closes.
-        const ownSound = "#vaultDrives button, #sound, .audio-toggle, #play, #again, #playDaily, #acceptChallenge, #continueHeart, " +
+        const ownSound = "#hangarDrives button, #sound, .audio-toggle, #play, #again, #playDaily, #acceptChallenge, #continueHeart, " +
           "#pauseRun, #resume, #closeVault, #closeHangar, #themes button, " +
           "#gearList [data-ship], #gearList [data-engine], #gearList [data-paint], #gearList [data-wreck]";
         addEventListener("click", (event) => {
@@ -4943,6 +4939,7 @@
           return done;
         }
         const hangar = window.NeonHangar(pilot, SHIPS, {
+          drives: { collection, select: selectDrive, preview: previewDrive },
           locks,
           worldsChanged: syncThemes,
           ship: () => shipKey,
