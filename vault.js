@@ -53,6 +53,15 @@
       reward: "15 seconds of bonus crystals",
     },
   };
+  // Drives are rewards for distinct finds, never extra pickups themselves.
+  const drives = {
+    plasma: { name: "Plasma Pulse", finds: 0, color: "#74faff" },
+    classic: { name: "Classic Jet", finds: 1, color: "#b6caff" },
+    ion: { name: "Ion Drive", finds: 2, color: "#65ffad" },
+    reactor: { name: "Reactor", finds: 3, color: "#ff975e" },
+    solar: { name: "Solar Flare", finds: 5, color: "#ffda62" },
+    void: { name: "Void Hammer", finds: 8, color: "#d799ff" },
+  };
   const powerKeys = ["magnet", "warp", "phantom", "shock"];
   const bonusSeconds = 15;
   const tolerance = 0.27;
@@ -70,6 +79,14 @@
       ),
     );
     const equipped = {};
+    const unlocked = key => Object.hasOwn(drives, key) && found.size >= drives[key].finds;
+    if (unlocked(data?.drive)) equipped.drive = data.drive;
+    function equipDrive(key) {
+      if (!unlocked(key)) return false;
+      equipped.drive = key;
+      save();
+      return true;
+    }
     let goldenRuns = Number.isSafeInteger(data?.goldenRuns)
       ? Math.min(goldenGuarantee, Math.max(0, data.goldenRuns))
       : 0;
@@ -103,7 +120,7 @@
       save();
       return goldenRuns >= goldenGuarantee || random() < 0.01;
     }
-    return { found, equipped, discover, equip, qualifyForGold };
+    return { found, equipped, discover, equip, unlocked, equipDrive, qualifyForGold };
   }
 
   // Try the centre of a stationary opening, then the closest reachable
@@ -250,6 +267,7 @@
   }
   const api = {
     items,
+    drives,
     powerKeys,
     tolerance,
     bonusSeconds,

@@ -207,6 +207,73 @@ window.NeonHangar = function (pilot, ships, loadout) {
       })
       .join("");
   }
+  function bindDrives({ collection, select, preview }) {
+    const { drives } = window.NeonVault;
+    const grid = $("hangarDrives");
+    const status = $("driveStatus");
+    let playing, cancel;
+    function stop(message = "") {
+      cancel?.();
+      cancel = undefined;
+      if (playing) playing.setAttribute("aria-pressed", "false");
+      playing = undefined;
+      status.textContent = message;
+      if (message) status.scrollIntoView({ block: "nearest" });
+    }
+    dialog.addEventListener("close", () => stop());
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+
+    const cards = Object.entries(drives).map(([key, drive]) => {
+      const card = document.createElement("div");
+      card.style.setProperty("--color", drive.color);
+      card.innerHTML = `<button type="button" aria-pressed="false" class="listen">
+          <svg viewBox="0 0 28 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+            <path d="M4 10v4 M9 5v14 M14 2v20 M19 7v10 M24 10v4"/>
+          </svg></button>
+        <div><strong></strong><small>Discoveries · <bdi dir="ltr"></bdi></small></div>
+        <button type="button" class="choose"></button>`;
+      const listen = card.querySelector(".listen"), choose = card.querySelector(".choose");
+      card.querySelector("strong").textContent = drive.name;
+      listen.setAttribute("aria-label", "Preview " + drive.name);
+      listen.addEventListener("click", () => {
+        const same = playing === listen;
+        stop();
+        if (same) return;
+        playing = listen;
+        listen.setAttribute("aria-pressed", "true");
+        cancel = preview(key, stop);
+      });
+      choose.addEventListener("click", () => {
+        if (!collection.equipDrive(key)) return;
+        stop();
+        select();
+        render();
+      });
+      grid.append(card);
+      return { key, card, choose };
+    });
+    function render() {
+      for (const { key, card, choose } of cards) {
+        const active = key === (collection.equipped.drive ?? "plasma");
+        const unlocked = collection.unlocked(key);
+        card.classList.toggle("equipped", active);
+        card.classList.toggle("locked", !unlocked);
+        card.querySelector("small").hidden = unlocked;
+        card.querySelector("bdi").textContent = collection.found.size + " / " + drives[key].finds;
+        choose.hidden = !unlocked;
+        choose.setAttribute("aria-pressed", String(active));
+        choose.textContent = active ? "Equipped" : "Equip";
+        choose.setAttribute("aria-label", "Equip " + drives[key].name);
+      }
+    }
+    return (visible) => {
+      grid.hidden = !visible;
+      if (visible) render();
+      else stop();
+    };
+  }
+
+  const showDrives = bindDrives(loadout.drives);
   function render() {
     menu();
     const { rank } = pilot.status();
@@ -218,11 +285,14 @@ window.NeonHangar = function (pilot, ships, loadout) {
       ${nextWorld ? `<small class="next-world">Next world: ${nextWorld[0]} · Rank ${nextWorld[1]}</small>` : ""}`;
     for (const b of dialog.querySelectorAll("[data-page]"))
       b.setAttribute("aria-pressed", String(tab === b.dataset.page));
+    content.hidden = tab === "sounds";
+    showDrives(tab === "sounds");
     content.className = tab;
     content.innerHTML = {
       fleet,
       paints: paintShop,
       engines,
+      sounds: () => "",
       goals: missions,
       badges: badgeWall,
     }[tab]();
@@ -232,6 +302,7 @@ window.NeonHangar = function (pilot, ships, loadout) {
       badges: "Your badge appears on the picture you send to friends.",
       engines:
         "Shuffle owned effects each run, or pick a favorite.",
+      sounds: "Tap a waveform to preview. Discover items in the Vault to unlock sounds.",
       goals: "Rewards are automatic. Missions follow your device’s local time.",
     }[tab];
   }

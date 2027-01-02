@@ -174,7 +174,7 @@ body:has(#hangar[open]) #shipPreview {
   gap: 8px;
 }
 #hangar nav {
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: repeat(6, auto);
   gap: 5px;
 }
 #hangar nav button {
@@ -574,3 +574,56 @@ html:has(#over:not(.hide)) {
 }
 #gearList .shuffle-toggle strong { font-size: 12px; }
 #gearList .shuffle-toggle small { font-size: 10.5px; }
+
+@container (max-width: 470px) {
+  #hangar nav { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  #hangar nav button { min-height: 36px; }
+}
+@container (max-height: 440px) {
+  #hangar:has(#hangarDrives:not([hidden])) #pilotStats > :is(small, .pilot-totals) {
+    display: none;
+  }
+  #hangar #hangarDrives { margin-block: 4px; }
+}
+#gearList[hidden], #hangarDrives small[hidden], #driveStatus:empty { display: none; }
+#driveStatus { margin: 8px 12px; color: #ffda80; font-size: 13px; }
+#hangarDrives:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 252px), 1fr));
+  gap: 7px;
+  margin: 10px;
+}
+#hangarDrives > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid #658bb652;
+  border-radius: 14px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--color) 12%, #071123), #0b172f);
+}
+#hangarDrives strong { color: var(--color); font-size: 14px; }
+#hangarDrives .locked strong { color: #c6d7ee; }
+#hangarDrives small { font-size: 12px; color: #c2d3ed; }
+#hangarDrives .equipped { border-color: var(--color); }
+#hangarDrives .choose { margin-inline-start: auto; padding: 6px; font-size: 12px; min-height: 44px; }
+#hangarDrives .listen {
+  flex: 0 0 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--color);
+  background: #08142c;
+  border-color: currentColor;
+}
+#hangarDrives .listen svg { display: block; width: 24px; }
+#hangarDrives button[aria-pressed="true"] { color: #071123; background: var(--color); }
+#hangarDrives button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  #hangarDrives .listen svg { transition: transform 110ms ease-out; }
+  #hangarDrives .listen:active svg { transform: scale(.85); }
+  #hangarDrives .listen[aria-pressed="true"] svg { animation: sound-preview .48s ease-in-out 6 alternate; }
+  @keyframes sound-preview { to { transform: scaleY(.52); } }
+}

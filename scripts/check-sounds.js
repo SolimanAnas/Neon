@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-const { createSounds, places, note } = require("../sounds.js");
+const { createSounds, driveBank, places, note } = require("../sounds.js");
 const { createJet } = require("../boost.js");
 
 // Every sound the game asks for exists, and none is shipped unused.
@@ -78,6 +78,20 @@ async function test() {
   const sounds = createSounds();
   assert.equal(sounds.play(context, "gem"), false, "Not ready yet");
   assert.equal(await sounds.ready, true);
+  const driveFor = driveBank(sounds);
+  assert.equal(driveFor("plasma"), sounds);
+  for (const key of Object.keys(require("../vault.js").drives)) {
+    if (key === "plasma") continue;
+    const file = "assets/audio/" + key + ".mp3";
+    assert(read("sw.js").includes('"' + file + '"'));
+    assert(fs.statSync(path.join(root, file)).size > 0);
+    const kit = driveFor(key);
+    assert.equal(await kit.ready, true);
+    assert.equal(driveFor(key), kit);
+    assert.equal(kit.jet().thrust.length, places.thrust[1]);
+    assert.equal(kit.jet().ignite.length, places.ignite[1]);
+    assert(!kit.play(context, "gem"), "Drive files cannot replace other effects");
+  }
   context.sfxOut = {};
   context.musicOut = {};
   assert(sounds.play(context, "gem", 1.5));
@@ -208,11 +222,55 @@ async function test() {
   audio.setAudio(false, false);
   assert.deepEqual(changes.splice(0), [["sfx",0],["music",0],["music-pause",true]]);
   assert.equal(audio.prefs["neonrail-sound"], "off");
+  // A delayed optional drive must neither silence the ship nor override
+  // a newer selection. Test the actual selector before scoring a replay.
+  const selectorSource = page.slice(
+    page.indexOf("        let drive = sounds;"),
+    page.indexOf("        // Use the actual flight voices"),
+  );
+  const kits = {};
+  for (const key of ["classic", "ion", "void"]) {
+    kits[key] = {};
+    kits[key].ready = new Promise((resolve) => (kits[key].resolve = resolve));
+  }
+  const selector = new Function(
+    "kits",
+    `
+    const sounds = { name: "plasma", ready: Promise.resolve(true) };
+    const driveFor = (key) => kits[key] ?? sounds;
+    const collection = { equipped: {} };
+    let engineSound, jetSound;
+    ${selectorSource}
+    return {
+      select(key) { collection.equipped.drive = key; selectDrive(); },
+      active: () => drive,
+      ready: () => driveReady,
+      base: sounds,
+    };
+  `,
+  )(kits);
+  selector.select("classic");
+  assert.equal(selector.active(), selector.base);
+  selector.select("ion");
+  kits.classic.resolve(true);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(selector.active(), selector.base);
+  kits.ion.resolve(true);
+  assert.equal(await selector.ready(), kits.ion);
+  assert.equal(selector.active(), kits.ion);
+  selector.select("void");
+  assert.equal(selector.active(), selector.base);
+  kits.void.resolve(false);
+  assert.equal(await selector.ready(), selector.base);
+  assert.equal(selector.active(), selector.base);
+
   // Test the actual replay scorer with a synthetic event list and track
   // object: neither group may be included when its own switch is off.
   const scoreSource = page.slice(page.indexOf("          async function score("), page.indexOf("          // Puts the crash scene back"));
   const calls = [];
   const score = new Function("calls", `
+    const driveReady = Promise.resolve({});
     const tape = { frames: [{ at: 0, boosting: false }, { at: 1, boosting: true }], length: 3 };
     const sounds = { get ready() { calls.push("sfx"); return Promise.resolve(); } };
     const music = { buffer() { calls.push("music"); return Promise.resolve({duration: 8}); } };

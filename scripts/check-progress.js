@@ -15,7 +15,7 @@ const save = {
   "neonrail-level-points": '{"starter":17,"cruise":29}',
   "neonrail-unlock-times": '{"velocity":103.31}',
   "neonrail-challenge-levels": '["rush","redline"]',
-  "neonrail-vault": '{"found":["white","gold"],"goldenRuns":20,"trail":"gold"}',
+  "neonrail-vault": '{"found":["white","gold"],"goldenRuns":20,"trail":"gold","drive":"ion"}',
   "neonrail-pilot-v1": '{"xp":1234,"gems":99,"gemsEarned":471,"earningsEstimated":true,"gates":252,"shattered":7,"longest":61,"wins":2,"owned":["solar"],"trail":"solar","paints":["gold"],"paint":"gold","wrecks":["hole"],"wreck":"hole","badge":"rival","streak":{"day":20812,"days":4,"best":9},"daily":{"serial":20812,"scores":{"gates":20}},"weekly":{"serial":2973,"scores":{"gems":50}}}',
   "neonrail-daily-v1": '{"day":20812,"best":1234,"tries":4}',
   "neonrail-level": "rush",

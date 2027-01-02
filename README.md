@@ -137,6 +137,8 @@ Music pauses on a crash or when the game is hidden. Continue and Run again pick 
 
 ### Pilot progress
 
+Open **Hangar → Sounds** and tap a waveform to preview cruise and boost, even for locked drives. Tap it again to stop. Sound effects must be enabled. Equip one drive for flight and replays. Plasma Pulse is the starter. Classic Jet, Ion Drive, Reactor, Solar Flare and Void Hammer unlock after 1, 2, 3, 5 and 8 distinct Vault discoveries respectively. Existing discoveries count, and no gems are spent.
+
 Each gem you pick up adds one gem to your wallet and still counts toward the five-gem shield. Spending wallet gems in **Hangar → Effects** permanently unlocks and equips the selected effect for this browser. You can switch between purchased effects and Vault rewards for free. All unlocks come from playing.
 
 Earn 2 XP per full second of unassisted flight in a life, 3 XP per clean gate (5 during Boost), 4 XP per gem and 5 XP per power-up. The Rabbit Hole pauses flight progress. Broken gates, wall passes and shield hits earn no gate XP. Each rank up through 50 pays 4 gems, or 15 at multiples of five. The results screen shows cumulative rewards for the current run, including earlier lives. Choosing Continue keeps those totals.

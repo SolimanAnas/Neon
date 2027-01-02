@@ -1497,12 +1497,15 @@
         <button data-page="fleet">Ships</button>
         <button data-page="paints">Paint</button>
         <button data-page="engines">Effects</button>
+        <button data-page="sounds">Sounds</button>
         <button data-page="goals">Missions</button>
         <button data-page="badges">Badges</button>
       </nav>
       <div class="gear-scroll">
         <p id="gearHelp"></p>
         <div id="gearList"></div>
+        <div id="hangarDrives" aria-label="Engine sounds" role="group" hidden></div>
+        <p id="driveStatus" role="status"></p>
       </div>
     </dialog>
     <div class="ov" id="menu">
@@ -3070,7 +3073,7 @@
           renderRushMeter();
           try {
             const audible = active && sfxOn && !!ac;
-            if (audible && !jetSound) jetSound = boostRules.createJet(ac, sounds);
+            if (audible && !jetSound) jetSound = boostRules.createJet(ac, drive);
             jetSound?.(audible, immediate);
           } catch {
             // Web Audio is optional. Flight must work without it.
@@ -4097,6 +4100,63 @@
         const bonusMusic = window.NeonRailMusic?.createPlayer();
         const soundRules = window.NeonRailSounds;
         const sounds = soundRules.createSounds();
+        const driveFor = soundRules.driveBank(sounds);
+        let drive = sounds;
+        let driveReady = Promise.resolve(sounds);
+        function useDrive(next) {
+          if (drive === next) return;
+          engineSound?.(false, 0, true);
+          jetSound?.(false, true);
+          engineSound = jetSound = undefined;
+          drive = next;
+        }
+        function selectDrive() {
+          const next = driveFor(collection.equipped.drive ?? "plasma");
+          // Keep the starter sound while a drive loads. A late result for a
+          // different selection must not replace the player's latest choice.
+          useDrive(sounds);
+          const pending = next.ready.then((ok) => (ok ? next : sounds));
+          driveReady = pending;
+          pending.then((kit) => {
+            if (driveReady === pending) useDrive(kit);
+          });
+        }
+
+        // Use the actual flight voices, including the boost attack and wind-down.
+        function previewDrive(key, done) {
+          if (!sfxOn) {
+            done("Turn on sound effects to preview.");
+            return;
+          }
+          au();
+          let cancelled = false, engine, jet;
+          const timers = [];
+          const stop = () => {
+            cancelled = true;
+            timers.forEach(clearTimeout);
+            engine?.(false, 0, true);
+            jet?.(false, true);
+          };
+          const kit = driveFor(key);
+          kit.ready
+            .then((ok) => {
+              if (cancelled) return;
+              if (!sfxOn) return done("Turn on sound effects to preview.");
+              if (!ok || !ac || ac.state === "closed")
+                return done("Sound unavailable.");
+              engine = kit.createEngine(ac);
+              jet = boostRules.createJet(ac, kit);
+              engine(true, 22);
+              timers.push(setTimeout(() => jet(true), 900));
+              timers.push(setTimeout(() => jet(false), 2350));
+              timers.push(setTimeout(() => engine(false), 2650));
+              timers.push(setTimeout(() => done(), 3000));
+            })
+            .catch(() => {
+              if (!cancelled) done("Sound unavailable.");
+            });
+          return stop;
+        }
         // Plain tones for the moments before the sound file is ready, or if it
         // cannot load: pitch, seconds, wave, level, pitch at the end.
         const plainTones = {
@@ -4275,7 +4335,7 @@
             }
             try {
               // Built with the first tap, so the first boost does not stutter.
-              if (ac) jetSound = boostRules.createJet(ac, sounds);
+              if (ac) jetSound = boostRules.createJet(ac, drive);
             } catch {}
           }
           if (ac && ac.state === "suspended") ac.resume().catch(() => {});
@@ -4322,17 +4382,18 @@
         }
         // The hum follows the ship every frame, and stops with the run.
         let engineSound;
+        selectDrive();
         function renderEngine(on, pace, immediate = false) {
           try {
             const audible = on && sfxOn && !!ac;
-            if (audible) engineSound ??= sounds.createEngine(ac);
+            if (audible) engineSound ??= drive.createEngine(ac);
             engineSound?.(audible, pace, immediate);
           } catch {}
         }
 
         // One listener covers every button. Controls whose action has a sound of
         // its own are left out; a dialog answers when it closes.
-        const ownSound = "#sound, .audio-toggle, #play, #again, #playDaily, #acceptChallenge, #continueHeart, " +
+        const ownSound = "#hangarDrives button, #sound, .audio-toggle, #play, #again, #playDaily, #acceptChallenge, #continueHeart, " +
           "#pauseRun, #resume, #closeVault, #closeHangar, #themes button, " +
           "#gearList [data-ship], #gearList [data-engine], #gearList [data-paint], #gearList [data-wreck]";
         addEventListener("click", (event) => {
@@ -4888,6 +4949,7 @@
           return done;
         }
         const hangar = window.NeonHangar(pilot, SHIPS, {
+          drives: { collection, select: selectDrive, preview: previewDrive },
           locks,
           worldsChanged: syncThemes,
           ship: () => shipKey,
@@ -6341,7 +6403,10 @@
             const { frames, length } = tape;
             const cues = [];
             if (audio.sfx) {
-              await sounds.ready;
+              const [, replayDrive] = await Promise.all([
+                sounds.ready,
+                driveReady,
+              ]);
               cues.push(...events
                 .filter((e) => e.kind === "sfx")
                 .map((e) => ({
@@ -6354,7 +6419,7 @@
                 cues.push({
                   at,
                   play(context) {
-                    engine ??= sounds.createEngine(context);
+                    engine ??= replayDrive.createEngine(context);
                     engine(pace !== null, pace ?? 0);
                   },
                 });
@@ -6364,7 +6429,7 @@
                 cues.push({
                   at: plan.when(frame.at - frames[0].at),
                   play(context) {
-                    jet ??= boostRules.createJet(context, sounds);
+                    jet ??= boostRules.createJet(context, replayDrive);
                     jet(next, false);
                   },
                 });
