@@ -222,12 +222,55 @@ async function test() {
   audio.setAudio(false, false);
   assert.deepEqual(changes.splice(0), [["sfx",0],["music",0],["music-pause",true]]);
   assert.equal(audio.prefs["neonrail-sound"], "off");
+  // A delayed optional drive must neither silence the ship nor override
+  // a newer selection. Test the actual selector before scoring a replay.
+  const selectorSource = page.slice(
+    page.indexOf("        let drive = sounds;"),
+    page.indexOf("        // Use the actual flight voices"),
+  );
+  const kits = {};
+  for (const key of ["classic", "ion", "void"]) {
+    kits[key] = {};
+    kits[key].ready = new Promise((resolve) => (kits[key].resolve = resolve));
+  }
+  const selector = new Function(
+    "kits",
+    `
+    const sounds = { name: "plasma", ready: Promise.resolve(true) };
+    const driveFor = (key) => kits[key] ?? sounds;
+    const collection = { equipped: {} };
+    let engineSound, jetSound;
+    ${selectorSource}
+    return {
+      select(key) { collection.equipped.drive = key; selectDrive(); },
+      active: () => drive,
+      ready: () => driveReady,
+      base: sounds,
+    };
+  `,
+  )(kits);
+  selector.select("classic");
+  assert.equal(selector.active(), selector.base);
+  selector.select("ion");
+  kits.classic.resolve(true);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(selector.active(), selector.base);
+  kits.ion.resolve(true);
+  assert.equal(await selector.ready(), kits.ion);
+  assert.equal(selector.active(), kits.ion);
+  selector.select("void");
+  assert.equal(selector.active(), selector.base);
+  kits.void.resolve(false);
+  assert.equal(await selector.ready(), selector.base);
+  assert.equal(selector.active(), selector.base);
+
   // Test the actual replay scorer with a synthetic event list and track
   // object: neither group may be included when its own switch is off.
   const scoreSource = page.slice(page.indexOf("          async function score("), page.indexOf("          // Puts the crash scene back"));
   const calls = [];
   const score = new Function("calls", `
-    const drive = { ready: Promise.resolve() };
+    const driveReady = Promise.resolve({});
     const tape = { frames: [{ at: 0, boosting: false }, { at: 1, boosting: true }], length: 3 };
     const sounds = { get ready() { calls.push("sfx"); return Promise.resolve(); } };
     const music = { buffer() { calls.push("music"); return Promise.resolve({duration: 8}); } };

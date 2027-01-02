@@ -4102,6 +4102,7 @@
         const sounds = soundRules.createSounds();
         const driveFor = soundRules.driveBank(sounds);
         let drive = sounds;
+        let driveReady = Promise.resolve(sounds);
         function useDrive(next) {
           if (drive === next) return;
           engineSound?.(false, 0, true);
@@ -4111,10 +4112,13 @@
         }
         function selectDrive() {
           const next = driveFor(collection.equipped.drive ?? "plasma");
-          useDrive(next);
-          // An unavailable optional file must not silence the ship.
-          next.ready.then(ok => {
-            if (!ok && drive === next) useDrive(sounds);
+          // Keep the starter sound while a drive loads. A late result for a
+          // different selection must not replace the player's latest choice.
+          useDrive(sounds);
+          const pending = next.ready.then((ok) => (ok ? next : sounds));
+          driveReady = pending;
+          pending.then((kit) => {
+            if (driveReady === pending) useDrive(kit);
           });
         }
 
@@ -4134,17 +4138,23 @@
             jet?.(false, true);
           };
           const kit = driveFor(key);
-          kit.ready.then(ok => {
-            if (cancelled) return;
-            if (!ok || !ac || ac.state === "closed") return done("Sound unavailable.");
-            engine = kit.createEngine(ac);
-            jet = boostRules.createJet(ac, kit);
-            engine(true, 22);
-            timers.push(setTimeout(() => jet(true), 900));
-            timers.push(setTimeout(() => jet(false), 2350));
-            timers.push(setTimeout(() => engine(false), 2650));
-            timers.push(setTimeout(() => done(), 3000));
-          });
+          kit.ready
+            .then((ok) => {
+              if (cancelled) return;
+              if (!sfxOn) return done("Turn on sound effects to preview.");
+              if (!ok || !ac || ac.state === "closed")
+                return done("Sound unavailable.");
+              engine = kit.createEngine(ac);
+              jet = boostRules.createJet(ac, kit);
+              engine(true, 22);
+              timers.push(setTimeout(() => jet(true), 900));
+              timers.push(setTimeout(() => jet(false), 2350));
+              timers.push(setTimeout(() => engine(false), 2650));
+              timers.push(setTimeout(() => done(), 3000));
+            })
+            .catch(() => {
+              if (!cancelled) done("Sound unavailable.");
+            });
           return stop;
         }
         // Plain tones for the moments before the sound file is ready, or if it
@@ -6393,7 +6403,10 @@
             const { frames, length } = tape;
             const cues = [];
             if (audio.sfx) {
-              await Promise.all([sounds.ready, drive.ready]);
+              const [, replayDrive] = await Promise.all([
+                sounds.ready,
+                driveReady,
+              ]);
               cues.push(...events
                 .filter((e) => e.kind === "sfx")
                 .map((e) => ({
@@ -6406,7 +6419,7 @@
                 cues.push({
                   at,
                   play(context) {
-                    engine ??= drive.createEngine(context);
+                    engine ??= replayDrive.createEngine(context);
                     engine(pace !== null, pace ?? 0);
                   },
                 });
@@ -6416,7 +6429,7 @@
                 cues.push({
                   at: plan.when(frame.at - frames[0].at),
                   play(context) {
-                    jet ??= boostRules.createJet(context, drive);
+                    jet ??= boostRules.createJet(context, replayDrive);
                     jet(next, false);
                   },
                 });
