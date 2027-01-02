@@ -28,7 +28,7 @@ for (const [, text] of read("music.js").matchAll(/^\s+\w+: "([A-Z][^"]+)"/gm)) f
 for (const { name } of Object.values(vault.drives)) {
   found.add(name).add("Preview " + name).add("Equip " + name);
 }
-found.add("Discoveries · 0 / 8").add("Turn on sound effects to preview.").add("Sound unavailable.");
+found.add("Discoveries · 0 / 8").add("Previewing").add("Sound unavailable.");
 for (const text of found) lang.arabic(text);
 const ignore = new Set(["Write failed.", "Empty share file"]);
 assert.deepEqual([...lang.missing].filter((text) => !ignore.has(text)), [], "no Arabic for these");

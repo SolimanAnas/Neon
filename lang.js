@@ -125,7 +125,8 @@
     // Pause and tilt
     "Engine sounds": "أصوات المحرك", "Discoveries": "الاكتشافات",
     "Sounds": "الأصوات",
-    "Tap a waveform to preview. Discover items in the Vault to unlock sounds.": "اضغط على الموجة للمعاينة. اكتشف عناصر في الخزنة لفتح الأصوات.",
+    "Previewing": "معاينة الصوت",
+    "Tap a sound to preview. Tap again to stop.": "اضغط على الصوت لمعاينته، واضغط مجددًا للإيقاف.",
     "Turn on sound effects to preview.": "فعّل المؤثرات الصوتية للمعاينة.", "Sound unavailable.": "الصوت غير متاح.",
     "Plasma Pulse": "نبض البلازما", "Classic Jet": "المحرك الكلاسيكي", "Ion Drive": "الدفع الأيوني",
     "Reactor": "المفاعل", "Solar Flare": "التوهج الشمسي", "Void Hammer": "مطرقة الفراغ",

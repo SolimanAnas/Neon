@@ -167,7 +167,7 @@
     }
 
     // The ship's own hum, quiet under the music. It rises with speed.
-    function createEngine(context) {
+    function createEngine(context, output) {
       let voice, tail;
       return (on, speed = 13, immediate = false) => {
         const now = context.currentTime;
@@ -196,7 +196,7 @@
           source.loop = true;
           gain.gain.setValueAtTime(0, now);
           gain.gain.setTargetAtTime(1, now, 0.25);
-          source.connect(gain).connect(context.sfxOut ?? context.out ?? context.destination);
+          source.connect(gain).connect(output ?? context.sfxOut ?? context.out ?? context.destination);
           const current = { source, gain };
           source.onended = () => {
             if (tail === current) tail = null;
